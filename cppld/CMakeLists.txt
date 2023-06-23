@@ -1,8 +1,5 @@
-cmake_minimum_required(VERSION 3.13)
-project(cppld)
+add_library(cppld CommandLine.cpp)
+target_include_directories(cppld PUBLIC ${CMAKE_SOURCE_DIR})
 
-list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/cmake)
-include(Infrastructure)
-
-add_subdirectory(lib)
-add_subdirectory(test)
+add_clang_tidy_target(lint_cppld CommandLine.cpp)
+add_dependencies(lint lint_cppld)
