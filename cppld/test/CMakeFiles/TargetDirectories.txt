@@ -1,0 +1,16 @@
+/home/lux/cpplab/sheet06/exercise1/test/CMakeFiles/lint.dir
+/home/lux/cpplab/sheet06/exercise1/test/CMakeFiles/edit_cache.dir
+/home/lux/cpplab/sheet06/exercise1/test/CMakeFiles/rebuild_cache.dir
+/home/lux/cpplab/sheet06/exercise1/test/cmake/thirdparty/googletest/CMakeFiles/edit_cache.dir
+/home/lux/cpplab/sheet06/exercise1/test/cmake/thirdparty/googletest/CMakeFiles/rebuild_cache.dir
+/home/lux/cpplab/sheet06/exercise1/test/cmake/thirdparty/googletest/googletest/CMakeFiles/gtest.dir
+/home/lux/cpplab/sheet06/exercise1/test/cmake/thirdparty/googletest/googletest/CMakeFiles/gtest_main.dir
+/home/lux/cpplab/sheet06/exercise1/test/cmake/thirdparty/googletest/googletest/CMakeFiles/edit_cache.dir
+/home/lux/cpplab/sheet06/exercise1/test/cmake/thirdparty/googletest/googletest/CMakeFiles/rebuild_cache.dir
+/home/lux/cpplab/sheet06/exercise1/test/lib/CMakeFiles/ast_core.dir
+/home/lux/cpplab/sheet06/exercise1/test/lib/CMakeFiles/lint_ast_core.dir
+/home/lux/cpplab/sheet06/exercise1/test/lib/CMakeFiles/edit_cache.dir
+/home/lux/cpplab/sheet06/exercise1/test/lib/CMakeFiles/rebuild_cache.dir
+/home/lux/cpplab/sheet06/exercise1/test/test/CMakeFiles/tester.dir
+/home/lux/cpplab/sheet06/exercise1/test/test/CMakeFiles/edit_cache.dir
+/home/lux/cpplab/sheet06/exercise1/test/test/CMakeFiles/rebuild_cache.dir

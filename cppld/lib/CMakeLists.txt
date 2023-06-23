@@ -1,8 +1,5 @@
+add_library(cppld_core CommandLine.cpp)
+target_include_directories(cppld_core PUBLIC ${CMAKE_SOURCE_DIR})
 
-set(LIB_SOURCES CommandLine.cpp)
-
-add_library(cppld ${LIB_SOURCES})
-target_include_directories(cppld PUBLIC ${CMAKE_SOURCE_DIR})
-
-add_clang_tidy_target(lint_cppld ${LIB_SOURCES})
-add_dependencies(lint lint_cppld)
+add_clang_tidy_target(lint_cppld_core CommandLine.cpp)
+add_dependencies(lint lint_cppld_core)
