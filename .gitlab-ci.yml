@@ -2,7 +2,7 @@ cppld:
   script:
     - mkdir ci_build_cppld
     - cd ci_build_cppld
-    - cmake -DCMAKE_BUILD_TYPE=Debug ..
+    - cmake -DCMAKE_BUILD_TYPE=Debug ../cppld
     - make
     - ./test/tester
   tags:
@@ -12,7 +12,7 @@ lint_cppld:
   script:
     - mkdir ci_lint_cppld
     - cd ci_lint_cppld
-    - cmake -DCMAKE_BUILD_TYPE=Debug ..
+    - cmake -DCMAKE_BUILD_TYPE=Debug ../cppld
     - make lint
   tags:
     - cmake
