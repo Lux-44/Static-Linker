@@ -1,4 +1,4 @@
-ast:
+cppld:
   script:
     - mkdir ci_cppld
     - cd ci_cppld
@@ -8,7 +8,7 @@ ast:
   tags:
     - cmake
 
-lint_ast:
+lint_cppld:
   script:
     - mkdir ci_lint_cppld
     - cd ci_lint_cppld
