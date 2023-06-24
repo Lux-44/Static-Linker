@@ -1,7 +1,7 @@
 ast:
   script:
-    - mkdir ci_ast
-    - cd ci_ast
+    - mkdir ci_cppld
+    - cd ci_cppld
     - cmake -DCMAKE_BUILD_TYPE=Debug ../cppld
     - make
     - ./test/tester
@@ -10,8 +10,8 @@ ast:
 
 lint_ast:
   script:
-    - mkdir ci_lint_ast
-    - cd ci_lint_ast
+    - mkdir ci_lint_cppld
+    - cd ci_lint_cppld
     - cmake -DCMAKE_BUILD_TYPE=Debug ../cppld
     - make lint
   tags:
