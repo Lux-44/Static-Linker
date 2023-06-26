@@ -3,7 +3,7 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-void CommandLine::parseArguments(int argc, const char* argv[]) {
+void CommandLine::parseArguments(int argc, const char** argv) {
     for (int i{1}; i < argc; ++i) {
         std::string_view option{argv[i]};
         // Check if it is a .o file

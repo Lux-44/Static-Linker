@@ -58,7 +58,7 @@ class CommandLine {
     public:
     //---------------------------------------------------------------------------
     /// Parses the command line arguments
-    void parseArguments(int argc, const char* argv[]);
+    void parseArguments(int argc, const char** argv);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
