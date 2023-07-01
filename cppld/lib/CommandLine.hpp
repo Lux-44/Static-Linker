@@ -11,6 +11,7 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
+/// Parses the command line arguments
 class CommandLine {
     //---------------------------------------------------------------------------
     public:
@@ -29,6 +30,7 @@ class CommandLine {
         /// Stores the files to be linked agains
         std::vector<std::string_view> files;
         /// Stores the libraries
+        // TODO mayve use struct
         std::vector<std::string_view> libs;
         /// Stores the library search path
         std::vector<std::string_view> searchdirs;

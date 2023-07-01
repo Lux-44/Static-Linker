@@ -7,6 +7,7 @@ void CommandLine::parseArguments(int argc, const char** argv) {
     for (int i{1}; i < argc; ++i) {
         std::string_view option{argv[i]};
         // Check if it is a .o file
+        // TODO don't assume based on .o
         if (option.size() >= 2 && option.substr(option.size() - 2) == ".o") {
             settings.files.push_back(option);
             continue;
@@ -54,12 +55,8 @@ void CommandLine::parseArguments(int argc, const char** argv) {
         std::cerr << "unrecognized option" << std::endl;
     }
 }
-//TODO ignore everything between start and end group?
 //TODO <file> what do they look like
-//TODO what are archives
 //TODO what is the library search path
-//TODO what is .a .so .o
-//TODO what does it mean to link against
 //---------------------------------------------------------------------------
 const std::unordered_set<std::string_view> CommandLine::ignoreWithoutArg{
     "--start-group", "--end-group", "--add-needed", "--no-add-needed", "--as-needed",
