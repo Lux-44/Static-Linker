@@ -4,7 +4,7 @@
 namespace cppld {
 //---------------------------------------------------------------------------
 void CommandLineParser::parseArguments(std::vector<std::string_view>& args) {
-    for (int i{0}; i < args.size(); ++i) {
+    for (size_t i{0}; i < args.size(); ++i) {
         // If the option is to be ignored and has no argument, continue looping
         if (ignoreWithoutArg.find(args[i]) != ignoreWithoutArg.end()) {
             continue;
