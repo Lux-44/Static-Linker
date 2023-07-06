@@ -1,9 +1,9 @@
 #ifndef H_lib_SymbolTable
 #define H_lib_SymbolTable
 //---------------------------------------------------------------------------
-#include <vector>
 #include <memory>
 #include <string>
+#include <vector>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
@@ -14,14 +14,6 @@ class SymbolTable {
     //---------------------------------------------------------------------------
     // represents a global symbol
     struct SymbolTableEntry {
-        //key is the symbol name
-        std::unique_ptr<SymbolTableEntry> next;
-        std::string name;
-        //unsure
-        long value;
-        //placeholder
-        std::vector<std::string> refs;
-
     };
     //---------------------------------------------------------------------------
     class iterator {
@@ -78,14 +70,15 @@ class SymbolTable {
         //---------------------------------------------------------------------------
     };
     //---------------------------------------------------------------------------
-private:
-/// The hash table, stored as a vector of unique_ptr for easier access
+    private:
+    /// The hash table, stored as a vector of unique_ptr for easier access
     std::vector<std::unique_ptr<SymbolTableEntry>> chain;
- /// The total number of elements currently stored in the table
+    /// The total number of elements currently stored in the table
     size_t chainSize;
-     /// The total number of elements currently stored in the table
+    /// The total number of elements currently stored in the table
     size_t chainSize;
-  public:
+
+    public:
     //---------------------------------------------------------------------------
     /// Default constructor
     SymbolTable() : chainSize(0) {}
@@ -126,7 +119,6 @@ private:
     /// Returns an iterator that points to the entry with the given key
     iterator find(int64_t key);
     //---------------------------------------------------------------------------
-
 };
 //---------------------------------------------------------------------------
 } // namespace cppld

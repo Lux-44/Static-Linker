@@ -1,6 +1,7 @@
 #ifndef H_lib_CommandLine
 #define H_lib_CommandLine
 //---------------------------------------------------------------------------
+#include <array>
 #include <functional>
 #include <stack>
 #include <string>
@@ -12,7 +13,7 @@
 namespace cppld {
 //---------------------------------------------------------------------------
 /// Parses the command line arguments
-class CommandLine {
+class CommandLineParser {
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
@@ -28,6 +29,7 @@ class CommandLine {
         /// True if generation of .eh_frame_hdr enabled
         bool ehFrameHdr{false};
         /// Stores the files to be linked agains
+        //TODO don't store names, open them
         std::vector<std::string_view> files;
         /// Stores the libraries
         // TODO mayve use struct
@@ -60,7 +62,10 @@ class CommandLine {
     public:
     //---------------------------------------------------------------------------
     /// Parses the command line arguments
-    void parseArguments(int argc, const char** argv);
+    void parseArguments(std::vector<std::string_view>&);
+
+    void addFile();
+    void addLibrary();
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

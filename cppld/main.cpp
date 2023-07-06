@@ -1,7 +1,11 @@
-#include "lib/CommandLine.hpp"
+#include "lib/LinkerDriver.hpp"
 //---------------------------------------------------------------------------
 int main(int argc, const char* argv[]) {
-    cppld::CommandLine commandLine;
-    commandLine.parseArguments(argc, argv);
+    cppld::LinkerDriver linker;
+    std::vector<std::string_view> args;
+    for (size_t i{1}; i < argc; ++i) {
+        args.emplace_back(argv[i]);
+    }
+    linker.link(args);
 }
 //---------------------------------------------------------------------------

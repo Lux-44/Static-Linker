@@ -1,52 +1,45 @@
-#include "lib/CommandLine.hpp"
+#include "lib/CommandLineParser.hpp"
 #include <iostream>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-void CommandLine::parseArguments(int argc, const char** argv) {
-    for (int i{1}; i < argc; ++i) {
-        std::string_view option{argv[i]};
-        // Check if it is a .o file
-        // TODO don't assume based on .o
-        if (option.size() >= 2 && option.substr(option.size() - 2) == ".o") {
-            settings.files.push_back(option);
-            continue;
-        }
+void CommandLineParser::parseArguments(std::vector<std::string_view>& args) {
+    for (int i{0}; i < args.size(); ++i) {
         // If the option is to be ignored and has no argument, continue looping
-        if (ignoreWithoutArg.find(option) != ignoreWithoutArg.end()) {
+        if (ignoreWithoutArg.find(args[i]) != ignoreWithoutArg.end()) {
             continue;
         }
         // If the option is implemented but has no argument
-        if (auto findOpt{optsWithoutArg.find(option)}; findOpt != optsWithoutArg.end()) {
+        if (auto findOpt{optsWithoutArg.find(args[i])}; findOpt != optsWithoutArg.end()) {
             findOpt->second(settings);
             continue;
         }
         // Else the option has an argument, either separated by '=' or in argv
-        auto pos{option.find('=')};
+        auto pos{args[i].find('=')};
         // Check if there is a '=' in the option
         if (pos != std::string_view::npos) {
             // If the option is to be ignored, continue looping
-            if (ignoreWithArg.find(option.substr(0, pos)) != ignoreWithArg.end()) {
+            if (ignoreWithArg.find(args[i].substr(0, pos)) != ignoreWithArg.end()) {
                 continue;
             }
             // Check for options with an arg
-            if (auto findOpt{optsWithArg.find(option.substr(0, pos))}; findOpt != optsWithArg.end()) {
-                if (auto arg{option.substr(pos + 1)}; !arg.empty()) {
+            if (auto findOpt{optsWithArg.find(args[i].substr(0, pos))}; findOpt != optsWithArg.end()) {
+                if (auto arg{args[i].substr(pos + 1)}; !arg.empty()) {
                     findOpt->second(settings, arg);
                     continue;
                 }
             }
         } else {
             // If the option is to be ignored, continue looping
-            if (auto findOpt{ignoreWithArg.find(option)}; findOpt != ignoreWithArg.end()) {
-                if (++i < argc) {
+            if (auto findOpt{ignoreWithArg.find(args[i])}; findOpt != ignoreWithArg.end()) {
+                if (++i < args.size()) {
                     continue;
                 }
             }
             // Check for options with an arg
-            else if (auto findOpt{optsWithArg.find(option)}; findOpt != optsWithArg.end()) {
-                if (++i < argc) {
-                    findOpt->second(settings, {argv[i]});
+            else if (auto findOpt{optsWithArg.find(args[i])}; findOpt != optsWithArg.end()) {
+                if (++i < args.size()) {
+                    findOpt->second(settings, {args[i]});
                     continue;
                 }
             }
@@ -58,15 +51,15 @@ void CommandLine::parseArguments(int argc, const char** argv) {
 //TODO <file> what do they look like
 //TODO what is the library search path
 //---------------------------------------------------------------------------
-const std::unordered_set<std::string_view> CommandLine::ignoreWithoutArg{
+const std::unordered_set<std::string_view> CommandLineParser::ignoreWithoutArg{
     "--start-group", "--end-group", "--add-needed", "--no-add-needed", "--as-needed",
     "--no-as-needed", "--no-dynamic-linker", "-nostdlib", "--dynamic-linker", "--build-id"};
 //---------------------------------------------------------------------------
-const std::unordered_set<std::string_view> CommandLine::ignoreWithArg{
+const std::unordered_set<std::string_view> CommandLineParser::ignoreWithArg{
     "--hash-style", "-m", "--dynamic-linker", "--plugin", "--plugin-opt"};
 //---------------------------------------------------------------------------
-const std::unordered_map<std::string_view, CommandLine::noArgHandle>
-    CommandLine::optsWithoutArg = {
+const std::unordered_map<std::string_view, CommandLineParser::noArgHandle>
+    CommandLineParser::optsWithoutArg = {
         {"-Bstatic", [](Settings& s) { s.sharedLibs = false; }},
         {"-dn", [](Settings& s) { s.sharedLibs = false; }},
         {"-non_shared", [](Settings& s) { s.sharedLibs = false; }},
@@ -86,7 +79,7 @@ const std::unordered_map<std::string_view, CommandLine::noArgHandle>
         {"--eh-frame-hdr", [](Settings& s) { s.ehFrameHdr = true; }},
         {"--no-eh-frame-hdr", [](Settings& s) { s.ehFrameHdr = false; }}};
 //---------------------------------------------------------------------------
-const std::unordered_map<std::string_view, CommandLine::argHandle> CommandLine::optsWithArg = {
+const std::unordered_map<std::string_view, CommandLineParser::argHandle> CommandLineParser::optsWithArg = {
     {"-o", [](Settings& s, std::string_view arg) {
          s.outputFile = arg;
      }},
