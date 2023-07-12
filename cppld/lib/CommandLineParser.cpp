@@ -6,7 +6,7 @@ namespace cppld {
 //---------------------------------------------------------------------------
 CommandLineParser::Settings CommandLineParser::parseArguments(std::vector<std::string_view>& args) {
     Settings settings;
-    for (int i{0}; i < args.size(); ++i) {
+    for (size_t i{0}; i < args.size(); ++i) {
         // If the option is to be ignored and has no argument, continue looping
         if (ignoreWithoutArg.find(args[i]) != ignoreWithoutArg.end()) {
             continue;
@@ -81,7 +81,7 @@ const std::unordered_map<std::string_view, CommandLineParser::noArgHandle>
                  s.sharedLibsStack.pop();
              }
          }},
-        {"--eh-frame-hdr", [](Settings& s) {
+        {"--eh-frame-hdr", []([[maybe_unused]] Settings& s) {
              // here be error
              errno = EINVAL;
              std::cerr << "error: --eh-frame-hdr is unsupported" << std::endl;
