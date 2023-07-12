@@ -92,8 +92,10 @@ void ELFReader::lookupFile(const std::string& fileName) {
 
 }; // namespace cppld
 
+/*
 int main(int argc, const char* argv[]) {
     cppld::ELFReader read;
     read.lookupFile(std::string{argv[1]});
     return 0;
 }
+*/
