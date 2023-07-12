@@ -1,10 +1,12 @@
 #include "lib/CommandLineParser.hpp"
+#include <cerrno>
 #include <iostream>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-void CommandLineParser::parseArguments(std::vector<std::string_view>& args) {
-    for (size_t i{0}; i < args.size(); ++i) {
+CommandLineParser::Settings CommandLineParser::parseArguments(std::vector<std::string_view>& args) {
+    Settings settings;
+    for (int i{0}; i < args.size(); ++i) {
         // If the option is to be ignored and has no argument, continue looping
         if (ignoreWithoutArg.find(args[i]) != ignoreWithoutArg.end()) {
             continue;
@@ -39,45 +41,51 @@ void CommandLineParser::parseArguments(std::vector<std::string_view>& args) {
             // Check for options with an arg
             else if (auto findOpt{optsWithArg.find(args[i])}; findOpt != optsWithArg.end()) {
                 if (++i < args.size()) {
-                    findOpt->second(settings, {args[i]});
+                    findOpt->second(settings, args[i]);
                     continue;
                 }
             }
         }
-        // here be error
-        std::cerr << "unrecognized option" << std::endl;
+        // add unrecognized arguments as potential files
+        settings.inputFiles.emplace_back(args[i], settings.dynamicEnabled);
     }
+    return settings;
 }
 //TODO <file> what do they look like
 //TODO what is the library search path
 //---------------------------------------------------------------------------
 const std::unordered_set<std::string_view> CommandLineParser::ignoreWithoutArg{
     "--start-group", "--end-group", "--add-needed", "--no-add-needed", "--as-needed",
-    "--no-as-needed", "--no-dynamic-linker", "-nostdlib", "--dynamic-linker", "--build-id"};
+    "--no-as-needed", "--no-dynamic-linker", "-nostdlib", "--dynamic-linker", "--build-id", "--no-eh-frame-hdr"};
 //---------------------------------------------------------------------------
 const std::unordered_set<std::string_view> CommandLineParser::ignoreWithArg{
     "--hash-style", "-m", "--dynamic-linker", "--plugin", "--plugin-opt"};
 //---------------------------------------------------------------------------
 const std::unordered_map<std::string_view, CommandLineParser::noArgHandle>
     CommandLineParser::optsWithoutArg = {
-        {"-Bstatic", [](Settings& s) { s.sharedLibs = false; }},
-        {"-dn", [](Settings& s) { s.sharedLibs = false; }},
-        {"-non_shared", [](Settings& s) { s.sharedLibs = false; }},
-        {"-static", [](Settings& s) { s.sharedLibs = false; }},
-        {"-Bdynamic", [](Settings& s) { s.sharedLibs = true; }},
-        {"-dy", [](Settings& s) { s.sharedLibs = true; }},
-        {"-call_shared", [](Settings& s) { s.sharedLibs = true; }},
+        {"-Bstatic", [](Settings& s) { s.dynamicEnabled = false; }},
+        {"-dn", [](Settings& s) { s.dynamicEnabled = false; }},
+        {"-non_shared", [](Settings& s) { s.dynamicEnabled = false; }},
+        {"-static", [](Settings& s) { s.dynamicEnabled = false; }},
+        {"-Bdynamic", [](Settings& s) { s.dynamicEnabled = true; }},
+        {"-dy", [](Settings& s) { s.dynamicEnabled = true; }},
+        {"-call_shared", [](Settings& s) { s.dynamicEnabled = true; }},
         {"--push-state", [](Settings& s) {
-             //TODO bool stack in settings?
-             s.sharedLibsStack.push(s.sharedLibs);
+             if (!s.sharedLibsStack.empty()) {
+                 s.sharedLibsStack.push(s.dynamicEnabled);
+             }
          }},
         {"--pop-state", [](Settings& s) {
-             //TODO bool stack in settings?
-             s.sharedLibs = s.sharedLibsStack.top();
-             s.sharedLibsStack.pop();
+             if (!s.sharedLibsStack.empty()) {
+                 s.dynamicEnabled = s.sharedLibsStack.top();
+                 s.sharedLibsStack.pop();
+             }
          }},
-        {"--eh-frame-hdr", [](Settings& s) { s.ehFrameHdr = true; }},
-        {"--no-eh-frame-hdr", [](Settings& s) { s.ehFrameHdr = false; }}};
+        {"--eh-frame-hdr", [](Settings& s) {
+             // here be error
+             errno = EINVAL;
+             std::cerr << "error: --eh-frame-hdr is unsupported" << std::endl;
+         }}};
 //---------------------------------------------------------------------------
 const std::unordered_map<std::string_view, CommandLineParser::argHandle> CommandLineParser::optsWithArg = {
     {"-o", [](Settings& s, std::string_view arg) {
@@ -93,32 +101,10 @@ const std::unordered_map<std::string_view, CommandLineParser::argHandle> Command
          s.entrySymbol = arg;
      }},
     {"-l", [](Settings& s, std::string_view arg) {
-         //if :filename, push filename
-         //if shared enabled push .so and .a
-         //else push .a
-         if (arg.front() == ':') {
-             arg.remove_prefix(1);
-             s.libs.push_back(arg);
-         } else {
-             if (s.sharedLibs) {
-                 s.libs.emplace_back("lib" + std::string{arg} + ".so");
-             }
-             s.libs.emplace_back("lib" + std::string{arg} + ".a");
-         }
+         s.inputFiles.emplace_back(arg, s.dynamicEnabled);
      }},
     {"--library", [](Settings& s, std::string_view arg) {
-         //if :filename, push filename
-         //if shared enabled push .so and .a
-         //else push .a
-         if (arg.front() == ':') {
-             arg.remove_prefix(1);
-             s.libs.push_back(arg);
-         } else {
-             if (s.sharedLibs) {
-                 s.libs.emplace_back("lib" + std::string{arg} + ".so");
-             }
-             s.libs.emplace_back("lib" + std::string{arg} + ".a");
-         }
+         s.inputFiles.emplace_back(arg, s.dynamicEnabled);
      }},
     {"-L", [](Settings& s, std::string_view arg) {
          s.searchdirs.push_back(arg);
@@ -128,11 +114,15 @@ const std::unordered_map<std::string_view, CommandLineParser::argHandle> Command
      }},
     {"-z", []([[maybe_unused]] Settings& s, std::string_view arg) {
          if (arg != "now" && arg != "noexecstack") {
+             //TODO error
+             errno = EINVAL;
              std::cerr << "error: unsupported argument for -z" << std::endl;
          }
      }},
     {"--build-id", []([[maybe_unused]] Settings& s, std::string_view arg) {
          if (arg != "none") {
+             //TODO error
+             errno = EINVAL;
              std::cerr << "error: unsupported argument for --build-id" << std::endl;
          }
      }}};

@@ -1,6 +1,12 @@
 #include "lib/LinkerDriver.hpp"
 namespace cppld {
 void LinkerDriver::link(std::vector<std::string_view>& args) {
-    cli.parseArguments(args);
+    auto settings{CommandLineParser::parseArguments(args)};
+    if (errno == EINVAL) {
+        return;
+    }
+
+    //process input files
 }
+
 } // namespace cppld

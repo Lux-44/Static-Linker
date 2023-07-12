@@ -17,6 +17,12 @@ class CommandLineParser {
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
+    /// Stores both the name of the library as well as if dynamic linking is enabled for it
+    struct InFile {
+        std::string_view libName;
+        bool dynamicEnabled{true};
+    };
+    //---------------------------------------------------------------------------
     /// Represents the effects of the command line args
     struct Settings {
         /// The name of the output file
@@ -24,24 +30,18 @@ class CommandLineParser {
         /// The entry symbol
         std::string_view entrySymbol{"_start"};
         /// True if linking against shared libraries is enabled
-        bool sharedLibs{true};
+        bool dynamicEnabled{true};
         std::stack<bool> sharedLibsStack;
-        /// True if generation of .eh_frame_hdr enabled
-        bool ehFrameHdr{false};
-        /// Stores the files to be linked agains
-        //TODO don't store names, open them
-        std::vector<std::string_view> files;
-        /// Stores the libraries
-        // TODO mayve use struct
-        std::vector<std::string_view> libs;
+        /// Stores the names of all passed files, both libraries and objects
+        std::vector<InFile> inputFiles;
         /// Stores the library search path
         std::vector<std::string_view> searchdirs;
     };
     //---------------------------------------------------------------------------
-    private:
-    //---------------------------------------------------------------------------
     /// Stores the parsed command line arguments
-    Settings settings;
+    // Settings settings;
+    //---------------------------------------------------------------------------
+    private:
     //---------------------------------------------------------------------------
     using noArgHandle = std::function<void(Settings&)>;
     //---------------------------------------------------------------------------
@@ -62,10 +62,7 @@ class CommandLineParser {
     public:
     //---------------------------------------------------------------------------
     /// Parses the command line arguments
-    void parseArguments(std::vector<std::string_view>&);
-
-    void addFile();
-    void addLibrary();
+    Settings static parseArguments(std::vector<std::string_view>&);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
