@@ -1,12 +1,19 @@
 #include "lib/ELFReader.hpp"
-
+#include <array>
+#include <cerrno>
+#include <iostream>
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <unistd.h>
+//---------------------------------------------------------------------------
 namespace cppld {
-
 //---------------------------------------------------------------------------
 /// Namespace for helper functions
 //---------------------------------------------------------------------------
 namespace {
-bool isELFHeader(const std::array<unsigned char, 8>& ident) {
+bool isELFHeader(const std::array<unsigned char, 4>& ident) {
     std::array<unsigned char, 4> magic{0x7f, 0x45, 0x4c, 0x46};
     for (size_t i{0}; i < 4; ++i) {
         if (ident[i] != magic[i]) {
@@ -24,20 +31,20 @@ bool isArchiveHeader(const std::array<unsigned char, 8>& ident) {
     }
     return true;
 }
-
 } // namespace
 //---------------------------------------------------------------------------
 /// Implementation of File
 //---------------------------------------------------------------------------
 ELFReader::File::File(const std::string& fileName) : fd(open(fileName.c_str(), O_RDONLY)) {
     if (fd < 0) {
-        //TODO set errno
+        // errno set by open
         std::cerr << "file could not be oppened" << std::endl;
+        return;
     }
 
-    //create a stat struct
+    // create a stat struct
     if (fstat(fd, &sb) == -1) {
-        //TODO errno
+        // errno set by fstat
         std::cerr << "stats" << std::endl;
     }
 }
@@ -69,27 +76,29 @@ ELFReader::File& ELFReader::File::operator=(File&& other) noexcept
 //---------------------------------------------------------------------------
 /// Implementation of ELFReader
 //---------------------------------------------------------------------------
-void ELFReader::lookupFile(const std::string& fileName) {
+bool ELFReader::attemptProcessFile(const std::string& fileName) {
     //open file
     File file{fileName};
     //TODO look errno
 
-    if (file.sb.st_size < 8) {
+    if (file.sb.st_size < 4) {
         //TODO errno
         std::cerr << "file too small" << std::endl;
-        return;
+        return false;
     }
     //look at the first 8 bytes if archive or elf
-    std::array<unsigned char, 8> ident;
-    if (read(file.fd, &ident, 8) == -1) {
+    std::array<unsigned char, 4> ident;
+    if (read(file.fd, &ident, 4) == -1) {
         //TODO errno
         std::cerr << "error in read" << std::endl;
+        return false;
     }
-    std::cout << isELFHeader(ident) << isArchiveHeader(ident)
-              << std::endl;
+    if (!isELFHeader(ident)) {
+        return false;
+    }
+    return true;
 }
 //---------------------------------------------------------------------------
-
 }; // namespace cppld
 
 /*

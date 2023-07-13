@@ -1,17 +1,8 @@
 #ifndef H_lib_ELFReader
 #define H_lib_ELFReader
 //---------------------------------------------------------------------------
-#include <array>
-#include <iostream>
 #include <string>
-#include <string_view>
-#include <vector>
 #include <elf.h>
-#include <fcntl.h>
-#include <sys/mman.h>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <unistd.h>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
@@ -56,14 +47,10 @@ class ELFReader {
         }*/
     };
     //---------------------------------------------------------------------------
+    /// Attempts to treat fileName as an ELF object file, returns false if this fails
+    bool attemptProcessFile(const std::string& fileName);
 
-    void resolvePaths(const std::vector<std::string&>& paths, const std::vector<std::string&>& libs) {
-        // for each lib, look in each path
-    }
-
-    void lookupFile(const std::string& fileName);
-
-    void parseELF(const std::string& fileName) {
+    /*  void parseELF(const std::string& fileName) {
         Elf64_Ehdr* header;
         //open file
         int fd{open(fileName.c_str(), O_RDWR)};
@@ -95,7 +82,7 @@ class ELFReader {
         }
         munmap(map, sb.st_size);
         close(fd);
-    }
+    }*/
 };
 //---------------------------------------------------------------------------
 } // namespace cppld

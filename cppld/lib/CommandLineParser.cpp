@@ -107,10 +107,10 @@ const std::unordered_map<std::string_view, CommandLineParser::argHandle> Command
          s.inputFiles.emplace_back(arg, s.dynamicEnabled);
      }},
     {"-L", [](Settings& s, std::string_view arg) {
-         s.searchdirs.push_back(arg);
+         s.searchdirs.emplace_back(arg);
      }},
     {"--library-path", [](Settings& s, std::string_view arg) {
-         s.searchdirs.push_back(arg);
+         s.searchdirs.emplace_back(arg);
      }},
     {"-z", []([[maybe_unused]] Settings& s, std::string_view arg) {
          if (arg != "now" && arg != "noexecstack") {
