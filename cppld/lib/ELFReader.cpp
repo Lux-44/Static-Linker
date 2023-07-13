@@ -41,7 +41,6 @@ ELFReader::File::File(const std::string& fileName) : fd(open(fileName.c_str(), O
         std::cerr << "file could not be oppened" << std::endl;
         return;
     }
-
     // create a stat struct
     if (fstat(fd, &sb) == -1) {
         // errno set by fstat
