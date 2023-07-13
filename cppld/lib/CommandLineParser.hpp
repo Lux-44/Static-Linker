@@ -21,7 +21,7 @@ class CommandLineParser {
     struct InFile {
         std::string libName;
         bool dynamicEnabled{true};
-        InFile(std::string& libName, bool dynamicEnabled) : libName(libName), dynamicEnabled(dynamicEnabled) {}
+        InFile(std::string libName, bool dynamicEnabled) : libName(libName), dynamicEnabled(dynamicEnabled) {}
     };
     //---------------------------------------------------------------------------
     /// Represents the effects of the command line args
