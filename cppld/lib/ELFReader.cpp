@@ -4,9 +4,6 @@
 #include <iostream>
 #include <fcntl.h>
 #include <sys/mman.h>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <unistd.h>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
@@ -22,6 +19,7 @@ bool isELFHeader(const std::array<unsigned char, 4>& ident) {
     }
     return true;
 }
+/*
 bool isArchiveHeader(const std::array<unsigned char, 8>& ident) {
     std::array<unsigned char, 8> magic{'!', '<', 'a', 'r', 'c', 'h', '>', '\n'};
     for (size_t i{0}; i < 8; ++i) {
@@ -30,7 +28,7 @@ bool isArchiveHeader(const std::array<unsigned char, 8>& ident) {
         }
     }
     return true;
-}
+}*/
 } // namespace
 //---------------------------------------------------------------------------
 /// Implementation of File

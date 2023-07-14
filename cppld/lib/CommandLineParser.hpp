@@ -18,10 +18,10 @@ class CommandLineParser {
     public:
     //---------------------------------------------------------------------------
     /// Stores both the name of the library as well as if dynamic linking is enabled for it
-    struct InFile {
+    struct LibSpecs {
         std::string libName;
         bool dynamicEnabled{true};
-        InFile(std::string libName, bool dynamicEnabled) : libName(libName), dynamicEnabled(dynamicEnabled) {}
+        LibSpecs(std::string&& libName, bool dynamicEnabled) : libName(libName), dynamicEnabled(dynamicEnabled) {}
     };
     //---------------------------------------------------------------------------
     /// Represents the effects of the command line args
@@ -34,7 +34,9 @@ class CommandLineParser {
         bool dynamicEnabled{true};
         std::stack<bool> sharedLibsStack;
         /// Stores the names of all passed files, both libraries and objects
-        std::vector<InFile> inputFiles;
+        std::vector<LibSpecs> libraries;
+        /// The input file names
+        std::vector<std::string> inputFiles;
         /// Stores the library search path
         std::vector<std::string> searchdirs;
     };

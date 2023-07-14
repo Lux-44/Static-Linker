@@ -47,7 +47,7 @@ CommandLineParser::Settings CommandLineParser::parseArguments(std::vector<std::s
             }
         }
         // add unrecognized arguments as potential files
-        settings.inputFiles.emplace_back(std::string{args[i]}, settings.dynamicEnabled);
+        settings.inputFiles.emplace_back(args[i]);
     }
     return settings;
 }
@@ -101,10 +101,10 @@ const std::unordered_map<std::string_view, CommandLineParser::argHandle> Command
          s.entrySymbol = arg;
      }},
     {"-l", [](Settings& s, std::string_view arg) {
-         s.inputFiles.emplace_back(std::string{arg}, s.dynamicEnabled);
+         s.libraries.emplace_back(std::string{arg}, s.dynamicEnabled);
      }},
     {"--library", [](Settings& s, std::string_view arg) {
-         s.inputFiles.emplace_back(std::string{arg}, s.dynamicEnabled);
+         s.libraries.emplace_back(std::string{arg}, s.dynamicEnabled);
      }},
     {"-L", [](Settings& s, std::string_view arg) {
          s.searchdirs.emplace_back(arg);
