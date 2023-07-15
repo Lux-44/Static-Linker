@@ -1,4 +1,4 @@
-#include "lib/LinkerDriver.hpp"
+#include "lib/Linker.hpp"
 //---------------------------------------------------------------------------
 int main(int argc, const char* argv[]) {
     cppld::LinkerDriver linker;
