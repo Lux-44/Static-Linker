@@ -15,40 +15,37 @@ class ELFReader {
     public:
     //---------------------------------------------------------------------------
     /// RAII wrapper for file descriptor that opens the file in read only mode
-    struct File {
+    struct FDWrapper {
         //---------------------------------------------------------------------------
         int fd = -1;
         //---------------------------------------------------------------------------
-        struct stat sb;
+        size_t size;
         //---------------------------------------------------------------------------
-        File(const std::string& fileName);
+        FDWrapper(const std::string& fileName);
         //---------------------------------------------------------------------------
-        ~File();
+        ~FDWrapper();
         //---------------------------------------------------------------------------
         /// File cannot be copied
-        File(const File&) = delete;
+        FDWrapper(const FDWrapper&) = delete;
         /// File cannot be copied
-        File& operator=(const File&) = delete;
+        FDWrapper& operator=(const FDWrapper&) = delete;
         //---------------------------------------------------------------------------
         /// Move constructor
-        File(File&&) noexcept;
+        FDWrapper(FDWrapper&&) noexcept;
         /// Move assignment
-        File& operator=(File&&) noexcept;
+        FDWrapper& operator=(FDWrapper&&) noexcept;
         //---------------------------------------------------------------------------
     };
     //---------------------------------------------------------------------------
     struct Module {
-        std::string& filename;
+        std::string fileName;
         Elf64_Ehdr* header;
         //TODO do I need to store memory or elf structs?
         void* symboltable;
+        size_t symtabSize;
 
-        /* Module() {
-            //mmap
-        }
-        ~Module() {
-            //munmap
-        }*/
+        Module(const std::string&, const FDWrapper&);
+        ~Module();
     };
     //---------------------------------------------------------------------------
     /// Attempts to treat fileName as an ELF object file, returns false if this fails

@@ -1,5 +1,5 @@
-#ifndef H_lib_LinkerDriver
-#define H_lib_LinkerDriver
+#ifndef H_lib_Linker
+#define H_lib_Linker
 //---------------------------------------------------------------------------
 #include "lib/CommandLineParser.hpp"
 //---------------------------------------------------------------------------
