@@ -75,7 +75,7 @@ ELFReader::FDWrapper& ELFReader::FDWrapper::operator=(FDWrapper&& other) noexcep
 ELFReader::Module::Module(const std::string& fileName, const FDWrapper& file) : fileName(fileName) {
     //TODO get size dynamically
     // map the whole file
-    auto map = (mmap(NULL, file.size, PROT_READ, MAP_PRIVATE, file.fd, 0));
+    auto map = (mmap(nullptr, file.size, PROT_READ, MAP_PRIVATE, file.fd, 0));
     header = static_cast<Elf64_Ehdr*>(map);
 
     Elf64_Shdr* sections = reinterpret_cast<Elf64_Shdr*>(static_cast<unsigned char*>(map) + header->e_shoff);

@@ -35,7 +35,7 @@ class ELFReader {
     };
     //---------------------------------------------------------------------------
     struct Module {
-        std::string fileName;
+        const std::string& fileName;
         Elf64_Ehdr* header;
         //TODO do I need to store memory or elf structs?
         void* symboltable;
