@@ -4,9 +4,6 @@
 #include <string>
 #include <ar.h>
 #include <elf.h>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <unistd.h>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------

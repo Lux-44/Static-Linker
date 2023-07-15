@@ -1,9 +1,12 @@
-#include "ELFReader.hpp"
+#include "lib/ELFReader.hpp"
 #include <array>
 #include <cerrno>
 #include <iostream>
 #include <fcntl.h>
 #include <sys/mman.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <unistd.h>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
@@ -131,8 +134,9 @@ bool ELFReader::attemptProcessFile(const std::string& fileName) {
 //---------------------------------------------------------------------------
 }; // namespace cppld
 
-int main(int argc, const char* argv[]) {
+/*int main(int argc, const char* argv[]) {
     cppld::ELFReader read;
     read.attemptProcessFile(std::string{argv[1]});
     return 0;
 }
+*/
