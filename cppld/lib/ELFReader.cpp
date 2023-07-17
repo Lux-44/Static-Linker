@@ -1,4 +1,4 @@
-#include "ELFReader.hpp"
+#include "lib/ELFReader.hpp"
 #include <array>
 #include <cerrno>
 #include <iostream>
@@ -127,8 +127,8 @@ bool ELFReader::attemptProcessFile(const std::string& fileName) {
 //---------------------------------------------------------------------------
 }; // namespace cppld
 
-int main(int argc, const char* argv[]) {
+/*int main(int argc, const char* argv[]) {
     cppld::ELFReader read;
     read.attemptProcessFile(std::string{argv[1]});
     return 0;
-}
+}*/
