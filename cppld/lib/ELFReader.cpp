@@ -1,21 +1,19 @@
-#include "lib/ELFReader.hpp"
+#include "ELFReader.hpp"
 #include <array>
 #include <cerrno>
 #include <iostream>
-#include <fcntl.h>
+#include <string_view>
 #include <sys/mman.h>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <unistd.h>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
 /// Namespace for helper functions
 //---------------------------------------------------------------------------
 namespace {
-bool isELFHeader(const std::array<unsigned char, 4>& ident) {
-    return ident[0] == ELFMAG0 && ident[1] == ELFMAG1 && ident[2] == ELFMAG2 && ident[3] == ELFMAG3;
+bool isValidELFHdr(const std::array<unsigned char, 8>& ident) {
+    return ident[0] == ELFMAG0 && ident[1] == ELFMAG1 && ident[2] == ELFMAG2 && ident[3] == ELFMAG3 && ident[4] == ELFCLASS64;
 }
+//---------------------------------------------------------------------------
 /*
 bool isArchiveHeader(const std::array<unsigned char, 8>& ident) {
     std::array<unsigned char, 8> magic{'!', '<', 'a', 'r', 'c', 'h', '>', '\n'};
@@ -26,49 +24,16 @@ bool isArchiveHeader(const std::array<unsigned char, 8>& ident) {
     }
     return true;
 }*/
+//---------------------------------------------------------------------------
+size_t getStringLength(char* strtab, size_t index) {
+    size_t length{0};
+    while (strtab[index + length] != '\0') {
+        ++length;
+    }
+    return length;
+}
+//---------------------------------------------------------------------------
 } // namespace
-//---------------------------------------------------------------------------
-/// Implementation of File
-//---------------------------------------------------------------------------
-ELFReader::FDWrapper::FDWrapper(const std::string& fileName) : fd(open(fileName.c_str(), O_RDONLY)) {
-    if (fd < 0) {
-        // errno set by open
-        std::cerr << "file could not be oppened" << std::endl;
-        return;
-    }
-    // create a stat struct
-    struct stat sb;
-    if (fstat(fd, &sb) == -1) {
-        // errno set by fstat
-        std::cerr << "stats" << std::endl;
-    }
-    size = sb.st_size;
-}
-//---------------------------------------------------------------------------
-ELFReader::FDWrapper::~FDWrapper() {
-    if (fd >= 0) {
-        close(fd);
-    }
-}
-//---------------------------------------------------------------------------
-ELFReader::FDWrapper::FDWrapper(FDWrapper&& other) noexcept
-/// Move constructor
-{
-    if (fd != other.fd) {
-        fd = other.fd;
-        other.fd = -1;
-    }
-}
-//---------------------------------------------------------------------------
-ELFReader::FDWrapper& ELFReader::FDWrapper::operator=(FDWrapper&& other) noexcept
-/// Move assignment
-{
-    if (fd != other.fd) {
-        fd = other.fd;
-        other.fd = -1;
-    }
-    return *this;
-}
 //---------------------------------------------------------------------------
 /// Implementation of Module
 //---------------------------------------------------------------------------
@@ -82,20 +47,48 @@ ELFReader::Module::Module(const std::string& fileName, const FDWrapper& file) : 
     //std::cout << alignof(Elf64_Shdr) << std::endl;
     //std::cout << header->e_shoff % alignof(Elf64_Shdr) << std::endl;
 
+    char* strtab;
     for (size_t i{0}; i < header->e_shnum; ++i) {
-        if (sections[i].sh_addralign != 0) {
+        if (sections[i].sh_type == SHT_STRTAB) {
+            strtab = static_cast<char*>(map) + sections[i].sh_offset;
+        }
+    }
+
+    for (size_t i{0}; i < header->e_shnum; ++i) {
+        /*  if (sections[i].sh_addralign != 0) {
             // std::cout << sections->sh_name << std::endl;
 
             std::cout << sections[i].sh_offset % sections[i].sh_addralign << std::endl;
-        }
+        }*/
+        std::cout << std::string_view{strtab + sections[i].sh_name, getStringLength(strtab, sections[i].sh_name)} << std::endl;
         if (sections[i].sh_type == SHT_SYMTAB) {
-            // Elf64_Sym* symtab = static_cast<Elf64_Sym*>(mmap(NULL, sections[i].sh_size, PROT_READ, MAP_PRIVATE, file.fd, sections[i].sh_offset));
-            /* for (size_t j{0}; j < (sections[i].sh_size / sections[i].sh_entsize); ++j) {
-                if (STB_GLOBAL == ELF64_ST_BIND(symtab[j].st_info)) {
-                    std::cout << j << "  STB_GLOBAL" << std::endl;
+            Elf64_Sym* symtab = reinterpret_cast<Elf64_Sym*>(static_cast<unsigned char*>(map) + sections[i].sh_offset);
+            char* symStrTab = static_cast<char*>(map) + sections[sections[i].sh_link].sh_offset;
+            for (size_t j{0}; j < sections[i].sh_info; ++j) {
+                if (symtab[j].st_shndx == SHN_UNDEF) {
+                    // TODO here be error
                 }
-            }*/
-            // break;
+            }
+            for (size_t j{sections[i].sh_info}; j < (sections[i].sh_size / sections[i].sh_entsize); ++j) {
+                // ignore symbols without name
+                if (auto length{getStringLength(symStrTab, symtab[j].st_name)}; length != 0) {
+                    std::cout << std::string_view{symStrTab + symtab[j].st_name, length} << std::endl;
+                    // binding
+                    switch (ELF64_ST_BIND(symtab[j].st_info)) {
+                        case STB_GLOBAL:
+                            if (symtab[j].st_shndx == SHN_UNDEF) {
+                            } else {
+                            }
+                            break;
+                        case STB_WEAK:
+                            break;
+                        default:
+                            // TODO here be error
+                            break;
+                    }
+                }
+            }
+            //   break;
         }
     }
 }
@@ -111,19 +104,19 @@ bool ELFReader::attemptProcessFile(const std::string& fileName) {
     FDWrapper file{fileName};
     //TODO look errno
 
-    if (file.size < 4) {
+    if (file.size < 8) {
         //TODO errno
         std::cerr << "file too small" << std::endl;
         return false;
     }
     //look at the first 8 bytes if archive or elf
-    std::array<unsigned char, 4> ident;
-    if (read(file.fd, &ident, 4) == -1) {
+    std::array<unsigned char, 8> ident;
+    if (read(file.fd, &ident, 8) == -1) {
         //TODO errno
         std::cerr << "error in read" << std::endl;
         return false;
     }
-    if (!isELFHeader(ident)) {
+    if (!isValidELFHdr(ident)) {
         return false;
     }
     lseek(file.fd, -4, SEEK_CUR);
@@ -134,9 +127,8 @@ bool ELFReader::attemptProcessFile(const std::string& fileName) {
 //---------------------------------------------------------------------------
 }; // namespace cppld
 
-/*int main(int argc, const char* argv[]) {
+int main(int argc, const char* argv[]) {
     cppld::ELFReader read;
     read.attemptProcessFile(std::string{argv[1]});
     return 0;
 }
-*/

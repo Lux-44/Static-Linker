@@ -1,7 +1,10 @@
 #ifndef H_lib_ELFReader
 #define H_lib_ELFReader
 //---------------------------------------------------------------------------
+#include "lib/FDWrapper.hpp"
+#include <memory>
 #include <string>
+#include <unordered_map>
 #include <ar.h>
 #include <elf.h>
 //---------------------------------------------------------------------------
@@ -11,76 +14,39 @@ class ELFReader {
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
-    /// RAII wrapper for file descriptor that opens the file in read only mode
-    struct FDWrapper {
-        //---------------------------------------------------------------------------
-        int fd = -1;
-        //---------------------------------------------------------------------------
-        size_t size;
-        //---------------------------------------------------------------------------
-        FDWrapper(const std::string& fileName);
-        //---------------------------------------------------------------------------
-        ~FDWrapper();
-        //---------------------------------------------------------------------------
-        /// File cannot be copied
-        FDWrapper(const FDWrapper&) = delete;
-        /// File cannot be copied
-        FDWrapper& operator=(const FDWrapper&) = delete;
-        //---------------------------------------------------------------------------
-        /// Move constructor
-        FDWrapper(FDWrapper&&) noexcept;
-        /// Move assignment
-        FDWrapper& operator=(FDWrapper&&) noexcept;
-        //---------------------------------------------------------------------------
+    struct SymbolRef {
+    };
+    //---------------------------------------------------------------------------
+    struct SymbolDef {
+        enum class Binding {
+            WEAK,
+            GLOBAL
+        };
+        enum class Status {
+            DEFINED,
+            UNDEFINED
+        };
+
+        Status status;
+        Binding binding;
+
+        std::unordered_map<std::string, std::unique_ptr<SymbolRef>> refs;
     };
     //---------------------------------------------------------------------------
     struct Module {
         const std::string& fileName;
         Elf64_Ehdr* header;
-        //TODO do I need to store memory or elf structs?
-        void* symboltable;
-        size_t symtabSize;
+
+        std::unordered_map<std::string, SymbolRef> globSyms;
 
         Module(const std::string&, const FDWrapper&);
         ~Module();
     };
     //---------------------------------------------------------------------------
+    std::unordered_map<std::string, SymbolDef> globSymTable;
     /// Attempts to treat fileName as an ELF object file, returns false if this fails
     bool attemptProcessFile(const std::string& fileName);
-
-    /*  void parseELF(const std::string& fileName) {
-        Elf64_Ehdr* header;
-        //open file
-        int fd{open(fileName.c_str(), O_RDWR)};
-        if (fd < 0) {
-            std::cerr << "file could not be oppened" << std::endl;
-        }
-
-        //create a stat struct
-        struct stat sb;
-        if (stat(fileName.c_str(), &sb) == -1) {
-            std::cerr << "stats" << std::endl;
-        }
-        //TODO ALIGNMENT!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-
-        auto map = (mmap(NULL, sb.st_size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0));
-        header = static_cast<Elf64_Ehdr*>(map);
-        Elf64_Shdr* sections = reinterpret_cast<Elf64_Shdr*>(static_cast<unsigned char*>(map) + header->e_shoff);
-
-        for (size_t i{0}; i < header->e_shnum; ++i) {
-            if (sections[i].sh_type == SHT_SYMTAB) {
-                Elf64_Sym* symtab = reinterpret_cast<Elf64_Sym*>(static_cast<unsigned char*>(map) + sections[i].sh_offset);
-                for (size_t j{0}; j < (sections[i].sh_size / sections[i].sh_entsize); ++j) {
-                    if (STB_GLOBAL == ELF64_ST_BIND(symtab[j].st_info)) {
-                        std::cout << j << "  STB_GLOBAL" << std::endl;
-                    }
-                }
-                break;
-            }
-        }
-        munmap(map, sb.st_size);
-        close(fd);
-    }*/
+    //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
 } // namespace cppld

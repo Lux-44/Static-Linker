@@ -1,11 +1,17 @@
 #include "lib/Linker.hpp"
+#include "lib/ELFReader.hpp"
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
 void LinkerDriver::link(std::vector<std::string_view>& args) {
-    auto settings{CommandLineParser::parseArguments(args)};
+    settings = CommandLineParser::parseArguments(args);
     if (errno == EINVAL) {
         return;
+    }
+
+    ELFReader elfReader;
+    for (auto file : settings.inputFiles) {
+        elfReader.attemptProcessFile(file);
     }
 
     //process input files
