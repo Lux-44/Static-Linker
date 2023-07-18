@@ -53,7 +53,7 @@ Module::Module(std::string_view fileName, const FDWrapper& file, SymbolTable& gl
 
             SymbolTable::SymbolRef symRef;
             symRef.symbolDef = std::make_unique<SymbolTable::SymbolDef>(symDef);
-            globSyms.push_back(symRef);
+            globSyms.push_back(std::move(symRef));
 
             switch (ELF64_ST_BIND(symtab[j].st_info)) {
                 case STB_GLOBAL:
