@@ -3,7 +3,6 @@
 #include <cerrno>
 #include <iostream>
 #include <string_view>
-#include <sys/mman.h>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
@@ -25,16 +24,7 @@ bool isArchiveHeader(const std::array<unsigned char, 8>& ident) {
     return true;
 }*/
 //---------------------------------------------------------------------------
-size_t getStringLength(char* strtab, size_t index) {
-    size_t length{0};
-    while (strtab[index + length] != '\0') {
-        ++length;
-    }
-    return length;
-}
-//---------------------------------------------------------------------------
 } // namespace
-
 //---------------------------------------------------------------------------
 /// Implementation of ELFReader
 //---------------------------------------------------------------------------
