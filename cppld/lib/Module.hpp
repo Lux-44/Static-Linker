@@ -15,7 +15,7 @@ struct Module {
     std::vector<SymbolTable::SymbolRef> globSyms;
 
     Module(std::string_view fileName, const FDWrapper&, SymbolTable& globSymTable);
-    ~Module();
+    //~Module();
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

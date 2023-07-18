@@ -1,6 +1,5 @@
 #include "lib/Module.hpp"
 #include <sys/mman.h>
-
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
@@ -118,8 +117,8 @@ Module::Module(std::string_view fileName, const FDWrapper& file, SymbolTable& gl
     }*/
 }
 //---------------------------------------------------------------------------
-Module::~Module() {
+/*Module::~Module() {
     //TODO unmap/free all memory
-}
+}*/
 //---------------------------------------------------------------------------
 } // namespace cppld
