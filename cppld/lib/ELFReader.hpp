@@ -6,6 +6,7 @@
 #include <string>
 #include <unordered_map>
 #include <ar.h>
+#include <vector>
 #include <elf.h>
 //---------------------------------------------------------------------------
 namespace cppld {
@@ -43,6 +44,9 @@ class ELFReader {
         ~Module();
     };
     //---------------------------------------------------------------------------
+    /// Stores all Modules 
+    std::vector<Module> moduleTable;
+    /// Table of all global/weak symbols found in input files
     std::unordered_map<std::string, SymbolDef> globSymTable;
     /// Attempts to treat fileName as an ELF object file, returns false if this fails
     bool attemptProcessFile(const std::string& fileName);
