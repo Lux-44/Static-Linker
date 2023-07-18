@@ -38,8 +38,7 @@ size_t getStringLength(char* strtab, size_t index) {
 /// Implementation of Module
 //---------------------------------------------------------------------------
 ELFReader::Module::Module(const std::string& fileName, const FDWrapper& file) : fileName(fileName) {
-    //TODO get size dynamically
-    // map the whole file
+    // Map the whole file
     auto map = (mmap(nullptr, file.size, PROT_READ, MAP_PRIVATE, file.fd, 0));
     header = static_cast<Elf64_Ehdr*>(map);
 
@@ -48,18 +47,48 @@ ELFReader::Module::Module(const std::string& fileName, const FDWrapper& file) : 
     //std::cout << header->e_shoff % alignof(Elf64_Shdr) << std::endl;
 
     char* strtab;
+    Elf64_Sym* symtab;
+    char* symStrTab;
+    Elf64_Shdr* symtabHdr;
+    
+    // Get pointers to relevant sections
     for (size_t i{0}; i < header->e_shnum; ++i) {
         if (sections[i].sh_type == SHT_STRTAB) {
             strtab = static_cast<char*>(map) + sections[i].sh_offset;
         }
+         if (sections[i].sh_type == SHT_SYMTAB) {
+             symtab = reinterpret_cast<Elf64_Sym*>(static_cast<unsigned char*>(map) + sections[i].sh_offset);
+             symStrTab = static_cast<char*>(map) + sections[sections[i].sh_link].sh_offset;
+             symtabHdr = sections+i;
+         }
     }
 
-    for (size_t i{0}; i < header->e_shnum; ++i) {
-        /*  if (sections[i].sh_addralign != 0) {
-            // std::cout << sections->sh_name << std::endl;
+     for (size_t j{0}; j < symtabHdr->sh_info; ++j) {
+                if (symtab[j].st_shndx == SHN_UNDEF) {
+                    // TODO here be error
+                }
+            }
+            for (size_t j{symtabHdr->sh_info}; j < (symtabHdr->sh_size / symtabHdr->sh_entsize); ++j) {
+                // ignore symbols without name
+                if (auto length{getStringLength(symStrTab, symtab[j].st_name)}; length != 0) {
+                    std::cout << std::string_view{symStrTab + symtab[j].st_name, length} << std::endl;
+                    // binding
+                    switch (ELF64_ST_BIND(symtab[j].st_info)) {
+                        case STB_GLOBAL:
+                            if (symtab[j].st_shndx == SHN_UNDEF) {
+                            } else {
+                            }
+                            break;
+                        case STB_WEAK:
+                            break;
+                        default:
+                            // TODO here be error
+                            break;
+                    }
+                }
+            }
 
-            std::cout << sections[i].sh_offset % sections[i].sh_addralign << std::endl;
-        }*/
+    /*for (size_t i{0}; i < header->e_shnum; ++i) {
         std::cout << std::string_view{strtab + sections[i].sh_name, getStringLength(strtab, sections[i].sh_name)} << std::endl;
         if (sections[i].sh_type == SHT_SYMTAB) {
             Elf64_Sym* symtab = reinterpret_cast<Elf64_Sym*>(static_cast<unsigned char*>(map) + sections[i].sh_offset);
@@ -90,7 +119,7 @@ ELFReader::Module::Module(const std::string& fileName, const FDWrapper& file) : 
             }
             //   break;
         }
-    }
+    }*/
 }
 //---------------------------------------------------------------------------
 ELFReader::Module::~Module() {
