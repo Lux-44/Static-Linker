@@ -46,7 +46,7 @@ ELFReader::Module::Module(const std::string& fileName, const FDWrapper& file) : 
     //std::cout << alignof(Elf64_Shdr) << std::endl;
     //std::cout << header->e_shoff % alignof(Elf64_Shdr) << std::endl;
 
-    char* strtab{nullptr};
+  //  char* strtab{nullptr};
     Elf64_Sym* symtab{nullptr};
     char* symStrTab{nullptr};
     Elf64_Shdr* symtabHdr{nullptr};
