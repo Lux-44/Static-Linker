@@ -46,10 +46,10 @@ ELFReader::Module::Module(const std::string& fileName, const FDWrapper& file) : 
     //std::cout << alignof(Elf64_Shdr) << std::endl;
     //std::cout << header->e_shoff % alignof(Elf64_Shdr) << std::endl;
 
-    char* strtab;
-    Elf64_Sym* symtab;
-    char* symStrTab;
-    Elf64_Shdr* symtabHdr;
+    char* strtab{nullptr};
+    Elf64_Sym* symtab{nullptr};
+    char* symStrTab{nullptr};
+    Elf64_Shdr* symtabHdr{nullptr};
     
     // Get pointers to relevant sections
     for (size_t i{0}; i < header->e_shnum; ++i) {
