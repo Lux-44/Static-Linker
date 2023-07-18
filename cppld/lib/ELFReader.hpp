@@ -40,7 +40,7 @@ class ELFReader {
 
         std::unordered_map<std::string, SymbolRef> globSyms;
 
-        Module(const std::string&, const FDWrapper&);
+        Module(const std::string&, const FDWrapper&, std::unordered_map<std::string, SymbolDef>& globSymTable);
         ~Module();
     };
     //---------------------------------------------------------------------------
