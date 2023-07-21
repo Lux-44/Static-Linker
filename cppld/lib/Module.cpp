@@ -20,16 +20,16 @@ Module::Module(std::string_view fileName, const FDWrapper& file, SymbolTable& gl
 
     Elf64_Shdr* sections = reinterpret_cast<Elf64_Shdr*>(static_cast<unsigned char*>(map) + header->e_shoff);
 
-    char* strtab{nullptr};
+    //  char* strtab{nullptr};
     Elf64_Sym* symtab{nullptr};
     char* symStrTab{nullptr};
     Elf64_Shdr* symtabHdr{nullptr};
 
     // Get pointers to relevant sections
     for (size_t i{0}; i < header->e_shnum; ++i) {
-        if (sections[i].sh_type == SHT_STRTAB) {
+        /*if (sections[i].sh_type == SHT_STRTAB) {
             strtab = static_cast<char*>(map) + sections[i].sh_offset;
-        }
+        }*/
         if (sections[i].sh_type == SHT_SYMTAB) {
             symtab = reinterpret_cast<Elf64_Sym*>(static_cast<unsigned char*>(map) + sections[i].sh_offset);
             symStrTab = static_cast<char*>(map) + sections[sections[i].sh_link].sh_offset;
