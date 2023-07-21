@@ -10,7 +10,7 @@ void LinkerDriver::link(std::vector<std::string_view>& args) {
     }
 
     ELFReader elfReader;
-    for (auto file : settings.inputFiles) {
+    for (const auto& file : settings.inputFiles) {
         elfReader.attemptProcessFile(file);
     }
 

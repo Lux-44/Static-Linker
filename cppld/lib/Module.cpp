@@ -36,6 +36,10 @@ Module::Module(std::string_view fileName, const FDWrapper& file, SymbolTable& gl
             symtabHdr = sections + i;
         }
     }
+    if (symtab == nullptr || symStrTab == nullptr || symtabHdr == nullptr) {
+        //error state
+        return;
+    }
 
     for (size_t j{0}; j < symtabHdr->sh_info; ++j) {
         if (symtab[j].st_shndx == SHN_UNDEF) {
