@@ -1,6 +1,59 @@
 #include "lib/SymbolTable.hpp"
+//#include <elf.h>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-//---------------------------------------------------------------------------
+SymbolTable::SymbolDef& SymbolTable::lookupSymbol(const std::string& symName)
+// Wraps a lookup in the symbol table which may create the entry
+{
+    return symbolTable[symName];
 }
+//---------------------------------------------------------------------------
+bool SymbolTable::addGloblSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol)
+// Takes a reference to a SymbolDef in the symbolTable and a global symbol that may update that SymbolDef, returns false in case of an error
+{
+    if (symbol.st_shndx == SHN_UNDEF) {
+        if (ELF64_ST_BIND(symbolDef.definition.st_info) == STB_WEAK) {
+            symbolDef.definition.st_info = ELF64_ST_INFO(STB_GLOBAL, ELF64_ST_TYPE(symbolDef.definition.st_info));
+        }
+    } else {
+        if (ELF64_ST_BIND(symbolDef.definition.st_info) == STB_GLOBAL && symbolDef.definition.st_shndx != SHN_UNDEF) {
+            // If the symbol is already globally defined, error
+            return false;
+        } else {
+            // If the symbol is weakly defined, or globally undefined, overwrite definition
+            symbolDef.definition = symbol;
+        }
+    }
+    return true;
+}
+//---------------------------------------------------------------------------
+bool SymbolTable::addWeakSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol)
+// Takes a reference to a SymbolDef in the symbolTable and a weak symbol that may update that SymbolDef, returns false in case of an error
+{
+    // If weak symbol provides definition, but symbol table holds none, add definition
+    if (symbol.st_shndx != SHN_UNDEF && symbolDef.definition.st_shndx == SHN_UNDEF) {
+        // Do not overwrite the binding
+        auto temp = ELF64_ST_BIND(symbolDef.definition.st_info);
+        symbolDef.definition = symbol;
+        symbolDef.definition.st_info = ELF64_ST_INFO(temp, ELF64_ST_TYPE(symbolDef.definition.st_info));
+    }
+    return true;
+}
+//---------------------------------------------------------------------------
+bool SymbolTable::addSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol)
+// Takes a reference to a SymbolDef in the symbolTable and a symbol that may update that SymbolDef, returns false in case of an error
+{
+    switch (ELF64_ST_BIND(symbol.st_info)) {
+        case STB_GLOBAL:
+            return addGloblSymbol(symbolDef, symbol);
+        case STB_WEAK:
+            return addWeakSymbol(symbolDef, symbol);
+        default:
+            // Should not be reachable
+            return false;
+            break;
+    }
+}
+//---------------------------------------------------------------------------
+} // namespace cppld

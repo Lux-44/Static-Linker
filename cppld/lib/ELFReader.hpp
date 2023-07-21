@@ -11,7 +11,7 @@ class ELFReader {
     //---------------------------------------------------------------------------
     /// Stores all Modules
     std::vector<Module> moduleTable;
-    /// Table of all global/weak symbols found in input files
+    /// Stores all global or weak symbols that appear in any input files
     SymbolTable globSymTable;
     /// Attempts to treat fileName as an ELF object file, returns false if this fails
     bool attemptProcessFile(const std::string& fileName);

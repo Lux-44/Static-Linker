@@ -13,27 +13,16 @@ class SymbolTable {
     public:
     //---------------------------------------------------------------------------
     struct SymbolDef {
-        enum class Binding {
-            WEAK,
-            GLOBAL
-        };
-        enum class Status {
-            DEFINED,
-            UNDEFINED
-        };
-
-        Status status;
-        Binding binding;
-        Elf64_Sym symbolDef;
-        /// The default symbol definition is weak and undefined
-        SymbolDef() : status(Status::UNDEFINED), binding(Binding::WEAK) {}
+        Elf64_Sym definition;
+        /// The default symbol definition is weak and undefined with all other attributes set to 0
+        SymbolDef() : definition({0, ELF64_ST_INFO(STB_WEAK, STT_NOTYPE), STV_DEFAULT, SHN_UNDEF, 0, 0}) {}
     };
     //---------------------------------------------------------------------------
     struct SymbolRef {
-        Elf64_Sym symbolRef;
+        Elf64_Sym reference;
         std::unique_ptr<SymbolDef> symbolDef;
 
-        SymbolRef() = default;
+        SymbolRef(Elf64_Sym& reference, SymbolDef& symbolDef) : reference(reference), symbolDef(std::make_unique<SymbolDef>(symbolDef)) {}
 
         SymbolRef(SymbolRef&&) noexcept = default;
         SymbolRef& operator=(SymbolRef&& other) noexcept = default;
@@ -42,9 +31,24 @@ class SymbolTable {
         SymbolRef& operator=(const SymbolRef&) = delete;
     };
     //---------------------------------------------------------------------------
-    //private:
+    private:
     //---------------------------------------------------------------------------
+    /// Stores all global or weak symbols that appear in any input files
     std::unordered_map<std::string, SymbolDef> symbolTable;
+    //---------------------------------------------------------------------------
+    /// Takes a reference to a SymbolDef in the symbolTable and a global symbol that may update that SymbolDef, returns false in case of an error
+    bool addGloblSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol);
+    //---------------------------------------------------------------------------
+    /// Takes a reference to a SymbolDef in the symbolTable and a weak symbol that may update that SymbolDef, returns false in case of an error
+    bool addWeakSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol);
+    //---------------------------------------------------------------------------
+    public:
+    //---------------------------------------------------------------------------
+    /// Wraps a lookup in the symbol table which may create the entry
+    SymbolDef& lookupSymbol(const std::string&);
+    //---------------------------------------------------------------------------
+    /// Takes a reference to a SymbolDef in the symbolTable and a symbol that may update that SymbolDef, returns false in case of an error
+    bool addSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
