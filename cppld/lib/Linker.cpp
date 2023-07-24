@@ -13,8 +13,7 @@ void LinkerDriver::link(std::vector<std::string_view>& args) {
     for (const auto& file : settings.inputFiles) {
         elfReader.attemptProcessFile(file);
     }
-
-    //process input files
+    //TODO merge elf reader into this
 }
 //---------------------------------------------------------------------------
 } // namespace cppld

@@ -13,16 +13,24 @@ class SymbolTable {
     public:
     //---------------------------------------------------------------------------
     struct SymbolDef {
+        // TODO some way to know which input file this comes from / section it refers to?
         Elf64_Sym definition;
         /// The default symbol definition is weak and undefined with all other attributes set to 0
         SymbolDef() : definition({0, ELF64_ST_INFO(STB_WEAK, STT_NOTYPE), STV_DEFAULT, SHN_UNDEF, 0, 0}) {}
+
+        SymbolDef(SymbolDef&&) noexcept = default;
+        SymbolDef& operator=(SymbolDef&& other) noexcept = default;
+
+        SymbolDef(const SymbolDef&) = default;
+        SymbolDef& operator=(const SymbolDef&) = default;
     };
     //---------------------------------------------------------------------------
     struct SymbolRef {
-        Elf64_Sym reference;
+        // Elf64_Sym reference;
         std::unique_ptr<SymbolDef> symbolDef;
 
-        SymbolRef(Elf64_Sym& reference, SymbolDef& symbolDef) : reference(reference), symbolDef(std::make_unique<SymbolDef>(symbolDef)) {}
+        SymbolRef(SymbolDef& symbolDef) : symbolDef(std::make_unique<SymbolDef>(symbolDef)) {}
+        //  SymbolRef(Elf64_Sym& reference, SymbolDef& symbolDef) : reference(reference), symbolDef(std::make_unique<SymbolDef>(symbolDef)) {}
 
         SymbolRef(SymbolRef&&) noexcept = default;
         SymbolRef& operator=(SymbolRef&& other) noexcept = default;

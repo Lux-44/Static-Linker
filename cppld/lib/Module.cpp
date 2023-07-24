@@ -41,24 +41,31 @@ Module::Module(std::string_view fileName, const FDWrapper& file, SymbolTable& gl
         return;
     }
 
+    // Scan local symbols for illegal shndx
     for (size_t j{0}; j < symtabHdr->sh_info; ++j) {
-        if (symtab[j].st_shndx == SHN_UNDEF) {
+        if (symtab[j].st_shndx == SHN_UNDEF || symtab[j].st_shndx == SHN_COMMON || symtab[j].st_shndx == SHN_XINDEX) {
             // TODO here be error
         }
     }
+
     for (size_t j{symtabHdr->sh_info}; j < (symtabHdr->sh_size / symtabHdr->sh_entsize); ++j) {
         // ignore symbols without name
         if (auto length{getStringLength(symStrTab, symtab[j].st_name)}; length != 0) {
-            //   std::cout << std::string_view{symStrTab + symtab[j].st_name, length} << std::endl;
+            // Scan symbols for illegal shndx
+            if (symtab[j].st_shndx == SHN_COMMON || symtab[j].st_shndx == SHN_XINDEX) {
+                // TODO here be error
+            }
+            // Fetch the symbol name, to be used as identifiere in resolution
             auto symName = std::string{symStrTab + symtab[j].st_name, length};
 
             // symDef may or may not be newly created
             auto& symDef = globSymTable.lookupSymbol(symName);
 
             if (globSymTable.addSymbol(symDef, symtab[j])) {
-                SymbolTable::SymbolRef symRef{symtab[j], symDef};
+                SymbolTable::SymbolRef symRef{symDef};
                 globSyms.push_back(std::move(symRef));
             } else {
+                // TODO here be error
             }
         }
     }

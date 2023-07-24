@@ -9,8 +9,10 @@ namespace cppld {
 /// Namespace for helper functions
 //---------------------------------------------------------------------------
 namespace {
-bool isValidELFHdr(const std::array<unsigned char, 8>& ident) {
-    return ident[0] == ELFMAG0 && ident[1] == ELFMAG1 && ident[2] == ELFMAG2 && ident[3] == ELFMAG3 && ident[4] == ELFCLASS64;
+bool isValidELfID(const std::array<unsigned char, 8>& ident)
+/// Checks if the first 8 byte of an elf header provide the correct magic, class, lsbf encoding, version
+{
+    return ident[EI_MAG0] == ELFMAG0 && ident[EI_MAG1] == ELFMAG1 && ident[EI_MAG2] == ELFMAG2 && ident[EI_MAG3] == ELFMAG3 && ident[EI_CLASS] == ELFCLASS64 && ident[EI_DATA] == ELFDATA2LSB && ident[EI_VERSION] == EV_CURRENT;
 }
 //---------------------------------------------------------------------------
 /*
@@ -45,7 +47,7 @@ bool ELFReader::attemptProcessFile(const std::string& fileName) {
         std::cerr << "error in read" << std::endl;
         return false;
     }
-    if (!isValidELFHdr(ident)) {
+    if (!isValidELfID(ident)) {
         return false;
     }
     lseek(file.fd, -4, SEEK_CUR);
@@ -55,9 +57,3 @@ bool ELFReader::attemptProcessFile(const std::string& fileName) {
 }
 //---------------------------------------------------------------------------
 }; // namespace cppld
-
-/*int main(int argc, const char* argv[]) {
-    cppld::ELFReader read;
-    read.attemptProcessFile(std::string{argv[1]});
-    return 0;
-}*/
