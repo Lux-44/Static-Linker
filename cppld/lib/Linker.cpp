@@ -53,7 +53,7 @@ bool Linker::attemptProcessFile(const std::string& fileName) {
     if (isValidELfID(ident)) {
         // Attempt to process the file as an ELF object file
         Module module{fileName, file, globSymTable};
-      //  moduleTable.push_back(module);
+        moduleTable.push_back(std::move(module));
         return true;
     }else if(isArchive(ident)){
         // Attempt to process the file as an archive file
