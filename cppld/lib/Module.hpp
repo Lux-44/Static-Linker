@@ -11,6 +11,7 @@ struct Module {
     //---------------------------------------------------------------------------
     const std::string_view fileName;
     Elf64_Ehdr* header;
+    // TODO vector of sections
 
     std::vector<SymbolTable::SymbolRef> globSyms;
 

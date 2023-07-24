@@ -15,8 +15,7 @@ bool isValidELfID(const std::array<unsigned char, 8>& ident)
     return ident[EI_MAG0] == ELFMAG0 && ident[EI_MAG1] == ELFMAG1 && ident[EI_MAG2] == ELFMAG2 && ident[EI_MAG3] == ELFMAG3 && ident[EI_CLASS] == ELFCLASS64 && ident[EI_DATA] == ELFDATA2LSB && ident[EI_VERSION] == EV_CURRENT;
 }
 //---------------------------------------------------------------------------
-/*
-bool isArchiveHeader(const std::array<unsigned char, 8>& ident) {
+bool isArchive(const std::array<unsigned char, 8>& ident) {
     std::array<unsigned char, 8> magic{'!', '<', 'a', 'r', 'c', 'h', '>', '\n'};
     for (size_t i{0}; i < 8; ++i) {
         if (ident[i] != magic[i]) {
@@ -24,7 +23,7 @@ bool isArchiveHeader(const std::array<unsigned char, 8>& ident) {
         }
     }
     return true;
-}*/
+}
 //---------------------------------------------------------------------------
 } // namespace
 //---------------------------------------------------------------------------
@@ -33,37 +32,47 @@ bool isArchiveHeader(const std::array<unsigned char, 8>& ident) {
 bool Linker::attemptProcessFile(const std::string& fileName) {
     //open file
     FDWrapper file{fileName};
-    //TODO look errno
+    if (file.fd == -1){
+        std::cerr << "error: error in open" << std::endl;
+        return false;
+    }
 
     if (file.size < 8) {
-        //TODO errno
-        std::cerr << "file too small" << std::endl;
+        std::cerr << "error: file too small" << std::endl;
         return false;
     }
-    //look at the first 8 bytes if archive or elf
+    // look at the first 8 bytes if archive or elf
     std::array<unsigned char, 8> ident;
     if (read(file.fd, &ident, 8) == -1) {
-        //TODO errno
-        std::cerr << "error in read" << std::endl;
+        std::cerr << "error: error in read" << std::endl;
         return false;
     }
-    if (!isValidELfID(ident)) {
-        return false;
+    // Reset the file offset 
+    lseek(file.fd, -8, SEEK_CUR);
+    
+    if (isValidELfID(ident)) {
+        // Attempt to process the file as an ELF object file
+        Module module{fileName, file, globSymTable};
+        moduleTable.push_back(module);
+        return true;
+    }else if(isArchive(ident)){
+        // Attempt to process the file as an archive file
+        return true;
     }
-    lseek(file.fd, -4, SEEK_CUR);
-    Module module{fileName, file, globSymTable};
-
-    return true;
+    return false;
 }
 //---------------------------------------------------------------------------
 void Linker::link(std::vector<std::string_view>& args) {
     settings = CommandLineParser::parseArguments(args);
     if (errno == EINVAL) {
+        std::cerr << "error: unable to parse arguments" << std::endl;
         return;
     }
 
     for (const auto& file : settings.inputFiles) {
-     attemptProcessFile(file);
+        if (attemptProcessFile(file)){
+            std::cerr << "error: unable to process input file" << std::endl;
+        }
     }
 }
 //---------------------------------------------------------------------------

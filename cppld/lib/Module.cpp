@@ -3,7 +3,9 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-size_t getStringLength(char* strtab, size_t index) {
+size_t getStringLength(char* strtab, size_t index) 
+/// Returns the length of a null-terminated string within the string table
+{
     size_t length{0};
     while (strtab[index + length] != '\0') {
         ++length;
