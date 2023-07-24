@@ -1,4 +1,8 @@
 #include "lib/Linker.hpp"
+#include <array>
+#include <cerrno>
+#include <iostream>
+#include <string_view>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
