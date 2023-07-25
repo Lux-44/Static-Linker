@@ -1,10 +1,10 @@
 #ifndef H_lib_SymbolTable
 #define H_lib_SymbolTable
 //---------------------------------------------------------------------------
+#include "lib/Section.hpp"
 #include <memory>
 #include <string>
 #include <unordered_map>
-#include <elf.h>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
