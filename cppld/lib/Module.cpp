@@ -16,7 +16,7 @@ size_t getStringLength(char* strtab, size_t index)
 //---------------------------------------------------------------------------
 /// Implementation of Module
 //---------------------------------------------------------------------------
-Module::Module(std::string_view fileName, const FDWrapper& file, SymbolTable& globSymTable) : fileName(fileName), mapSize(file.size) {
+Module::Module(std::string_view fileName, const FDWrapper& file, SymbolTable& globSymTable) : mapSize(file.size), fileName(fileName) {
     // Map the whole file
     map = (mmap(nullptr, mapSize, PROT_READ, MAP_PRIVATE, file.fd, 0));
     if (map == MAP_FAILED) {
