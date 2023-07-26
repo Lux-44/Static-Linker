@@ -32,7 +32,7 @@ bool isArchive(const std::array<unsigned char, 8>& ident) {
 bool Linker::attemptProcessFile(const std::string& fileName) {
     //open file
     FDWrapper file{fileName};
-    if (file.fd == -1){
+    if (file.fd == -1) {
         std::cerr << "error: error in open" << std::endl;
         return false;
     }
@@ -47,15 +47,16 @@ bool Linker::attemptProcessFile(const std::string& fileName) {
         std::cerr << "error: error in read" << std::endl;
         return false;
     }
-    // Reset the file offset 
+    // Reset the file offset
     lseek(file.fd, -8, SEEK_CUR);
-    
+
     if (isValidELfID(ident)) {
         // Attempt to process the file as an ELF object file
         Module module{fileName, file, globSymTable};
+        // TODO might be error state
         moduleTable.push_back(std::move(module));
         return true;
-    }else if(isArchive(ident)){
+    } else if (isArchive(ident)) {
         // Attempt to process the file as an archive file
         return true;
     }
@@ -70,11 +71,10 @@ void Linker::link(std::vector<std::string_view>& args) {
     }
 
     for (const auto& file : settings.inputFiles) {
-        if (attemptProcessFile(file)){
+        if (attemptProcessFile(file)) {
             std::cerr << "error: unable to process input file" << std::endl;
         }
     }
 }
 //---------------------------------------------------------------------------
 } // namespace cppld
- 
