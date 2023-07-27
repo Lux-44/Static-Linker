@@ -2,6 +2,7 @@
 #define H_lib_Module
 //---------------------------------------------------------------------------
 #include "lib/FDWrapper.hpp"
+#include "lib/OutputInfo.hpp"
 #include "lib/Section.hpp"
 #include "lib/SymbolTable.hpp"
 #include <vector>

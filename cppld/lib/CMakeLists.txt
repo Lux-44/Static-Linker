@@ -1,5 +1,5 @@
-add_library(cppld_core Linker.cpp CommandLineParser.cpp FDWrapper.cpp Module.cpp SymbolTable.cpp Section.cpp)
+add_library(cppld_core Linker.cpp CommandLineParser.cpp FDWrapper.cpp Module.cpp SymbolTable.cpp Section.cpp OutputInfo.cpp)
 target_include_directories(cppld_core PUBLIC ${CMAKE_SOURCE_DIR})
 
-add_clang_tidy_target(lint_cppld_core Linker.cpp CommandLineParser.cpp FDWrapper.cpp Module.cpp SymbolTable.cpp Section.cpp)
+add_clang_tidy_target(lint_cppld_core Linker.cpp CommandLineParser.cpp FDWrapper.cpp Module.cpp SymbolTable.cpp Section.cpp OutputInfo.cpp)
 add_dependencies(lint lint_cppld_core)
