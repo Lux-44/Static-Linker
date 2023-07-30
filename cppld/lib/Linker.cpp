@@ -58,7 +58,7 @@ bool Linker::attemptProcessFile(const std::string& fileName) {
         return true;
     } else if (isArchive(ident)) {
         // Add to libraries
-        settings.addLibraries.emplace_back(arg);
+        settings.addLibraries.emplace_back(fileName);
         return true;
     }
     return false;
