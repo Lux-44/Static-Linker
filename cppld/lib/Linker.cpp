@@ -57,7 +57,7 @@ bool Linker::attemptProcessFile(const std::string& fileName) {
         moduleTable.push_back(std::move(module));
         return true;
     } else if (isArchive(ident)) {
-        // Attempt to process the file as an archive file
+        // TODO add to libraries
         return true;
     }
     return false;

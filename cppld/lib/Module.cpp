@@ -17,6 +17,8 @@ size_t getStringLength(char* strtab, size_t index)
 /// Implementation of Module
 //---------------------------------------------------------------------------
 Module::Module(std::string_view fileName, const FDWrapper& file, SymbolTable& globSymTable) : mapSize(file.size), fileName(fileName) {
+    (void) globSymTable;
+
     // Map the whole file
     map = (mmap(nullptr, mapSize, PROT_READ, MAP_PRIVATE, file.fd, 0));
     if (map == MAP_FAILED) {
@@ -25,7 +27,7 @@ Module::Module(std::string_view fileName, const FDWrapper& file, SymbolTable& gl
     }
     // This cast is okay because map is aligned
     Elf64_Ehdr* header = static_cast<Elf64_Ehdr*>(map);
-    if (header->e_shoff == 0 || header->e_shstrndx == SHN_UNDEF) {
+    if (header->e_type != ET_REL || header->e_shoff == 0 || header->e_shstrndx == SHN_UNDEF) {
         // TODO error state
         return;
     }

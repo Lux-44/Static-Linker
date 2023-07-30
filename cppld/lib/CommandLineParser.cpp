@@ -14,7 +14,7 @@ CommandLineParser::Settings CommandLineParser::parseArguments(std::vector<std::s
         // If the option is implemented but has no argument
         if (auto findOpt{optsWithoutArg.find(args[i])}; findOpt != optsWithoutArg.end()) {
             findOpt->second(settings);
-            if (errno==EINVAL){
+            if (errno == EINVAL) {
                 return settings;
             }
             continue;
@@ -31,7 +31,7 @@ CommandLineParser::Settings CommandLineParser::parseArguments(std::vector<std::s
             if (auto findOpt{optsWithArg.find(args[i].substr(0, pos))}; findOpt != optsWithArg.end()) {
                 if (auto arg{args[i].substr(pos + 1)}; !arg.empty()) {
                     findOpt->second(settings, arg);
-                    if (errno==EINVAL){
+                    if (errno == EINVAL) {
                         return settings;
                     }
                     continue;
@@ -42,18 +42,20 @@ CommandLineParser::Settings CommandLineParser::parseArguments(std::vector<std::s
             if (auto findOpt{ignoreWithArg.find(args[i])}; findOpt != ignoreWithArg.end()) {
                 if (++i < args.size()) {
                     continue;
-                }else{
-                    
+                } else {
+                    // TODO missing argument
                 }
             }
             // Check for options with an arg
             else if (auto findOpt{optsWithArg.find(args[i])}; findOpt != optsWithArg.end()) {
                 if (++i < args.size()) {
                     findOpt->second(settings, args[i]);
-                    if (errno==EINVAL){
-                       return settings;
+                    if (errno == EINVAL) {
+                        return settings;
                     }
                     continue;
+                } else {
+                    // TODO missing argument
                 }
             }
         }

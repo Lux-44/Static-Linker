@@ -22,6 +22,7 @@ class CommandLineParser {
         std::string libName;
         bool dynamicEnabled{true};
         LibSpecs(std::string&& libName, bool dynamicEnabled) : libName(libName), dynamicEnabled(dynamicEnabled) {}
+        bool operator==(const LibSpecs& other) const { return libName == other.libName && dynamicEnabled == other.dynamicEnabled; }
     };
     //---------------------------------------------------------------------------
     /// Represents the effects of the command line args
@@ -33,6 +34,7 @@ class CommandLineParser {
         /// True if linking against shared libraries is enabled
         bool dynamicEnabled{true};
         std::stack<bool> sharedLibsStack;
+        //TODO make sets
         /// Stores the names of all passed files, both libraries and objects
         std::vector<LibSpecs> libraries;
         /// The input file names
