@@ -57,7 +57,8 @@ bool Linker::attemptProcessFile(const std::string& fileName) {
         moduleTable.push_back(std::move(module));
         return true;
     } else if (isArchive(ident)) {
-        // TODO add to libraries
+        // Add to libraries
+        settings.addLibraries.emplace_back(arg);
         return true;
     }
     return false;
@@ -73,6 +74,7 @@ void Linker::link(std::vector<std::string_view>& args) {
     for (const auto& file : settings.inputFiles) {
         if (attemptProcessFile(file)) {
             std::cerr << "error: unable to process input file" << std::endl;
+            return;
         }
     }
 }
