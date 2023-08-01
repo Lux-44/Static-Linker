@@ -52,8 +52,9 @@ bool Linker::attemptProcessFile(const std::string& fileName) {
 
     if (isValidELfID(ident)) {
         // Attempt to process the file as an ELF object file
-        Module module{fileName, file, globSymTable};
+        Module module{fileName, file};
         // TODO might be error state
+        module.processSymTab(globSymTable);
         moduleTable.push_back(std::move(module));
         return true;
     } else if (isArchive(ident)) {
@@ -72,7 +73,7 @@ void Linker::link(std::vector<std::string_view>& args) {
     }
 
     for (const auto& file : settings.inputFiles) {
-        if (attemptProcessFile(file)) {
+        if (!attemptProcessFile(file)) {
             std::cerr << "error: unable to process input file" << std::endl;
             return;
         }

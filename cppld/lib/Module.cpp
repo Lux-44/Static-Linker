@@ -16,9 +16,7 @@ size_t getStringLength(char* strtab, size_t index)
 //---------------------------------------------------------------------------
 /// Implementation of Module
 //---------------------------------------------------------------------------
-Module::Module(std::string_view fileName, const FDWrapper& file, SymbolTable& globSymTable) : mapSize(file.size), fileName(fileName) {
-    (void) globSymTable;
-
+Module::Module(std::string_view fileName, const FDWrapper& file) : mapSize(file.size), fileName(fileName) {
     // Map the whole file
     map = (mmap(nullptr, mapSize, PROT_READ, MAP_PRIVATE, file.fd, 0));
     if (map == MAP_FAILED) {
@@ -42,17 +40,32 @@ Module::Module(std::string_view fileName, const FDWrapper& file, SymbolTable& gl
 
     // Get pointers to relevant sections
     for (size_t i{0}; i < header->e_shnum; ++i) {
-        if (auto length{getStringLength(shStrTab, shdrTable[i].sh_name)}; length != 0) {
-            sectionTable.emplace(std::string{shStrTab + shdrTable[i].sh_name, length}, Section{});
-        }
-        if (shdrTable[i].sh_type == SHT_SYMTAB) {
-            /*
-            symtab = reinterpret_cast<Elf64_Sym*>(static_cast<unsigned char*>(map) + sections[i].sh_offset);
-            symStrTab = static_cast<char*>(map) + sections[sections[i].sh_link].sh_offset;
-            symtabHdr = sections + i;*/
+        // ignore sections without a name or with type SHT_NULL
+        if (auto length{getStringLength(shStrTab, shdrTable[i].sh_name)}; length != 0 && shdrTable[i].sh_type != SHT_NULL) {
+            if (auto find{invalidTypes.find(shdrTable[i].sh_type)}; find != invalidTypes.end()) {
+                // If the section type is invalid, reject the file
+                // TODO error state
+                return;
+            } else if (auto find{mergeTypes.find(shdrTable[i].sh_type)}; find != mergeTypes.end()) {
+                // TODO ouput sections needs pointer
+                sectionTable.emplace(i, Section{shdrTable[i], std::string{shStrTab + shdrTable[i].sh_name, length}});
+            } else if (shdrTable[i].sh_type == SHT_SYMTAB) {
+                // Check if stored symtab empty
+                if (symTabHdr.sh_type == SHT_NULL) {
+                    symTabHdr = shdrTable[i];
+                    strTabHdr = shdrTable[shdrTable[i].sh_link];
+                } else {
+                    // More than one symbol table per file is not allowed
+                    // TODO error state
+                    return;
+                }
+
+            } else if (shdrTable[i].sh_type == SHT_REL || shdrTable[i].sh_type == SHT_RELA) {
+                relocations.push_back(std::move(shdrTable[i]));
+            }
         }
     }
-
+    // The memory of the section header table is no longer needed
     free(shdrTable);
 }
 //---------------------------------------------------------------------------
@@ -62,23 +75,37 @@ Module::~Module() {
     }
 }
 //---------------------------------------------------------------------------
-void Module::processSymTab(Elf64_Shdr* symtabHdr, Elf64_Sym* symTab, char* symStrTab, SymbolTable& globSymTable) {
+bool Module::processSymTab(SymbolTable& globSymTable)
+// Attempts to process the symbol table, returns false in case of an error
+{
+    if (symTabHdr.sh_type == SHT_NULL) {
+        return false;
+    }
+    // Get the string table
+    auto strTab = static_cast<char*>(map) + strTabHdr.sh_offset;
+
+    // Allocate properly aligned memory for the symbol table
+    Elf64_Sym* symTab{reinterpret_cast<Elf64_Sym*>(std::malloc(symTabHdr.sh_size))};
+    std::memcpy(symTab, static_cast<unsigned char*>(map) + symTabHdr.sh_offset, symTabHdr.sh_size);
+
     // Scan local symbols for illegal shndx
-    for (size_t j{0}; j < symtabHdr->sh_info; ++j) {
+    for (size_t j{0}; j < symTabHdr.sh_info; ++j) {
         if (symTab[j].st_shndx == SHN_UNDEF || symTab[j].st_shndx == SHN_COMMON || symTab[j].st_shndx == SHN_XINDEX) {
             // TODO here be error
+            return false;
         }
     }
 
-    for (size_t j{symtabHdr->sh_info}; j < (symtabHdr->sh_size / symtabHdr->sh_entsize); ++j) {
+    for (size_t j{symTabHdr.sh_info}; j < (symTabHdr.sh_size / symTabHdr.sh_entsize); ++j) {
         // ignore symbols without name
-        if (auto length{getStringLength(symStrTab, symTab[j].st_name)}; length != 0) {
+        if (auto length{getStringLength(strTab, symTab[j].st_name)}; length != 0) {
             // Scan symbols for illegal shndx
             if (symTab[j].st_shndx == SHN_COMMON || symTab[j].st_shndx == SHN_XINDEX) {
                 // TODO here be error
+                return false;
             }
             // Fetch the symbol name, to be used as identifiere in resolution
-            auto symName = std::string{symStrTab + symTab[j].st_name, length};
+            auto symName = std::string{strTab + symTab[j].st_name, length};
 
             // symDef may or may not be newly created
             auto& symDef = globSymTable.lookupSymbol(symName);
@@ -88,9 +115,16 @@ void Module::processSymTab(Elf64_Shdr* symtabHdr, Elf64_Sym* symTab, char* symSt
                 symTableFile.push_back(std::move(symRef));
             } else {
                 // TODO here be error
+                return false;
             }
         }
     }
+    free(symTab);
+    return true;
 }
+//---------------------------------------------------------------------------
+const std::unordered_set<size_t> Module::mergeTypes{SHT_PROGBITS, SHT_NOTE, SHT_NOBITS, SHT_INIT_ARRAY, SHT_FINI_ARRAY, SHT_PREINIT_ARRAY};
+//---------------------------------------------------------------------------
+const std::unordered_set<size_t> Module::invalidTypes{SHT_GROUP, SHT_SYMTAB_SHNDX, SHT_LOOS, SHT_HIOS, SHT_LOPROC, SHT_HIPROC, SHT_LOUSER, SHT_HIUSER, SHT_HASH, SHT_DYNAMIC, SHT_SHLIB, SHT_DYNSYM};
 //---------------------------------------------------------------------------
 } // namespace cppld

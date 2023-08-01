@@ -13,8 +13,12 @@ class Section {
     /// The header of the section
     Elf64_Shdr sectionHdr;
     //---------------------------------------------------------------------------
-    /// A pointer to the module
-    //  std::unique_ptr<Module> module;
+    std::string name;
+    //---------------------------------------------------------------------------
+    public:
+    //---------------------------------------------------------------------------
+    Section(Elf64_Shdr& sectionHdr, std::string&& name) : sectionHdr(sectionHdr), name(name) {}
+    ///TODO additional info relevant to symbols
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
