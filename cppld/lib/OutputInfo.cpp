@@ -9,7 +9,7 @@ bool checkFlags(Elf64_Xword flags)
 {
     std::vector<size_t> invFlags{SHF_GROUP, SHF_OS_NONCONFORMING};
     for (auto flag : invFlags) {
-        if (flags & flag != 0) {
+        if ((flags & flag) != 0) {
             return false;
         }
     }
