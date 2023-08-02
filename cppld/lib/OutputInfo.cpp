@@ -35,9 +35,10 @@ bool OutputInfo::addSection(Section& section, std::string_view sectionName) {
     }
 }
 //---------------------------------------------------------------------------
-bool OutputInfo::sortSection(Section& section, std::string_view sectionName) {
+bool OutputInfo::sortSection(Section& section) {
     if (checkFlags(section.sectionHdr.sh_flags)) {
         std::string_view substr;
+        std::string_view sectionName{section.name};
         if (sectionName.size() >= 12 && (substr = sectionName.substr(0, 12)) == ".data.rel.ro") {
             return addSection(section, substr);
         } else if (sectionName.size() >= 11 && ((substr = sectionName.substr(0, 11)) == ".bss.rel.ro" || substr == ".init_array" || substr == ".fini_array")) {

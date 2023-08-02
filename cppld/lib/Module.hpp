@@ -40,7 +40,7 @@ struct Module {
     // TODO what do with locals
     std::vector<SymbolTable::SymbolRef> symTableFile;
     //---------------------------------------------------------------------------
-    Module(std::string_view fileName, const FDWrapper&);
+    Module(std::string_view fileName, const FDWrapper& file, OutputInfo& outputInfo);
     //---------------------------------------------------------------------------
     ~Module();
     //---------------------------------------------------------------------------

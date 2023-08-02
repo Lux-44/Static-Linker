@@ -23,7 +23,7 @@ class OutputInfo {
     public:
     //---------------------------------------------------------------------------
     /// Sorts the string into a section, returns false in case of incompatible or invalid flags
-    bool sortSection(Section& section, std::string_view sectionName);
+    bool sortSection(Section& section);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

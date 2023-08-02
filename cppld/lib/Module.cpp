@@ -16,7 +16,7 @@ size_t getStringLength(char* strtab, size_t index)
 //---------------------------------------------------------------------------
 /// Implementation of Module
 //---------------------------------------------------------------------------
-Module::Module(std::string_view fileName, const FDWrapper& file) : mapSize(file.size), fileName(fileName) {
+Module::Module(std::string_view fileName, const FDWrapper& file, OutputInfo& outputInfo) : mapSize(file.size), fileName(fileName) {
     // Map the whole file
     map = (mmap(nullptr, mapSize, PROT_READ, MAP_PRIVATE, file.fd, 0));
     if (map == MAP_FAILED) {
@@ -43,8 +43,13 @@ Module::Module(std::string_view fileName, const FDWrapper& file) : mapSize(file.
         // ignore sections without a name or with type SHT_NULL
         if (auto length{getStringLength(shStrTab, shdrTable[i].sh_name)}; length != 0 && shdrTable[i].sh_type != SHT_NULL) {
             if (auto find{mergeTypes.find(shdrTable[i].sh_type)}; find != mergeTypes.end()) {
-                // TODO ouput sections needs pointer
-                sectionTable.emplace(i, Section{shdrTable[i], std::string{shStrTab + shdrTable[i].sh_name, length}});
+                Section section{shdrTable[i], std::string{shStrTab + shdrTable[i].sh_name, length}};
+                if (outputInfo.sortSection(section)) {
+                    sectionTable.emplace(i, section);
+                } else {
+                    // TODO error state
+                    return;
+                }
             } else if (shdrTable[i].sh_type == SHT_SYMTAB) {
                 // Check if stored symtab empty
                 if (symTabHdr.sh_type == SHT_NULL) {
