@@ -23,9 +23,11 @@ bool OutputInfo::addSection(Section& section, std::string_view sectionName) {
         // If section is not yet in output
         sectionFlags[sectionName] = section.sectionHdr.sh_flags;
         outputSections[sectionName].emplace_back(std::make_unique<Section>(section));
+        return true;
     } else if (section.sectionHdr.sh_flags == sectionFlags[sectionName]) {
         // If section is in output and flags match
         outputSections[sectionName].emplace_back(std::make_unique<Section>(section));
+        return true;
     } else {
         // Incompatible flags
         // TODO here be error
