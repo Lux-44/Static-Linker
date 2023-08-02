@@ -42,11 +42,7 @@ Module::Module(std::string_view fileName, const FDWrapper& file) : mapSize(file.
     for (size_t i{0}; i < header->e_shnum; ++i) {
         // ignore sections without a name or with type SHT_NULL
         if (auto length{getStringLength(shStrTab, shdrTable[i].sh_name)}; length != 0 && shdrTable[i].sh_type != SHT_NULL) {
-            if (auto find{invalidTypes.find(shdrTable[i].sh_type)}; find != invalidTypes.end()) {
-                // If the section type is invalid, reject the file
-                // TODO error state
-                return;
-            } else if (auto find{mergeTypes.find(shdrTable[i].sh_type)}; find != mergeTypes.end()) {
+            if (auto find{mergeTypes.find(shdrTable[i].sh_type)}; find != mergeTypes.end()) {
                 // TODO ouput sections needs pointer
                 sectionTable.emplace(i, Section{shdrTable[i], std::string{shStrTab + shdrTable[i].sh_name, length}});
             } else if (shdrTable[i].sh_type == SHT_SYMTAB) {
@@ -62,6 +58,10 @@ Module::Module(std::string_view fileName, const FDWrapper& file) : mapSize(file.
 
             } else if (shdrTable[i].sh_type == SHT_REL || shdrTable[i].sh_type == SHT_RELA) {
                 relocations.push_back(std::move(shdrTable[i]));
+            } else {
+                /// Invalid or unrecognized type results in an error
+                // TODO error state
+                return;
             }
         }
     }
@@ -124,7 +124,5 @@ bool Module::processSymTab(SymbolTable& globSymTable)
 }
 //---------------------------------------------------------------------------
 const std::unordered_set<size_t> Module::mergeTypes{SHT_PROGBITS, SHT_NOTE, SHT_NOBITS, SHT_INIT_ARRAY, SHT_FINI_ARRAY, SHT_PREINIT_ARRAY};
-//---------------------------------------------------------------------------
-const std::unordered_set<size_t> Module::invalidTypes{SHT_GROUP, SHT_SYMTAB_SHNDX, SHT_LOOS, SHT_HIOS, SHT_LOPROC, SHT_HIPROC, SHT_LOUSER, SHT_HIUSER, SHT_HASH, SHT_DYNAMIC, SHT_SHLIB, SHT_DYNSYM};
 //---------------------------------------------------------------------------
 } // namespace cppld

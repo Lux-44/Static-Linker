@@ -58,9 +58,6 @@ struct Module {
     ///All the section types which indicate that the section will end up in the output
     static const std::unordered_set<size_t> mergeTypes;
     //---------------------------------------------------------------------------
-    ///All the section types which are invalid and produce an error
-    static const std::unordered_set<size_t> invalidTypes;
-    //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
 } // namespace cppld

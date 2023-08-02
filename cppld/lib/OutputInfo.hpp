@@ -14,7 +14,16 @@ class OutputInfo {
     /// Mapping of all output section names to the input sections which will end up in them
     std::unordered_map<std::string_view, std::vector<std::unique_ptr<Section>>> outputSections;
     //---------------------------------------------------------------------------
-    void sortSection(Section& section, std::string_view sectionName);
+    /// Mapping of all output section names to their flags
+    std::unordered_map<std::string_view, Elf64_Xword> sectionFlags;
+    //---------------------------------------------------------------------------
+    /// Adds the section, returns false on incompatible flags
+    bool addSection(Section& section, std::string_view sectionName);
+    //---------------------------------------------------------------------------
+    public:
+    //---------------------------------------------------------------------------
+    /// Sorts the string into a section, returns false in case of incompatible or invalid flags
+    bool sortSection(Section& section, std::string_view sectionName);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
