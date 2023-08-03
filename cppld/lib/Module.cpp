@@ -48,6 +48,7 @@ Module::Module(std::string_view fileName, const FDWrapper& file, OutputInfo& out
                     sectionTable.emplace(i, section);
                 } else {
                     // TODO error state
+                    free(shdrTable);
                     return;
                 }
             } else if (shdrTable[i].sh_type == SHT_SYMTAB) {
@@ -58,6 +59,7 @@ Module::Module(std::string_view fileName, const FDWrapper& file, OutputInfo& out
                 } else {
                     // More than one symbol table per file is not allowed
                     // TODO error state
+                    free(shdrTable);
                     return;
                 }
 
@@ -66,6 +68,7 @@ Module::Module(std::string_view fileName, const FDWrapper& file, OutputInfo& out
             } else {
                 /// Invalid or unrecognized type results in an error
                 // TODO error state
+                free(shdrTable);
                 return;
             }
         }
@@ -97,6 +100,7 @@ bool Module::processSymTab(SymbolTable& globSymTable)
     for (size_t j{0}; j < symTabHdr.sh_info; ++j) {
         if (symTab[j].st_shndx == SHN_UNDEF || symTab[j].st_shndx == SHN_COMMON || symTab[j].st_shndx == SHN_XINDEX) {
             // TODO here be error
+            free(symTab);
             return false;
         }
     }
@@ -107,6 +111,7 @@ bool Module::processSymTab(SymbolTable& globSymTable)
             // Scan symbols for illegal shndx
             if (symTab[j].st_shndx == SHN_COMMON || symTab[j].st_shndx == SHN_XINDEX) {
                 // TODO here be error
+                free(symTab);
                 return false;
             }
             // Fetch the symbol name, to be used as identifiere in resolution
@@ -120,6 +125,7 @@ bool Module::processSymTab(SymbolTable& globSymTable)
                 symTableFile.push_back(std::move(symRef));
             } else {
                 // TODO here be error
+                free(symTab);
                 return false;
             }
         }
