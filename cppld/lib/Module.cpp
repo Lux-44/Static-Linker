@@ -138,7 +138,7 @@ bool Module::processSymTab(SymbolTable& globSymTable)
             auto& symDef = globSymTable.lookupSymbol(symName);
 
             // Needs pointer to its section, empty signifies lost section
-            auto sectPtr{sectionTable.contains(symTab[j].st_shndx) ? std::make_unique<Section>(sectionTable[symTab[j].st_shndx]) : std::make_unique<Section>()};
+            auto sectPtr{std::move(sectionTable.contains(symTab[j].st_shndx) ? std::make_unique<Section>(sectionTable[symTab[j].st_shndx]) : std::make_unique<Section>())};
 
             if (globSymTable.addSymbol(symDef, symTab[j], std::move(sectPtr))) {
                 SymbolTable::SymbolRef symRef{std::make_unique<SymbolTable::SymbolDef>(symDef)};
