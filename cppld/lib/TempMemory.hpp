@@ -3,6 +3,7 @@
 //---------------------------------------------------------------------------
 #include <cerrno>
 #include <cstdlib>
+#include <cstring>
 #include <iostream>
 //---------------------------------------------------------------------------
 namespace cppld {
@@ -42,7 +43,7 @@ TempMemory<T>::~TempMemory() {
 }
 //---------------------------------------------------------------------------
 template <typename T>
-void memCopy(const void* src, size_t count) {
+void TempMemory<T>::memCopy(const void* src, size_t count) {
     std::memcpy(memory, src, count);
 }
 //---------------------------------------------------------------------------
