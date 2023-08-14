@@ -10,7 +10,7 @@ SymbolTable::SymbolDef& SymbolTable::lookupSymbol(const std::string& symName)
     return symbolTable[symName];
 }
 //---------------------------------------------------------------------------
-bool SymbolTable::addGloblSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol)
+bool SymbolTable::addGloblSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol, std::unique_ptr<Section>&& section)
 // Takes a reference to a SymbolDef in the symbolTable and a global symbol that may update that SymbolDef, returns false in case of an error
 {
     if (symbol.st_shndx == SHN_UNDEF) {
@@ -27,12 +27,13 @@ bool SymbolTable::addGloblSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol)
         } else {
             // If the symbol is weakly defined, or globally undefined, overwrite definition
             symbolDef.definition = symbol;
+            symbolDef.section = std::move(section);
         }
     }
     return true;
 }
 //---------------------------------------------------------------------------
-bool SymbolTable::addWeakSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol)
+bool SymbolTable::addWeakSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol, std::unique_ptr<Section>&& section)
 // Takes a reference to a SymbolDef in the symbolTable and a weak symbol that may update that SymbolDef, returns false in case of an error
 {
     // If weak symbol provides definition, but symbol table holds none, add definition
@@ -40,19 +41,20 @@ bool SymbolTable::addWeakSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol)
         // Do not overwrite the binding
         auto temp = ELF64_ST_BIND(symbolDef.definition.st_info);
         symbolDef.definition = symbol;
+        symbolDef.section = std::move(section);
         symbolDef.definition.st_info = ELF64_ST_INFO(temp, ELF64_ST_TYPE(symbolDef.definition.st_info));
     }
     return true;
 }
 //---------------------------------------------------------------------------
-bool SymbolTable::addSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol)
+bool SymbolTable::addSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol, std::unique_ptr<Section>&& section)
 // Takes a reference to a SymbolDef in the symbolTable and a symbol that may update that SymbolDef, returns false in case of an error
 {
     switch (ELF64_ST_BIND(symbol.st_info)) {
         case STB_GLOBAL:
-            return addGloblSymbol(symbolDef, symbol);
+            return addGloblSymbol(symbolDef, symbol, std::move(section));
         case STB_WEAK:
-            return addWeakSymbol(symbolDef, symbol);
+            return addWeakSymbol(symbolDef, symbol, std::move(section));
         default:
             // Should not be reachable
             return false;

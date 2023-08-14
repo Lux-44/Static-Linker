@@ -30,14 +30,12 @@ struct Module {
     /// The file's symbol table string table
     Elf64_Shdr strTabHdr;
     //---------------------------------------------------------------------------
-    /// The file's section header string table
-    // Elf64_Shdr shstrtab;
-    //---------------------------------------------------------------------------
     /// The file's rels and relas
     std::vector<Elf64_Shdr> relocations;
     //---------------------------------------------------------------------------
     /// All the symbols referenced in the file
     // TODO what do with locals
+    // TODO is this really needed
     std::vector<SymbolTable::SymbolRef> symTableFile;
     //---------------------------------------------------------------------------
     Module(const FDWrapper& file, OutputInfo& outputInfo);

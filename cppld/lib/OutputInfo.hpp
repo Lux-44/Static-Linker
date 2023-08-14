@@ -20,6 +20,8 @@ class OutputInfo {
     /// Adds the section, returns false on incompatible flags
     bool addSection(Section& section, std::string_view sectionName);
     //---------------------------------------------------------------------------
+    /// Local symbols from all files
+    //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
     /// Sorts the string into a section, returns false in case of incompatible or invalid flags

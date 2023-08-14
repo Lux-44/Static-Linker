@@ -51,7 +51,7 @@ Module::Module(const FDWrapper& file, OutputInfo& outputInfo) : mapSize(file.siz
     for (size_t i{0}; i < header->e_shnum; ++i) {
         // ignore sections without a name or with type SHT_NULL
         if (auto length{getStringLength(shStrTab, shdrTable[i].sh_name)}; length != 0 && shdrTable[i].sh_type != SHT_NULL) {
-            if (auto find{mergeTypes.find(shdrTable[i].sh_type)}; find != mergeTypes.end()) {
+            if (mergeTypes.contains(shdrTable[i].sh_type)) {
                 Section section{shdrTable[i], std::string{shStrTab + shdrTable[i].sh_name, length}};
                 if (outputInfo.sortSection(section)) {
                     sectionTable.emplace(i, section);
@@ -100,7 +100,6 @@ bool Module::processSymTab(SymbolTable& globSymTable)
     auto strTab = static_cast<char*>(map) + strTabHdr.sh_offset;
 
     // Allocate properly aligned memory for the symbol table
-
     TempMemory<Elf64_Sym> symTab{symTabHdr.sh_size};
     if (errno == ENOMEM) {
         // TODO error state
@@ -138,7 +137,10 @@ bool Module::processSymTab(SymbolTable& globSymTable)
             // symDef may or may not be newly created
             auto& symDef = globSymTable.lookupSymbol(symName);
 
-            if (globSymTable.addSymbol(symDef, symTab[j])) {
+            // Needs pointer to its section, empty signifies lost section
+            auto sectPtr{sectionTable.contains(symTab[j].st_shndx) ? std::make_unique<Section>(sectionTable[symTab[j].st_shndx]) : std::make_unique<Section>()};
+
+            if (globSymTable.addSymbol(symDef, symTab[j], std::move(sectPtr))) {
                 SymbolTable::SymbolRef symRef{symDef};
                 symTableFile.push_back(std::move(symRef));
             } else {
