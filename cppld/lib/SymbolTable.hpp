@@ -25,8 +25,8 @@ class SymbolTable {
         SymbolDef(SymbolDef&&) noexcept = default;
         SymbolDef& operator=(SymbolDef&& other) noexcept = default;
         //---------------------------------------------------------------------------
-        SymbolDef(const SymbolDef&) = default;
-        SymbolDef& operator=(const SymbolDef&) = default;
+        SymbolDef(const SymbolDef&) = delete;
+        SymbolDef& operator=(const SymbolDef&) = delete;
         //---------------------------------------------------------------------------
     };
     //---------------------------------------------------------------------------
@@ -35,7 +35,7 @@ class SymbolTable {
         // Elf64_Sym reference;
         std::unique_ptr<SymbolDef> symbolDef;
         //---------------------------------------------------------------------------
-        SymbolRef(SymbolDef& symbolDef) : symbolDef(std::move(std::make_unique<SymbolDef>(symbolDef))) {}
+        SymbolRef(std::unique_ptr<SymbolDef>&& symbolDef) : symbolDef(std::move(symbolDef)) {}
         //  SymbolRef(Elf64_Sym& reference, SymbolDef& symbolDef) : reference(reference), symbolDef(std::make_unique<SymbolDef>(symbolDef)) {}
         //---------------------------------------------------------------------------
         SymbolRef(SymbolRef&&) noexcept = default;

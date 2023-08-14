@@ -141,7 +141,7 @@ bool Module::processSymTab(SymbolTable& globSymTable)
             auto sectPtr{sectionTable.contains(symTab[j].st_shndx) ? std::make_unique<Section>(sectionTable[symTab[j].st_shndx]) : std::make_unique<Section>()};
 
             if (globSymTable.addSymbol(symDef, symTab[j], std::move(sectPtr))) {
-                SymbolTable::SymbolRef symRef{symDef};
+                SymbolTable::SymbolRef symRef{std::make_unique<SymbolTable::SymbolDef>(symDef)};
                 symTableFile.push_back(std::move(symRef));
             } else {
                 // TODO here be error
