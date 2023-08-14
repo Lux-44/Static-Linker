@@ -17,7 +17,7 @@ class TempMemory {
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
-    TempMemory(size_t size);
+    TempMemory(int size);
     //---------------------------------------------------------------------------
     ~TempMemory();
     //---------------------------------------------------------------------------
@@ -29,7 +29,7 @@ class TempMemory {
 };
 //---------------------------------------------------------------------------
 template <typename T>
-TempMemory<T>::TempMemory(size_t size) : memory{reinterpret_cast<T*>(std::malloc(size))} {
+TempMemory<T>::TempMemory(int size) : memory{reinterpret_cast<T*>(std::malloc(size))} {
     if (memory == nullptr) {
         //TODO here be error
         std::cerr << "ERROR: memory allocation failed" << std::endl;

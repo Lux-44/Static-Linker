@@ -33,7 +33,7 @@ Module::Module(std::string_view fileName, const FDWrapper& file, OutputInfo& out
     }
 
     // Allocate memory for the section header table since it may not be aligned correctly
-    size_t shdrTableSize{header->e_shentsize * header->e_shnum};
+    auto shdrTableSize{header->e_shentsize * header->e_shnum};
     TempMemory<Elf64_Shdr> shdrTable{shdrTableSize};
     if (errno == ENOMEM) {
         // TODO error state
