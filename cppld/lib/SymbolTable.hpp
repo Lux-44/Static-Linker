@@ -34,7 +34,7 @@ class SymbolTable {
         //---------------------------------------------------------------------------
         std::shared_ptr<SymbolDef> symbolDef;
         //---------------------------------------------------------------------------
-        SymbolRef(std::shared_ptr<SymbolDef> symbolDef) : symbolDef(symbolDef) {}
+        SymbolRef(SymbolDef& symbolDef) : symbolDef(std::make_shared<SymbolDef>(symbolDef)) {}
         //---------------------------------------------------------------------------
         SymbolRef(SymbolRef&&) noexcept = default;
         SymbolRef& operator=(SymbolRef&& other) noexcept = default;
