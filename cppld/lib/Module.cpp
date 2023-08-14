@@ -1,5 +1,7 @@
 #include "lib/Module.hpp"
+#include "lib/TempMemory.hpp"
 #include <cstring>
+#include <iostream>
 #include <sys/mman.h>
 //---------------------------------------------------------------------------
 namespace cppld {
@@ -32,8 +34,15 @@ Module::Module(std::string_view fileName, const FDWrapper& file, OutputInfo& out
 
     // Allocate memory for the section header table since it may not be aligned correctly
     auto shdrTableSize{header->e_shentsize * header->e_shnum};
-    Elf64_Shdr* shdrTable{reinterpret_cast<Elf64_Shdr*>(std::malloc(shdrTableSize))};
-    std::memcpy(shdrTable, static_cast<unsigned char*>(map) + header->e_shoff, shdrTableSize);
+    TempMemory<Elf64_Shdr> shdrTable{shdrTableSize};
+    if (errno == ENOMEM) {
+        // TODO error state
+        std::cerr << "ERROR: section header table could not be processed" << std::endl;
+        return;
+    }
+    shdrTable.memCopy(static_cast<unsigned char*>(map) + header->e_shoff, shdrTableSize);
+    //  Elf64_Shdr* shdrTable{reinterpret_cast<Elf64_Shdr*>(std::malloc(shdrTableSize))};
+    // std::memcpy(shdrTable, static_cast<unsigned char*>(map) + header->e_shoff, shdrTableSize);
 
     // The string table that holds the names of the sections, alignment irrelevant
     char* shStrTab = static_cast<char*>(map) + shdrTable[header->e_shstrndx].sh_offset;
@@ -48,7 +57,8 @@ Module::Module(std::string_view fileName, const FDWrapper& file, OutputInfo& out
                     sectionTable.emplace(i, section);
                 } else {
                     // TODO error state
-                    free(shdrTable);
+                    std::cerr << "ERROR: symbol could not be processed" << std::endl;
+                    //   free(shdrTable);
                     return;
                 }
             } else if (shdrTable[i].sh_type == SHT_SYMTAB) {
@@ -59,7 +69,8 @@ Module::Module(std::string_view fileName, const FDWrapper& file, OutputInfo& out
                 } else {
                     // More than one symbol table per file is not allowed
                     // TODO error state
-                    free(shdrTable);
+                    std::cerr << "ERROR: multiple symbol tables in one file" << std::endl;
+                    //   free(shdrTable);
                     return;
                 }
 
@@ -68,13 +79,14 @@ Module::Module(std::string_view fileName, const FDWrapper& file, OutputInfo& out
             } else {
                 /// Invalid or unrecognized type results in an error
                 // TODO error state
-                free(shdrTable);
+                std::cerr << "ERROR: invalid or unrecognized section type" << std::endl;
+                //  free(shdrTable);
                 return;
             }
         }
     }
     // The memory of the section header table is no longer needed
-    free(shdrTable);
+    //   free(shdrTable);
 }
 //---------------------------------------------------------------------------
 Module::~Module() {
@@ -93,25 +105,38 @@ bool Module::processSymTab(SymbolTable& globSymTable)
     auto strTab = static_cast<char*>(map) + strTabHdr.sh_offset;
 
     // Allocate properly aligned memory for the symbol table
-    Elf64_Sym* symTab{reinterpret_cast<Elf64_Sym*>(std::malloc(symTabHdr.sh_size))};
-    std::memcpy(symTab, static_cast<unsigned char*>(map) + symTabHdr.sh_offset, symTabHdr.sh_size);
+
+    TempMemory<Elf64_Sym> symTab{symTabHdr.sh_size};
+    if (errno == ENOMEM) {
+        // TODO error state
+        std::cerr << "ERROR: symbol table could not be processed" << std::endl;
+        return;
+    }
+    symTab.memCopy(static_cast<unsigned char*>(map) + symTabHdr.sh_offset, symTabHdr.sh_size);
+
+    // Elf64_Sym* symTab{reinterpret_cast<Elf64_Sym*>(std::malloc(symTabHdr.sh_size))};
+    // std::memcpy(symTab, static_cast<unsigned char*>(map) + symTabHdr.sh_offset, symTabHdr.sh_size);
 
     // Scan local symbols for illegal shndx
     for (size_t j{0}; j < symTabHdr.sh_info; ++j) {
+        // TODO what do with local symbols
         if (symTab[j].st_shndx == SHN_UNDEF || symTab[j].st_shndx == SHN_COMMON || symTab[j].st_shndx == SHN_XINDEX) {
             // TODO here be error
-            free(symTab);
+            std::cerr << "ERROR: illegal value for shndx in local symbol" << std::endl;
+            //  free(symTab);
             return false;
         }
     }
 
+    // Process global and weak symbols
     for (size_t j{symTabHdr.sh_info}; j < (symTabHdr.sh_size / symTabHdr.sh_entsize); ++j) {
         // ignore symbols without name
         if (auto length{getStringLength(strTab, symTab[j].st_name)}; length != 0) {
             // Scan symbols for illegal shndx
             if (symTab[j].st_shndx == SHN_COMMON || symTab[j].st_shndx == SHN_XINDEX) {
                 // TODO here be error
-                free(symTab);
+                std::cerr << "ERROR: illegal value for shndx in global / weak symbol" << std::endl;
+                // free(symTab);
                 return false;
             }
             // Fetch the symbol name, to be used as identifiere in resolution
@@ -125,12 +150,13 @@ bool Module::processSymTab(SymbolTable& globSymTable)
                 symTableFile.push_back(std::move(symRef));
             } else {
                 // TODO here be error
-                free(symTab);
+                //free(symTab);
+                std::cerr << "ERROR: symbol could not be added to symbol table" << std::endl;
                 return false;
             }
         }
     }
-    free(symTab);
+    //free(symTab);
     return true;
 }
 //---------------------------------------------------------------------------

@@ -23,6 +23,8 @@ class Linker {
     /// Attempts to process the input file, returns false if this fails
     bool attemptProcessFile(const std::string& fileName);
     //---------------------------------------------------------------------------
+    bool archiveSearch();
+    //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
     void link(std::vector<std::string_view>&);

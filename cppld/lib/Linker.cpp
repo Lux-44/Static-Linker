@@ -9,13 +9,16 @@ namespace cppld {
 /// Namespace for helper functions
 //---------------------------------------------------------------------------
 namespace {
+//---------------------------------------------------------------------------
 bool isValidELfID(const std::array<unsigned char, 8>& ident)
-/// Checks if the first 8 byte of an elf header provide the correct magic, class, lsbf encoding, version
+// Checks if the first 8 byte of an elf header provide the correct magic, class, lsbf encoding, version
 {
     return ident[EI_MAG0] == ELFMAG0 && ident[EI_MAG1] == ELFMAG1 && ident[EI_MAG2] == ELFMAG2 && ident[EI_MAG3] == ELFMAG3 && ident[EI_CLASS] == ELFCLASS64 && ident[EI_DATA] == ELFDATA2LSB && ident[EI_VERSION] == EV_CURRENT;
 }
 //---------------------------------------------------------------------------
-bool isArchive(const std::array<unsigned char, 8>& ident) {
+bool isArchive(const std::array<unsigned char, 8>& ident)
+// Checks if the file is an archive
+{
     std::array<unsigned char, 8> magic{'!', '<', 'a', 'r', 'c', 'h', '>', '\n'};
     for (size_t i{0}; i < 8; ++i) {
         if (ident[i] != magic[i]) {
@@ -33,18 +36,18 @@ bool Linker::attemptProcessFile(const std::string& fileName) {
     //open file
     FDWrapper file{fileName};
     if (file.fd == -1) {
-        std::cerr << "error: error in open" << std::endl;
+        std::cerr << "ERROR: error in open" << std::endl;
         return false;
     }
 
     if (file.size < 8) {
-        std::cerr << "error: file too small" << std::endl;
+        std::cerr << "ERROR: file too small" << std::endl;
         return false;
     }
     // look at the first 8 bytes if archive or elf
     std::array<unsigned char, 8> ident;
     if (read(file.fd, &ident, 8) == -1) {
-        std::cerr << "error: error in read" << std::endl;
+        std::cerr << "ERROR: error in read" << std::endl;
         return false;
     }
     // Reset the file offset
@@ -52,7 +55,7 @@ bool Linker::attemptProcessFile(const std::string& fileName) {
 
     if (isValidELfID(ident)) {
         // Attempt to process the file as an ELF object file
-        Module module{fileName, file,outputInfo};
+        Module module{fileName, file, outputInfo};
         // TODO might be error state
         module.processSymTab(globSymTable);
         moduleTable.push_back(std::move(module));
@@ -65,19 +68,24 @@ bool Linker::attemptProcessFile(const std::string& fileName) {
     return false;
 }
 //---------------------------------------------------------------------------
+bool Linker::archiveSearch() {
+}
+//---------------------------------------------------------------------------
 void Linker::link(std::vector<std::string_view>& args) {
     settings = CommandLineParser::parseArguments(args);
     if (errno == EINVAL) {
-        std::cerr << "error: unable to parse arguments" << std::endl;
+        std::cerr << "ERROR: unable to parse arguments" << std::endl;
         return;
     }
 
     for (const auto& file : settings.inputFiles) {
         if (!attemptProcessFile(file)) {
-            std::cerr << "error: unable to process input file" << std::endl;
+            std::cerr << "ERROR: unable to process input file" << std::endl;
             return;
         }
     }
+    //TODO do archive search
+    //TODO
 }
 //---------------------------------------------------------------------------
 } // namespace cppld

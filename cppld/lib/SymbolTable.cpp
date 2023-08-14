@@ -1,4 +1,5 @@
 #include "lib/SymbolTable.hpp"
+#include <iostream>
 //#include <elf.h>
 //---------------------------------------------------------------------------
 namespace cppld {
@@ -14,11 +15,14 @@ bool SymbolTable::addGloblSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol)
 {
     if (symbol.st_shndx == SHN_UNDEF) {
         if (ELF64_ST_BIND(symbolDef.definition.st_info) == STB_WEAK) {
+            //If SymbolDef weak, update binding
             symbolDef.definition.st_info = ELF64_ST_INFO(STB_GLOBAL, ELF64_ST_TYPE(symbolDef.definition.st_info));
         }
+        //Else nothing happens
     } else {
         if (ELF64_ST_BIND(symbolDef.definition.st_info) == STB_GLOBAL && symbolDef.definition.st_shndx != SHN_UNDEF) {
             // If the symbol is already globally defined, error
+            std::cerr << "ERROR: multiple global definitions of symbol" << std::endl;
             return false;
         } else {
             // If the symbol is weakly defined, or globally undefined, overwrite definition

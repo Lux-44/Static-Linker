@@ -44,6 +44,11 @@ class SymbolTable {
     /// Stores all global or weak symbols that appear in any input files
     std::unordered_map<std::string, SymbolDef> symbolTable;
     //---------------------------------------------------------------------------
+    /// Stores a mapping to pointers to all undefined symbols
+    // THis cannot work, entries may be created on the outside!!!!!
+    // TODO
+    std::unordered_map<std::string, std::unique_ptr<SymbolDef>> undefSymbols;
+    //---------------------------------------------------------------------------
     /// Takes a reference to a SymbolDef in the symbolTable and a global symbol that may update that SymbolDef, returns false in case of an error
     bool addGloblSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol);
     //---------------------------------------------------------------------------

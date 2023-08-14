@@ -43,7 +43,10 @@ CommandLineParser::Settings CommandLineParser::parseArguments(std::vector<std::s
                 if (++i < args.size()) {
                     continue;
                 } else {
-                    // TODO missing argument
+                    // Missing argument
+                    errno = EINVAL;
+                    std::cerr << "ERROR: option argument missing" << std::endl;
+                    return settings;
                 }
             }
             // Check for options with an arg
@@ -55,7 +58,10 @@ CommandLineParser::Settings CommandLineParser::parseArguments(std::vector<std::s
                     }
                     continue;
                 } else {
-                    // TODO missing argument
+                    // Missing argument
+                    errno = EINVAL;
+                    std::cerr << "ERROR: option argument missing" << std::endl;
+                    return settings;
                 }
             }
         }
@@ -95,7 +101,7 @@ const std::unordered_map<std::string_view, CommandLineParser::noArgHandle>
         {"--eh-frame-hdr", []([[maybe_unused]] Settings& s) {
              // here be error
              errno = EINVAL;
-             std::cerr << "error: --eh-frame-hdr is unsupported" << std::endl;
+             std::cerr << "ERROR: --eh-frame-hdr is unsupported" << std::endl;
          }}};
 //---------------------------------------------------------------------------
 const std::unordered_map<std::string_view, CommandLineParser::argHandle> CommandLineParser::optsWithArg = {
@@ -127,14 +133,14 @@ const std::unordered_map<std::string_view, CommandLineParser::argHandle> Command
          if (arg != "now" && arg != "noexecstack") {
              //TODO error
              errno = EINVAL;
-             std::cerr << "error: unsupported argument for -z" << std::endl;
+             std::cerr << "ERROR: unsupported argument for -z" << std::endl;
          }
      }},
     {"--build-id", []([[maybe_unused]] Settings& s, std::string_view arg) {
          if (arg != "none") {
              //TODO error
              errno = EINVAL;
-             std::cerr << "error: unsupported argument for --build-id" << std::endl;
+             std::cerr << "ERROR: unsupported argument for --build-id" << std::endl;
          }
      }}};
 //---------------------------------------------------------------------------
