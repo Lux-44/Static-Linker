@@ -54,7 +54,7 @@ Module::Module(const FDWrapper& file, OutputInfo& outputInfo) : mapSize(file.siz
             if (mergeTypes.contains(shdrTable[i].sh_type)) {
                 Section section{shdrTable[i], std::string{shStrTab + shdrTable[i].sh_name, length}};
                 if (outputInfo.sortSection(section)) {
-                    sectionTable.emplace(i, section);
+                    sectionTable.emplace(i, std::make_shared<Section>(section));
                 } else {
                     // TODO error state
                     std::cerr << "ERROR: symbol could not be processed" << std::endl;
@@ -138,7 +138,7 @@ bool Module::processSymTab(SymbolTable& globSymTable)
             auto& symDef = globSymTable.lookupSymbol(symName);
 
             // Needs pointer to its section, empty signifies lost section
-            auto sectPtr{std::move(sectionTable.contains(symTab[j].st_shndx) ? std::make_shared<Section>(sectionTable[symTab[j].st_shndx]) : std::make_shared<Section>())};
+            auto sectPtr{sectionTable.contains(symTab[j].st_shndx) ? sectionTable[symTab[j].st_shndx] : std::make_shared<Section>()};
 
             if (globSymTable.addSymbol(symDef, symTab[j], std::move(sectPtr))) {
                 SymbolTable::SymbolRef symRef{std::make_unique<SymbolTable::SymbolDef>(symDef)};

@@ -22,7 +22,7 @@ struct Module {
     //  const std::string_view fileName;
     //---------------------------------------------------------------------------
     /// A map of all sections of the file that reach the output file by their original index
-    std::unordered_map<size_t, Section> sectionTable;
+    std::unordered_map<size_t, std::shared_ptr<Section>> sectionTable;
     //---------------------------------------------------------------------------
     /// The file's symbol table header
     Elf64_Shdr symTabHdr;
