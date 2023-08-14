@@ -69,6 +69,7 @@ bool Linker::attemptProcessFile(const std::string& fileName) {
 }
 //---------------------------------------------------------------------------
 bool Linker::archiveSearch() {
+    return true;
 }
 //---------------------------------------------------------------------------
 void Linker::link(std::vector<std::string_view>& args) {
