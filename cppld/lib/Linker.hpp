@@ -13,7 +13,7 @@ class Linker {
     //---------------------------------------------------------------------------
     /// Stores all Modules
     //TODO do I need this actually
-    std::vector<std::unique_ptr<Module>> moduleTable;
+    std::vector<Module> moduleTable;
     //---------------------------------------------------------------------------
     /// Stores all global or weak symbols that appear in any input files
     SymbolTable globSymTable;

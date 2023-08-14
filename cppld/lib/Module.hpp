@@ -19,7 +19,7 @@ struct Module {
     size_t mapSize;
     //---------------------------------------------------------------------------
     /// The name of the file
-    const std::string_view fileName;
+    //  const std::string_view fileName;
     //---------------------------------------------------------------------------
     /// A map of all sections of the file that reach the output file by their original index
     std::unordered_map<size_t, Section> sectionTable;
@@ -40,13 +40,13 @@ struct Module {
     // TODO what do with locals
     std::vector<SymbolTable::SymbolRef> symTableFile;
     //---------------------------------------------------------------------------
-    Module(std::string_view fileName, const FDWrapper& file, OutputInfo& outputInfo);
+    Module(const FDWrapper& file, OutputInfo& outputInfo);
     //---------------------------------------------------------------------------
     ~Module();
     //---------------------------------------------------------------------------
-    Module(Module&&) noexcept = delete;
+    Module(Module&&) noexcept = default;
     //---------------------------------------------------------------------------
-    Module& operator=(Module&& other) noexcept = delete;
+    Module& operator=(Module&& other) noexcept = default;
     //---------------------------------------------------------------------------
     Module(const Module&) = delete;
     //---------------------------------------------------------------------------
