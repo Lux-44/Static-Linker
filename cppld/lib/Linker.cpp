@@ -55,10 +55,10 @@ bool Linker::attemptProcessFile(const std::string& fileName) {
 
     if (isValidELfID(ident)) {
         // Attempt to process the file as an ELF object file
-        Module module{fileName, file, outputInfo};
+        moduleTable.push_back(std::make_unique<Module>(Module{fileName, file, outputInfo}));
+        // Module module{fileName, file, outputInfo};
         // TODO might be error state
-        module.processSymTab(globSymTable);
-        moduleTable.push_back(std::make_unique<Module>(module));
+        moduleTable.back()->processSymTab(globSymTable);
         return true;
     } else if (isArchive(ident)) {
         // Add to libraries
