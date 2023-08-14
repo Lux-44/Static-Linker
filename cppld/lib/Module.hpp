@@ -36,7 +36,7 @@ struct Module {
     /// All the symbols referenced in the file
     // TODO what do with locals
     // TODO is this really needed
-    std::vector<SymbolTable::SymbolRef> symTableFile;
+    // std::vector<SymbolTable::SymbolRef> symTableFile;
     //---------------------------------------------------------------------------
     Module(const FDWrapper& file, OutputInfo& outputInfo);
     //---------------------------------------------------------------------------
