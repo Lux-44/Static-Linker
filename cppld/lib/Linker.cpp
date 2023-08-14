@@ -58,7 +58,7 @@ bool Linker::attemptProcessFile(const std::string& fileName) {
         Module module{fileName, file, outputInfo};
         // TODO might be error state
         module.processSymTab(globSymTable);
-        moduleTable.push_back(std::move(module));
+        moduleTable.push_back(std::make_unique<Module>(module));
         return true;
     } else if (isArchive(ident)) {
         // Add to libraries

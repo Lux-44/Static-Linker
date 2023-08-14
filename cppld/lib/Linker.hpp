@@ -12,7 +12,8 @@ class Linker {
     CommandLineParser::Settings settings;
     //---------------------------------------------------------------------------
     /// Stores all Modules
-    std::vector<Module> moduleTable;
+    //TODO do I need this actually
+    std::vector<std::unique_ptr<Module>> moduleTable;
     //---------------------------------------------------------------------------
     /// Stores all global or weak symbols that appear in any input files
     SymbolTable globSymTable;

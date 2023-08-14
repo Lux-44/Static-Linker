@@ -73,7 +73,7 @@ Module::Module(std::string_view fileName, const FDWrapper& file, OutputInfo& out
                 }
 
             } else if (shdrTable[i].sh_type == SHT_REL || shdrTable[i].sh_type == SHT_RELA) {
-                relocations.push_back(std::move(shdrTable[i]));
+                relocations.push_back(shdrTable[i]);
             } else {
                 /// Invalid or unrecognized type results in an error
                 // TODO error state
