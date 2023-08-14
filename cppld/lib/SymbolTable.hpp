@@ -32,11 +32,9 @@ class SymbolTable {
     //---------------------------------------------------------------------------
     struct SymbolRef {
         //---------------------------------------------------------------------------
-        // Elf64_Sym reference;
-        std::unique_ptr<SymbolDef> symbolDef;
+        std::shared_ptr<SymbolDef> symbolDef;
         //---------------------------------------------------------------------------
-        SymbolRef(std::unique_ptr<SymbolDef>&& symbolDef) : symbolDef(std::move(symbolDef)) {}
-        //  SymbolRef(Elf64_Sym& reference, SymbolDef& symbolDef) : reference(reference), symbolDef(std::make_unique<SymbolDef>(symbolDef)) {}
+        SymbolRef(std::shared_ptr<SymbolDef> symbolDef) : symbolDef(symbolDef) {}
         //---------------------------------------------------------------------------
         SymbolRef(SymbolRef&&) noexcept = default;
         SymbolRef& operator=(SymbolRef&& other) noexcept = default;
@@ -51,16 +49,11 @@ class SymbolTable {
     /// Stores all global or weak symbols that appear in any input files
     std::unordered_map<std::string, SymbolDef> symbolTable;
     //---------------------------------------------------------------------------
-    /// Stores a mapping to pointers to all undefined symbols
-    // THis cannot work, entries may be created on the outside!!!!!
-    // TODO
-    std::unordered_map<std::string, std::unique_ptr<SymbolDef>> undefSymbols;
-    //---------------------------------------------------------------------------
     /// Takes a reference to a SymbolDef in the symbolTable and a global symbol that may update that SymbolDef, returns false in case of an error
-    bool addGloblSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol, std::shared_ptr<Section>&& section);
+    bool addGloblSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol, std::shared_ptr<Section> section);
     //---------------------------------------------------------------------------
     /// Takes a reference to a SymbolDef in the symbolTable and a weak symbol that may update that SymbolDef, returns false in case of an error
-    bool addWeakSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol, std::shared_ptr<Section>&& section);
+    bool addWeakSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol, std::shared_ptr<Section> section);
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
@@ -68,7 +61,7 @@ class SymbolTable {
     SymbolDef& lookupSymbol(const std::string&);
     //---------------------------------------------------------------------------
     /// Takes a reference to a SymbolDef in the symbolTable and a symbol that may update that SymbolDef, returns false in case of an error
-    bool addSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol, std::shared_ptr<Section>&& section);
+    bool addSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol, std::shared_ptr<Section> section);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

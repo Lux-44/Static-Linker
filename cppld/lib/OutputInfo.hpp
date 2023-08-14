@@ -12,7 +12,8 @@ namespace cppld {
 class OutputInfo {
     //---------------------------------------------------------------------------
     /// Mapping of all output section names to the input sections which will end up in them
-    std::unordered_map<std::string_view, std::vector<std::unique_ptr<Section>>> outputSections;
+    /// Has to be shared ptr because shared ownership with symbols
+    std::unordered_map<std::string_view, std::vector<std::shared_ptr<Section>>> outputSections;
     //---------------------------------------------------------------------------
     /// Mapping of all output section names to their flags
     std::unordered_map<std::string_view, Elf64_Xword> sectionFlags;
