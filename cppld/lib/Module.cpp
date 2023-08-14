@@ -141,7 +141,7 @@ bool Module::processSymTab(SymbolTable& globSymTable)
             auto sectPtr{sectionTable.contains(symTab[j].st_shndx) ? sectionTable[symTab[j].st_shndx] : std::shared_ptr<Section>()};
 
             if (globSymTable.addSymbol(symDef, symTab[j], std::move(sectPtr))) {
-                SymbolTable::SymbolRef symRef{std::make_unique<SymbolTable::SymbolDef>(symDef)};
+                SymbolTable::SymbolRef symRef{std::make_shared<SymbolTable::SymbolDef>(symDef)};
                 symTableFile.push_back(std::move(symRef));
             } else {
                 // TODO here be error
