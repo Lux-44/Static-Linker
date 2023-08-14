@@ -35,7 +35,7 @@ class SymbolTable {
         // Elf64_Sym reference;
         std::unique_ptr<SymbolDef> symbolDef;
         //---------------------------------------------------------------------------
-        SymbolRef(SymbolDef& symbolDef) : symbolDef(std::make_unique<SymbolDef>(symbolDef)) {}
+        SymbolRef(SymbolDef& symbolDef) : symbolDef(std::move(std::make_unique<SymbolDef>(symbolDef))) {}
         //  SymbolRef(Elf64_Sym& reference, SymbolDef& symbolDef) : reference(reference), symbolDef(std::make_unique<SymbolDef>(symbolDef)) {}
         //---------------------------------------------------------------------------
         SymbolRef(SymbolRef&&) noexcept = default;
