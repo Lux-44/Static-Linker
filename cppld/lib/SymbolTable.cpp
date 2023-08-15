@@ -13,6 +13,7 @@ SymbolTable::SymbolDef& SymbolTable::operator[](const std::string& symName)
 bool LocalSymbolTable::addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section> section) {
     // TODO maybe check if name already in use
     symbolTable.emplace(name, SymbolDef{symbol, section});
+    return true;
 }
 //---------------------------------------------------------------------------
 bool GlobalSymbolTable::addGloblSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol, std::shared_ptr<Section> section)
