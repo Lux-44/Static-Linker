@@ -57,7 +57,7 @@ bool Linker::attemptProcessFile(const std::string& fileName) {
         // Attempt to process the file as an ELF object file
         Module module{file, outputInfo};
         // TODO might be error state
-        module.processSymTab(outputInfo.globSymTable);
+        module.processSymTab(globSymTable);
         moduleTable.push_back(std::move(module));
         return true;
     } else if (isArchive(ident)) {

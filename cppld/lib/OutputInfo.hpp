@@ -19,12 +19,6 @@ struct OutputInfo {
     /// Mapping of all output section names to their flags
     std::unordered_map<std::string_view, Elf64_Xword> sectionFlags;
     //---------------------------------------------------------------------------
-    /// Local symbols from all files
-    LocalSymbolTable locSymTable;
-    //---------------------------------------------------------------------------
-    /// Stores all global or weak symbols that appear in any input files
-    GlobalSymbolTable globSymTable;
-    //---------------------------------------------------------------------------
     /// Adds the section, returns false on incompatible flags
     bool addSection(Section& section, std::string_view sectionName);
     //---------------------------------------------------------------------------
