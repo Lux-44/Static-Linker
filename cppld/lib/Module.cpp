@@ -41,8 +41,6 @@ Module::Module(const FDWrapper& file, OutputInfo& outputInfo) : mapSize(file.siz
         return;
     }
     shdrTable.memCopy(static_cast<unsigned char*>(map) + header->e_shoff, shdrTableSize);
-    //  Elf64_Shdr* shdrTable{reinterpret_cast<Elf64_Shdr*>(std::malloc(shdrTableSize))};
-    // std::memcpy(shdrTable, static_cast<unsigned char*>(map) + header->e_shoff, shdrTableSize);
 
     // The string table that holds the names of the sections, alignment irrelevant
     char* shStrTab = static_cast<char*>(map) + shdrTable[header->e_shstrndx].sh_offset;
@@ -108,9 +106,6 @@ bool Module::processSymTab(GlobalSymbolTable& globSymTable, LocalSymbolTable& lo
     }
     symTab.memCopy(static_cast<unsigned char*>(map) + symTabHdr.sh_offset, symTabHdr.sh_size);
 
-    // Elf64_Sym* symTab{reinterpret_cast<Elf64_Sym*>(std::malloc(symTabHdr.sh_size))};
-    // std::memcpy(symTab, static_cast<unsigned char*>(map) + symTabHdr.sh_offset, symTabHdr.sh_size);
-
     // Scan local symbols for illegal shndx
     for (size_t j{0}; j < symTabHdr.sh_info; ++j) {
         // TODO what do with local symbols
@@ -118,6 +113,12 @@ bool Module::processSymTab(GlobalSymbolTable& globSymTable, LocalSymbolTable& lo
             // TODO here be error
             std::cerr << "ERROR: illegal value for shndx in local symbol" << std::endl;
             return false;
+        } else if (auto length{getStringLength(strTab, symTab[j].st_name)}; length != 0) {
+            // ignore symbols without name
+            auto symName = std::string{strTab + symTab[j].st_name, length};
+            auto sectPtr{sectionTable.contains(symTab[j].st_shndx) ? sectionTable[symTab[j].st_shndx] : std::shared_ptr<Section>()};
+
+            locSymTable.addSymbol(symName, symTab[j], sectPtr);
         }
     }
 
@@ -141,9 +142,6 @@ bool Module::processSymTab(GlobalSymbolTable& globSymTable, LocalSymbolTable& lo
             auto sectPtr{sectionTable.contains(symTab[j].st_shndx) ? sectionTable[symTab[j].st_shndx] : std::shared_ptr<Section>()};
 
             if (!globSymTable.addSymbol(symDef, symTab[j], sectPtr)) {
-                //   SymbolTable::SymbolRef symRef{symDef};
-                // symTableFile.push_back(std::move(symRef));
-                //  } else {
                 // TODO here be error
                 std::cerr << "ERROR: symbol could not be added to symbol table" << std::endl;
                 return false;
