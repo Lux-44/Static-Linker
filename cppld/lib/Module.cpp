@@ -140,7 +140,7 @@ bool Module::processSymTab(GlobalSymbolTable& globSymTable)
             // Needs pointer to its section, empty signifies lost section
             auto sectPtr{sectionTable.contains(symTab[j].st_shndx) ? sectionTable[symTab[j].st_shndx] : std::shared_ptr<Section>()};
 
-            if (!globSymTable.addSymbol(symDef, symTab[j], std::move(sectPtr))) {
+            if (!globSymTable.addSymbol(symDef, symTab[j], sectPtr)) {
                 //   SymbolTable::SymbolRef symRef{symDef};
                 // symTableFile.push_back(std::move(symRef));
                 //  } else {

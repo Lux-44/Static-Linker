@@ -50,7 +50,7 @@ class LocalSymbolTable : public SymbolTable {
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
-    bool addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section> section);
+    bool addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
@@ -58,15 +58,15 @@ class LocalSymbolTable : public SymbolTable {
 class GlobalSymbolTable : public SymbolTable {
     //---------------------------------------------------------------------------
     /// Takes a reference to a SymbolDef in the symbolTable and a global symbol that may update that SymbolDef, returns false in case of an error
-    bool addGloblSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol, std::shared_ptr<Section> section);
+    bool addGloblSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol, std::shared_ptr<Section>& section);
     //---------------------------------------------------------------------------
     /// Takes a reference to a SymbolDef in the symbolTable and a weak symbol that may update that SymbolDef, returns false in case of an error
-    bool addWeakSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol, std::shared_ptr<Section> section);
+    bool addWeakSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol, std::shared_ptr<Section>& section);
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
     /// Takes a reference to a SymbolDef in the symbolTable and a symbol that may update that SymbolDef, returns false in case of an error
-    bool addSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol, std::shared_ptr<Section> section);
+    bool addSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol, std::shared_ptr<Section>& section);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
