@@ -90,7 +90,7 @@ Module::~Module() {
     }
 }
 //---------------------------------------------------------------------------
-bool Module::processSymTab(GlobalSymbolTable& globSymTable)
+bool Module::processSymTab(GlobalSymbolTable& globSymTable, LocalSymbolTable& locSymTable)
 // Attempts to process the symbol table, returns false in case of an error
 {
     if (symTabHdr.sh_type == SHT_NULL) {

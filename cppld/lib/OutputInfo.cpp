@@ -37,26 +37,17 @@ bool OutputInfo::addSection(Section& section, std::string_view sectionName) {
 //---------------------------------------------------------------------------
 bool OutputInfo::sortSection(Section& section) {
     if (checkFlags(section.sectionHdr.sh_flags)) {
-        std::string_view substr;
         std::string_view sectionName{section.name};
-        if (sectionName.size() >= 12 && (substr = sectionName.substr(0, 12)) == ".data.rel.ro") {
-            return addSection(section, substr);
-        } else if (sectionName.size() >= 11 && ((substr = sectionName.substr(0, 11)) == ".bss.rel.ro" || substr == ".init_array" || substr == ".fini_array")) {
-            return addSection(section, substr);
-        } else if (sectionName.size() >= 8 && (substr = sectionName.substr(0, 8)) == ".lrodata") {
-            return addSection(section, substr);
-        } else if (sectionName.size() >= 7 && (substr = sectionName.substr(0, 7)) == ".rodata") {
-            return addSection(section, substr);
-        } else if (sectionName.size() >= 6 && ((substr = sectionName.substr(0, 6)) == ".ldata" || substr == ".tdata")) {
-            return addSection(section, substr);
-        } else if (sectionName.size() >= 5 && ((substr = sectionName.substr(0, 5)) == ".text" || substr == ".lbss" || substr == ".tbss" || substr == ".data")) {
-            return addSection(section, substr);
-        } else if (sectionName.size() >= 4 && (substr = sectionName.substr(0, 4)) == ".bss") {
-            return addSection(section, substr);
-        } else {
-            // Unrecognized section
-            return addSection(section, sectionName);
+        std::vector<std::string_view> prefixes{
+            ".data.rel.ro", ".bss.rel.ro", ".init_array", ".fini_array", ".lrodata",
+            ".rodata", ".ldata", ".tdata", ".text", ".lbss", ".tbss", ".data", ".bss"};
+        for (auto prefix : prefixes) {
+            if (sectionName.starts_with(prefix)) {
+                return addSection(section, prefix);
+            }
         }
+        // Unrecognized section
+        return addSection(section, sectionName);
     } else {
         // Invalid flags
         // TODO here be error
