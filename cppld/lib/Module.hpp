@@ -51,7 +51,7 @@ struct Module {
     Module& operator=(const Module&) = delete;
     //---------------------------------------------------------------------------
     /// Attempts to process the symbol table, returns false in case of an error
-    bool processSymTab(SymbolTable& globSymTable);
+    bool processSymTab(GlobalSymbolTable& globSymTable);
     //---------------------------------------------------------------------------
     ///All the section types which indicate that the section will end up in the output
     static const std::unordered_set<size_t> mergeTypes;

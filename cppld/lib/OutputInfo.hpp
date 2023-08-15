@@ -9,7 +9,8 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-class OutputInfo {
+/// Stores the information needed to construct the output file
+struct OutputInfo {
     //---------------------------------------------------------------------------
     /// Mapping of all output section names to the input sections which will end up in them
     /// Has to be shared ptr because shared ownership with symbols
@@ -18,12 +19,16 @@ class OutputInfo {
     /// Mapping of all output section names to their flags
     std::unordered_map<std::string_view, Elf64_Xword> sectionFlags;
     //---------------------------------------------------------------------------
+    /// Local symbols from all files
+    LocalSymbolTable locSymTable;
+    //---------------------------------------------------------------------------
+    /// Stores all global or weak symbols that appear in any input files
+    GlobalSymbolTable globSymTable;
+    //---------------------------------------------------------------------------
     /// Adds the section, returns false on incompatible flags
     bool addSection(Section& section, std::string_view sectionName);
     //---------------------------------------------------------------------------
-    /// Local symbols from all files
-    //---------------------------------------------------------------------------
-    public:
+    //  public:
     //---------------------------------------------------------------------------
     /// Sorts the string into a section, returns false in case of incompatible or invalid flags
     bool sortSection(Section& section);

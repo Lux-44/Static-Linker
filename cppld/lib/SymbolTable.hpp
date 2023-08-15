@@ -14,6 +14,7 @@ class SymbolTable {
     //---------------------------------------------------------------------------
     struct SymbolDef {
         //---------------------------------------------------------------------------
+        /// The symbol definition
         Elf64_Sym definition;
         //---------------------------------------------------------------------------
         /// Pointer to the section it is relative to
@@ -21,6 +22,8 @@ class SymbolTable {
         //---------------------------------------------------------------------------
         /// The default symbol definition is weak and undefined with all other attributes set to 0
         SymbolDef() : definition({0, ELF64_ST_INFO(STB_WEAK, STT_NOTYPE), STV_DEFAULT, SHN_UNDEF, 0, 0}) {}
+        //---------------------------------------------------------------------------
+        SymbolDef(Elf64_Sym& definition, std::shared_ptr<Section> section) : definition(definition), section(section) {}
         //---------------------------------------------------------------------------
         SymbolDef(SymbolDef&&) noexcept = default;
         SymbolDef& operator=(SymbolDef&& other) noexcept = default;
@@ -30,24 +33,31 @@ class SymbolTable {
         //---------------------------------------------------------------------------
     };
     //---------------------------------------------------------------------------
-    /* struct SymbolRef {
-        //---------------------------------------------------------------------------
-        std::shared_ptr<SymbolDef> symbolDef;
-        //---------------------------------------------------------------------------
-        SymbolRef(SymbolDef& symbolDef) : symbolDef(std::move(std::make_shared<SymbolDef>(symbolDef))) {}
-        //---------------------------------------------------------------------------
-        SymbolRef(SymbolRef&&) noexcept = default;
-        SymbolRef& operator=(SymbolRef&& other) noexcept = default;
-        //---------------------------------------------------------------------------
-        SymbolRef(const SymbolRef&) = delete;
-        SymbolRef& operator=(const SymbolRef&) = delete;
-        //---------------------------------------------------------------------------
-    };*/
+    protected:
     //---------------------------------------------------------------------------
-    private:
-    //---------------------------------------------------------------------------
-    /// Stores all global or weak symbols that appear in any input files
+    /// Mapping of symbol name to definition
     std::unordered_map<std::string, SymbolDef> symbolTable;
+    //---------------------------------------------------------------------------
+    public:
+    //---------------------------------------------------------------------------
+    virtual ~SymbolTable() = 0;
+    //---------------------------------------------------------------------------
+    /// Wraps a lookup in the symbol table which may create the entry
+    SymbolDef& operator[](const std::string&);
+    //---------------------------------------------------------------------------
+};
+//---------------------------------------------------------------------------
+/// Stores all local symbols that appear in any input files
+class LocalSymbolTable : public SymbolTable {
+    //---------------------------------------------------------------------------
+    public:
+    //---------------------------------------------------------------------------
+    bool addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section> section);
+    //---------------------------------------------------------------------------
+};
+//---------------------------------------------------------------------------
+/// Stores all global or weak symbols that appear in any input files and handles symbol resolution
+class GlobalSymbolTable : public SymbolTable {
     //---------------------------------------------------------------------------
     /// Takes a reference to a SymbolDef in the symbolTable and a global symbol that may update that SymbolDef, returns false in case of an error
     bool addGloblSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol, std::shared_ptr<Section> section);
@@ -56,9 +66,6 @@ class SymbolTable {
     bool addWeakSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol, std::shared_ptr<Section> section);
     //---------------------------------------------------------------------------
     public:
-    //---------------------------------------------------------------------------
-    /// Wraps a lookup in the symbol table which may create the entry
-    SymbolDef& lookupSymbol(const std::string&);
     //---------------------------------------------------------------------------
     /// Takes a reference to a SymbolDef in the symbolTable and a symbol that may update that SymbolDef, returns false in case of an error
     bool addSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol, std::shared_ptr<Section> section);

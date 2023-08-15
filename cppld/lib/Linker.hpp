@@ -15,9 +15,6 @@ class Linker {
     //TODO do I need this actually
     std::vector<Module> moduleTable;
     //---------------------------------------------------------------------------
-    /// Stores all global or weak symbols that appear in any input files
-    SymbolTable globSymTable;
-    //---------------------------------------------------------------------------
     /// Wraps information needed to create the output file
     OutputInfo outputInfo;
     //---------------------------------------------------------------------------

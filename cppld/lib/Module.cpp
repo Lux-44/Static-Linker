@@ -90,7 +90,7 @@ Module::~Module() {
     }
 }
 //---------------------------------------------------------------------------
-bool Module::processSymTab(SymbolTable& globSymTable)
+bool Module::processSymTab(GlobalSymbolTable& globSymTable)
 // Attempts to process the symbol table, returns false in case of an error
 {
     if (symTabHdr.sh_type == SHT_NULL) {
@@ -135,7 +135,7 @@ bool Module::processSymTab(SymbolTable& globSymTable)
             auto symName = std::string{strTab + symTab[j].st_name, length};
 
             // symDef may or may not be newly created
-            auto& symDef = globSymTable.lookupSymbol(symName);
+            auto& symDef = globSymTable[symName];
 
             // Needs pointer to its section, empty signifies lost section
             auto sectPtr{sectionTable.contains(symTab[j].st_shndx) ? sectionTable[symTab[j].st_shndx] : std::shared_ptr<Section>()};
