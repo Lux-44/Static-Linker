@@ -1,7 +1,7 @@
 #ifndef H_lib_OutputInfo
 #define H_lib_OutputInfo
 //---------------------------------------------------------------------------
-#include "lib/Section.hpp"
+#include "lib/SymbolTable.hpp"
 #include <memory>
 #include <string_view>
 #include <unordered_map>
@@ -10,7 +10,7 @@
 namespace cppld {
 //---------------------------------------------------------------------------
 /// Stores the information needed to construct the output file
-struct OutputInfo {
+class OutputInfo {
     //---------------------------------------------------------------------------
     /// Mapping of all output section names to the input sections which will end up in them
     /// Has to be shared ptr because shared ownership with symbols
@@ -22,7 +22,7 @@ struct OutputInfo {
     /// Adds the section, returns false on incompatible flags
     bool addSection(Section& section, std::string_view sectionName);
     //---------------------------------------------------------------------------
-    //  public:
+    public:
     //---------------------------------------------------------------------------
     /// Sorts the string into a section, returns false in case of incompatible or invalid flags
     bool sortSection(Section& section);
