@@ -51,7 +51,7 @@ Module::Module(const FDWrapper& file, OutputInfo& outputInfo) : mapSize(file.siz
         if (auto length{getStringLength(shStrTab, shdrTable[i].sh_name)}; length != 0 && shdrTable[i].sh_type != SHT_NULL) {
             if (mergeTypes.contains(shdrTable[i].sh_type)) {
                 Section section{shdrTable[i], std::string{shStrTab + shdrTable[i].sh_name, length}};
-                if (outputInfo.sectionTable.sortSection(section)) {
+                if (outputInfo.sectionTable.tryInsertSection(section)) {
                     sectionTable.emplace(i, std::make_shared<Section>(section));
                 } else {
                     // TODO error state
@@ -135,13 +135,10 @@ bool Module::processSymTab(OutputInfo& outputInfo)
             // Fetch the symbol name, to be used as identifiere in resolution
             auto symName = std::string{strTab + symTab[j].st_name, length};
 
-            // symDef may or may not be newly created
-            auto& symDef = outputInfo.globSymTable[symName];
-
             // Needs pointer to its section, empty signifies lost section
             auto sectPtr{sectionTable.contains(symTab[j].st_shndx) ? sectionTable[symTab[j].st_shndx] : std::shared_ptr<Section>()};
 
-            if (!outputInfo.globSymTable.addSymbol(symDef, symTab[j], sectPtr)) {
+            if (!outputInfo.globSymTable.addSymbol(symName, symTab[j], sectPtr)) {
                 // TODO here be error
                 std::cerr << "ERROR: symbol could not be added to symbol table" << std::endl;
                 return false;

@@ -38,9 +38,12 @@ bool LocalSymbolTable::addSymbol(std::string& name, Elf64_Sym& symbol, std::shar
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
-bool GlobalSymbolTable::addGloblSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol, std::shared_ptr<Section>& section)
+bool GlobalSymbolTable::addGloblSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section)
 // Takes a reference to a SymbolDef in the symbolTable and a global symbol that may update that SymbolDef, returns false in case of an error
 {
+    // symDef may or may not be newly created
+    auto& symbolDef{symbolTable[name]};
+
     if (symbol.st_shndx == SHN_UNDEF) {
         if (ELF64_ST_BIND(symbolDef.definition.st_info) == STB_WEAK) {
             //If SymbolDef weak, update binding
@@ -61,9 +64,12 @@ bool GlobalSymbolTable::addGloblSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol, 
     return true;
 }
 //---------------------------------------------------------------------------
-bool GlobalSymbolTable::addWeakSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol, std::shared_ptr<Section>& section)
+bool GlobalSymbolTable::addWeakSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section)
 // Takes a reference to a SymbolDef in the symbolTable and a weak symbol that may update that SymbolDef, returns false in case of an error
 {
+    // symDef may or may not be newly created
+    auto& symbolDef{symbolTable[name]};
+
     // If weak symbol provides definition, but symbol table holds none, add definition
     if (symbol.st_shndx != SHN_UNDEF && symbolDef.definition.st_shndx == SHN_UNDEF) {
         // Do not overwrite the binding
@@ -75,14 +81,14 @@ bool GlobalSymbolTable::addWeakSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol, s
     return true;
 }
 //---------------------------------------------------------------------------
-bool GlobalSymbolTable::addSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol, std::shared_ptr<Section>& section)
+bool GlobalSymbolTable::addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section)
 // Takes a reference to a SymbolDef in the symbolTable and a symbol that may update that SymbolDef, returns false in case of an error
 {
     switch (ELF64_ST_BIND(symbol.st_info)) {
         case STB_GLOBAL:
-            return addGloblSymbol(symbolDef, symbol, section);
+            return addGloblSymbol(name, symbol, section);
         case STB_WEAK:
-            return addWeakSymbol(symbolDef, symbol, section);
+            return addWeakSymbol(name, symbol, section);
         default:
             // Should not be reachable
             return false;

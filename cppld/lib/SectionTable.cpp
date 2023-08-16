@@ -35,8 +35,8 @@ bool SectionTable::addSection(Section& section, std::string_view sectionName) {
     }
 }
 //---------------------------------------------------------------------------
-bool SectionTable::sortSection(Section& section)
-// Sorts the string into a section, returns false in case of incompatible or invalid flags
+bool SectionTable::tryInsertSection(Section& section)
+// Adds the section, returns false in case of incompatible or invalid flags
 {
     if (checkFlags(section.sectionHdr.sh_flags)) {
         std::string_view sectionName{section.name};
@@ -66,6 +66,16 @@ size_t SectionTable::getShStrTabSize()
         size += it.first.size();
     }
     return size;
+}
+
+//---------------------------------------------------------------------------
+void SectionTable::sortSections() {
+    std::vector<std::pair<std::string_view, std::vector<std::shared_ptr<Section>>>> allocSections;
+
+    for (auto& it : sectionFlags) {
+        if (it.second & SHF_ALLOC != 0) {
+        }
+    }
 }
 //---------------------------------------------------------------------------
 } // namespace cppld
