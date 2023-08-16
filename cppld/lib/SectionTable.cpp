@@ -73,7 +73,7 @@ void SectionTable::sortSections() {
     std::vector<std::pair<std::string_view, std::vector<std::shared_ptr<Section>>>> allocSections;
 
     for (auto& it : sectionFlags) {
-        if (it.second & SHF_ALLOC != 0) {
+        if ((it.second & SHF_ALLOC) != 0) {
         }
     }
 }
