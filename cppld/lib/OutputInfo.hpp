@@ -2,10 +2,12 @@
 #define H_lib_OutputInfo
 //---------------------------------------------------------------------------
 #include "lib/SymbolTable.hpp"
+#include <lib/TempMemory.hpp>
 #include <memory>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
+
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
