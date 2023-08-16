@@ -2,6 +2,7 @@
 #include <array>
 #include <cerrno>
 #include <iostream>
+#include <lib/TempMemory.hpp>
 #include <string_view>
 //---------------------------------------------------------------------------
 namespace cppld {
@@ -70,6 +71,15 @@ bool Linker::attemptProcessFile(const std::string& fileName) {
 //---------------------------------------------------------------------------
 bool Linker::archiveSearch() {
     return true;
+}
+//---------------------------------------------------------------------------
+void Linker::allocateTables() {
+    // Allocate temporary memory for smytab, strtab, shstrtab
+    TempMemory<Elf64_Sym> symtab{locSymTable.getSymTabSize() + globSymTable.getSymTabSize()};
+    // Extra byte for first null byte
+    TempMemory<unsigned char> strtab{1 + locSymTable.getStrTabSize() + globSymTable.getStrTabSize()};
+    // Extra byte for first null byte
+    // TempMemory<unsigned char> shstrtab{1 + outputInfo.getShStrTabSize()};
 }
 //---------------------------------------------------------------------------
 void Linker::link(std::vector<std::string_view>& args) {

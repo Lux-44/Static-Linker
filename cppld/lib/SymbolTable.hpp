@@ -43,6 +43,12 @@ class SymbolTable {
     /// Wraps a lookup in the symbol table which may create the entry
     SymbolDef& operator[](const std::string&);
     //---------------------------------------------------------------------------
+    /// Returns the size of the symbol table in byte
+    size_t getSymTabSize();
+    //---------------------------------------------------------------------------
+    /// Returns the size of the string table needed for this symbol table in byte (missing first null byte)
+    size_t getStrTabSize();
+    //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
 /// Stores all local symbols that appear in any input files

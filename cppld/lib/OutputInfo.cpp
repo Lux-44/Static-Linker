@@ -18,7 +18,7 @@ bool checkFlags(Elf64_Xword flags)
 //---------------------------------------------------------------------------
 } // namespace
 //---------------------------------------------------------------------------
-bool OutputInfo::addSection(Section& section, std::string_view sectionName) {
+bool OutputInfo::SectionTable::addSection(Section& section, std::string_view sectionName) {
     if (outputSections.find(sectionName) == outputSections.end()) {
         // If section is not yet in output
         sectionFlags[sectionName] = section.sectionHdr.sh_flags;
@@ -35,7 +35,9 @@ bool OutputInfo::addSection(Section& section, std::string_view sectionName) {
     }
 }
 //---------------------------------------------------------------------------
-bool OutputInfo::sortSection(Section& section) {
+bool OutputInfo::SectionTable::sortSection(Section& section)
+// Sorts the string into a section, returns false in case of incompatible or invalid flags
+{
     if (checkFlags(section.sectionHdr.sh_flags)) {
         std::string_view sectionName{section.name};
         std::vector<std::string_view> prefixes{
@@ -53,6 +55,17 @@ bool OutputInfo::sortSection(Section& section) {
         // TODO here be error
         return false;
     }
+}
+//---------------------------------------------------------------------------
+size_t OutputInfo::SectionTable::getShStrTabSize()
+// Returns the size of the string table needed for this section header table in byte (missing first null byte)
+{
+    // Number of names for null bytes + sum over name bytes
+    size_t size{outputSections.size()};
+    for (auto& it : outputSections) {
+        size += it.first.size();
+    }
+    return size;
 }
 //---------------------------------------------------------------------------
 } // namespace cppld

@@ -51,7 +51,7 @@ Module::Module(const FDWrapper& file, OutputInfo& outputInfo) : mapSize(file.siz
         if (auto length{getStringLength(shStrTab, shdrTable[i].sh_name)}; length != 0 && shdrTable[i].sh_type != SHT_NULL) {
             if (mergeTypes.contains(shdrTable[i].sh_type)) {
                 Section section{shdrTable[i], std::string{shStrTab + shdrTable[i].sh_name, length}};
-                if (outputInfo.sortSection(section)) {
+                if (outputInfo.sectionTable.sortSection(section)) {
                     sectionTable.emplace(i, std::make_shared<Section>(section));
                 } else {
                     // TODO error state

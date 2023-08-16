@@ -8,7 +8,7 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-/// RAII wrapper for memory that is only temporarily used
+/// RAII wrapper for memory of type T that is only temporarily used
 //---------------------------------------------------------------------------
 template <typename T>
 class TempMemory {
@@ -17,6 +17,9 @@ class TempMemory {
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
+    size_t size;
+    //---------------------------------------------------------------------------
+    /// size is in byte
     TempMemory(size_t size);
     //---------------------------------------------------------------------------
     ~TempMemory();
@@ -29,7 +32,7 @@ class TempMemory {
 };
 //---------------------------------------------------------------------------
 template <typename T>
-TempMemory<T>::TempMemory(size_t size) : memory{reinterpret_cast<T*>(std::malloc(size))} {
+TempMemory<T>::TempMemory(size_t size) : memory{reinterpret_cast<T*>(std::malloc(size))}, size(size) {
     if (memory == nullptr) {
         //TODO here be error
         std::cerr << "ERROR: memory allocation failed" << std::endl;

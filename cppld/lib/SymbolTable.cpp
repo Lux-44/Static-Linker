@@ -10,11 +10,33 @@ SymbolTable::SymbolDef& SymbolTable::operator[](const std::string& symName)
     return symbolTable[symName];
 }
 //---------------------------------------------------------------------------
+size_t SymbolTable::getSymTabSize()
+// Returns the size of the symbol table in byte
+{
+    // Size of ELF64_Sym is 24 byte
+    return symbolTable.size() * sizeof(Elf64_Sym);
+}
+//---------------------------------------------------------------------------
+size_t SymbolTable::getStrTabSize()
+// Returns the size of the string table needed for this symbol table in byte (missing first null byte)
+{
+    // Number of names for null bytes + sum over name bytes
+    size_t size{symbolTable.size()};
+    for (auto& it : symbolTable) {
+        size += it.first.size();
+    }
+    return size;
+}
+//---------------------------------------------------------------------------
+//---------------------------------------------------------------------------
+//---------------------------------------------------------------------------
 bool LocalSymbolTable::addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section) {
     // TODO maybe check if name already in use
     symbolTable.emplace(name, SymbolDef{symbol, section});
     return true;
 }
+//---------------------------------------------------------------------------
+//---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
 bool GlobalSymbolTable::addGloblSymbol(SymbolDef& symbolDef, Elf64_Sym& symbol, std::shared_ptr<Section>& section)
 // Takes a reference to a SymbolDef in the symbolTable and a global symbol that may update that SymbolDef, returns false in case of an error
