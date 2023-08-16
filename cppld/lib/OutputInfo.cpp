@@ -71,11 +71,11 @@ size_t OutputInfo::SectionTable::getShStrTabSize()
 //---------------------------------------------------------------------------
 void OutputInfo::allocateTables() {
     // Allocate temporary memory for smytab, strtab, shstrtab
-    TempMemory<Elf64_Sym> symtab{locSymTable.getSymTabSize() + globSymTable.getSymTabSize()};
+    symtab = TempMemory<Elf64_Sym>{locSymTable.getSymTabSize() + globSymTable.getSymTabSize()};
     // Extra byte for first null byte
-    TempMemory<unsigned char> strtab{1 + locSymTable.getStrTabSize() + globSymTable.getStrTabSize()};
+    strtab = TempMemory<unsigned char>{1 + locSymTable.getStrTabSize() + globSymTable.getStrTabSize()};
     // Extra byte for first null byte
-    TempMemory<unsigned char> shstrtab{1 + sectionTable.getShStrTabSize()};
+    shstrtab = TempMemory<unsigned char>{1 + sectionTable.getShStrTabSize()};
 }
 //---------------------------------------------------------------------------
 } // namespace cppld
