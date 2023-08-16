@@ -9,9 +9,10 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-/// Stores the information needed to construct the output file
+/// Stores and handles the information needed to construct the output file
 struct OutputInfo {
     //---------------------------------------------------------------------------
+    /// Handles the output sections
     class SectionTable {
         //---------------------------------------------------------------------------
         /// Mapping of all output section names to the input sections which will end up in them
@@ -34,7 +35,15 @@ struct OutputInfo {
         //---------------------------------------------------------------------------
     };
     //---------------------------------------------------------------------------
+    /// Local symbols from all files
+    LocalSymbolTable locSymTable;
+    //---------------------------------------------------------------------------
+    /// Stores all global or weak symbols that appear in any input files
+    GlobalSymbolTable globSymTable;
+    //---------------------------------------------------------------------------
     SectionTable sectionTable;
+    //---------------------------------------------------------------------------
+    void allocateTables();
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

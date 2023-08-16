@@ -1,4 +1,5 @@
 #include "lib/OutputInfo.hpp"
+#include <lib/TempMemory.hpp>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
@@ -66,6 +67,15 @@ size_t OutputInfo::SectionTable::getShStrTabSize()
         size += it.first.size();
     }
     return size;
+}
+//---------------------------------------------------------------------------
+void OutputInfo::allocateTables() {
+    // Allocate temporary memory for smytab, strtab, shstrtab
+    TempMemory<Elf64_Sym> symtab{locSymTable.getSymTabSize() + globSymTable.getSymTabSize()};
+    // Extra byte for first null byte
+    TempMemory<unsigned char> strtab{1 + locSymTable.getStrTabSize() + globSymTable.getStrTabSize()};
+    // Extra byte for first null byte
+    TempMemory<unsigned char> shstrtab{1 + sectionTable.getShStrTabSize()};
 }
 //---------------------------------------------------------------------------
 } // namespace cppld

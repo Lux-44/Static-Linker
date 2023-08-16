@@ -88,7 +88,7 @@ Module::~Module() {
     }
 }
 //---------------------------------------------------------------------------
-bool Module::processSymTab(GlobalSymbolTable& globSymTable, LocalSymbolTable& locSymTable)
+bool Module::processSymTab(OutputInfo& outputInfo)
 // Attempts to process the symbol table, returns false in case of an error
 {
     if (symTabHdr.sh_type == SHT_NULL) {
@@ -118,7 +118,7 @@ bool Module::processSymTab(GlobalSymbolTable& globSymTable, LocalSymbolTable& lo
             auto symName = std::string{strTab + symTab[j].st_name, length};
             auto sectPtr{sectionTable.contains(symTab[j].st_shndx) ? sectionTable[symTab[j].st_shndx] : std::shared_ptr<Section>()};
 
-            locSymTable.addSymbol(symName, symTab[j], sectPtr);
+            outputInfo.locSymTable.addSymbol(symName, symTab[j], sectPtr);
         }
     }
 
@@ -136,12 +136,12 @@ bool Module::processSymTab(GlobalSymbolTable& globSymTable, LocalSymbolTable& lo
             auto symName = std::string{strTab + symTab[j].st_name, length};
 
             // symDef may or may not be newly created
-            auto& symDef = globSymTable[symName];
+            auto& symDef = outputInfo.globSymTable[symName];
 
             // Needs pointer to its section, empty signifies lost section
             auto sectPtr{sectionTable.contains(symTab[j].st_shndx) ? sectionTable[symTab[j].st_shndx] : std::shared_ptr<Section>()};
 
-            if (!globSymTable.addSymbol(symDef, symTab[j], sectPtr)) {
+            if (!outputInfo.globSymTable.addSymbol(symDef, symTab[j], sectPtr)) {
                 // TODO here be error
                 std::cerr << "ERROR: symbol could not be added to symbol table" << std::endl;
                 return false;
