@@ -40,8 +40,7 @@ class SymbolTable {
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
-    /// Wraps a lookup in the symbol table which may create the entry
-    SymbolDef& operator[](const std::string&);
+    virtual bool addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section) = 0;
     //---------------------------------------------------------------------------
     /// Returns the size of the symbol table in byte
     size_t getSymTabSize();
@@ -56,7 +55,7 @@ class LocalSymbolTable : public SymbolTable {
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
-    bool addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section);
+    bool addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section) override;
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
@@ -72,7 +71,7 @@ class GlobalSymbolTable : public SymbolTable {
     public:
     //---------------------------------------------------------------------------
     /// Takes a reference to a SymbolDef in the symbolTable and a symbol that may update that SymbolDef, returns false in case of an error
-    bool addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section);
+    bool addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section) override;
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

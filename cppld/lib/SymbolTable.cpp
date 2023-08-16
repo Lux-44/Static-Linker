@@ -4,11 +4,11 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-SymbolTable::SymbolDef& SymbolTable::operator[](const std::string& symName)
+/*SymbolTable::SymbolDef& SymbolTable::operator[](const std::string& symName)
 // Wraps a lookup in the symbol table which may create the entry
 {
     return symbolTable[symName];
-}
+}*/
 //---------------------------------------------------------------------------
 size_t SymbolTable::getSymTabSize()
 // Returns the size of the symbol table in byte
