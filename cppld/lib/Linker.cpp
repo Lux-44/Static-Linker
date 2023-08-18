@@ -62,13 +62,16 @@ bool Linker::attemptProcessFile(const std::string& fileName) {
         return true;
     } else if (isArchive(ident)) {
         // Add to libraries
-        settings.addLibraries.emplace_back(fileName);
+        addLibraries.emplace_back(fileName);
         return true;
     }
     return false;
 }
 //---------------------------------------------------------------------------
 bool Linker::archiveSearch() {
+    auto globUndef{outputInfo.globSymTable.getGlobalUndef()};
+    while (!globUndef.empty()) {
+    }
     return true;
 }
 //---------------------------------------------------------------------------
@@ -86,6 +89,7 @@ void Linker::link(std::vector<std::string_view>& args) {
         }
     }
     //TODO do archive search
+    archiveSearch();
     //TODO
 }
 //---------------------------------------------------------------------------

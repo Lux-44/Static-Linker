@@ -5,6 +5,7 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <vector>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
@@ -41,6 +42,9 @@ class SymbolTable {
     public:
     //---------------------------------------------------------------------------
     virtual bool addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section) = 0;
+    //---------------------------------------------------------------------------
+    /// Returns the names of all symbols which remain globally undefined and require archive search
+    std::vector<std::string_view> getGlobalUndef();
     //---------------------------------------------------------------------------
     /// Returns the size of the symbol table in byte
     size_t getSymTabSize();

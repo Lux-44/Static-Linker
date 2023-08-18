@@ -34,11 +34,8 @@ class CommandLineParser {
         /// True if linking against shared libraries is enabled
         bool dynamicEnabled{true};
         std::stack<bool> sharedLibsStack;
-        //TODO make sets
         /// Stores the names of all passed files, both libraries and objects
-        std::vector<LibSpecs> libraries; 
-        /// Names of additional libraries
-        std::vector<std::string> addLibraries;
+        std::vector<LibSpecs> libraries;
         /// The input file names
         std::vector<std::string> inputFiles;
         /// Stores the library search path

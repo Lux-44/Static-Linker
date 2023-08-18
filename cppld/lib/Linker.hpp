@@ -10,6 +10,8 @@ namespace cppld {
 class Linker {
     //---------------------------------------------------------------------------
     CommandLineParser::Settings settings;
+    /// Names of additional libraries
+    std::vector<std::string> addLibraries;
     //---------------------------------------------------------------------------
     /// Stores all Modules
     //TODO do I need this actually

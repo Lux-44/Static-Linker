@@ -16,7 +16,6 @@ struct Section {
     std::string name;
     //---------------------------------------------------------------------------
     Section(Elf64_Shdr& sectionHdr, std::string&& name) : sectionHdr(sectionHdr), name(name) {}
-    ///TODO additional info relevant to symbols
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

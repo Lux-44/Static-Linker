@@ -69,8 +69,8 @@ Module::Module(const FDWrapper& file, OutputInfo& outputInfo) : mapSize(file.siz
                     std::cerr << "ERROR: multiple symbol tables in one file" << std::endl;
                     return;
                 }
-
-            } else if (shdrTable[i].sh_type == SHT_REL || shdrTable[i].sh_type == SHT_RELA) {
+                // SHT_REL should not be included
+            } else if (shdrTable[i].sh_type == SHT_RELA) {
                 relocations.push_back(shdrTable[i]);
             } else {
                 /// Invalid or unrecognized type results in an error
@@ -113,7 +113,13 @@ bool Module::processSymTab(OutputInfo& outputInfo)
             // TODO here be error
             std::cerr << "ERROR: illegal value for shndx in local symbol" << std::endl;
             return false;
-        } else if (auto length{getStringLength(strTab, symTab[j].st_name)}; length != 0) {
+        }
+        if (ELF64_ST_TYPE(symTab[j].st_info) == STT_GNU_IFUNC) {
+            // TODO here be error
+            std::cerr << "ERROR: STT_GNU_IFUNC is unsupported" << std::endl;
+            return false;
+        }
+        if (auto length{getStringLength(strTab, symTab[j].st_name)}; length != 0) {
             // ignore symbols without name
             auto symName = std::string{strTab + symTab[j].st_name, length};
             auto sectPtr{sectionTable.contains(symTab[j].st_shndx) ? sectionTable[symTab[j].st_shndx] : std::shared_ptr<Section>()};
@@ -130,6 +136,11 @@ bool Module::processSymTab(OutputInfo& outputInfo)
             if (symTab[j].st_shndx == SHN_COMMON || symTab[j].st_shndx == SHN_XINDEX) {
                 // TODO here be error
                 std::cerr << "ERROR: illegal value for shndx in global / weak symbol" << std::endl;
+                return false;
+            }
+            if (ELF64_ST_TYPE(symTab[j].st_info) == STT_GNU_IFUNC) {
+                // TODO here be error
+                std::cerr << "ERROR: STT_GNU_IFUNC is unsupported" << std::endl;
                 return false;
             }
             // Fetch the symbol name, to be used as identifiere in resolution

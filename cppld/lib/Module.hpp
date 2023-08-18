@@ -18,9 +18,6 @@ struct Module {
     /// The size of the mapped memory
     size_t mapSize;
     //---------------------------------------------------------------------------
-    /// The name of the file
-    //  const std::string_view fileName;
-    //---------------------------------------------------------------------------
     /// A map of all sections of the file that reach the output file by their original index
     std::unordered_map<size_t, std::shared_ptr<Section>> sectionTable;
     //---------------------------------------------------------------------------
@@ -32,11 +29,6 @@ struct Module {
     //---------------------------------------------------------------------------
     /// The file's rels and relas
     std::vector<Elf64_Shdr> relocations;
-    //---------------------------------------------------------------------------
-    /// All the symbols referenced in the file
-    // TODO what do with locals
-    // TODO is this really needed
-    // std::vector<SymbolTable::SymbolRef> symTableFile;
     //---------------------------------------------------------------------------
     Module(const FDWrapper& file, OutputInfo& outputInfo);
     //---------------------------------------------------------------------------

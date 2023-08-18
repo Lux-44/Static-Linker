@@ -88,9 +88,7 @@ const std::unordered_map<std::string_view, CommandLineParser::noArgHandle>
         {"-dy", [](Settings& s) { s.dynamicEnabled = true; }},
         {"-call_shared", [](Settings& s) { s.dynamicEnabled = true; }},
         {"--push-state", [](Settings& s) {
-             if (!s.sharedLibsStack.empty()) {
-                 s.sharedLibsStack.push(s.dynamicEnabled);
-             }
+             s.sharedLibsStack.push(s.dynamicEnabled);
          }},
         {"--pop-state", [](Settings& s) {
              if (!s.sharedLibsStack.empty()) {

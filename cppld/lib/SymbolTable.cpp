@@ -4,12 +4,13 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-/*SymbolTable::SymbolDef& SymbolTable::operator[](const std::string& symName)
-// Wraps a lookup in the symbol table which may create the entry
+std::vector<std::string_view> SymbolTable::getGlobalUndef()
+// Returns the names of all symbols which remain globally undefined and require archive search
 {
-    return symbolTable[symName];
-}*/
+    return std::vector<std::string_view>{};
+}
 //---------------------------------------------------------------------------
+
 size_t SymbolTable::getSymTabSize()
 // Returns the size of the symbol table in byte
 {
