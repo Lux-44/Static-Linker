@@ -80,7 +80,7 @@ bool Module::processSectionHdrTab(OutputInfo& outputInfo) {
                 }
                 // SHT_REL should not be included
             } else if (shdrTable[i].sh_type == SHT_RELA) {
-                relocSections.push_back(RelocationSection(shdrTable[i]));
+                relocSections.emplace_back(shdrTable[i]);
             } else {
                 /// Invalid or unrecognized type results in an error
                 // TODO error state

@@ -7,6 +7,7 @@ namespace cppld {
 void RelocationSection::processRelocationSection(OutputInfo& outputInfo)
 // Extracts the individual relocations
 {
+    (void) outputInfo;
     // Allocate memory
     TempMemory<Elf64_Rela> relocMemory{sectionHdr.sh_size};
     for (size_t i{0}; i < (sectionHdr.sh_size / sectionHdr.sh_entsize); ++i) {
