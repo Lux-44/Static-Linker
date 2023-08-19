@@ -32,7 +32,10 @@ class SectionTable {
     /// Returns the size of the string table needed for this section header table in byte (missing first null byte)
     size_t getShStrTabSize();
     //---------------------------------------------------------------------------
+    /// Sorts and groups the sections depending on their flags
     void sortSections();
+    /// Sorts sections in src depending on if they have the flag
+    void sortByFlag(std::vector<std::string_view>& src, std::vector<std::string_view>& without, std::vector<std::string_view>& with, Elf64_Xword flag);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

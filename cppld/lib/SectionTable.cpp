@@ -19,7 +19,7 @@ bool checkFlags(Elf64_Xword flags)
 } // namespace
 //---------------------------------------------------------------------------
 bool SectionTable::addSection(Section& section, std::string_view sectionName)
-/// Adds the section, returns false on incompatible flags
+// Adds the section, returns false on incompatible flags
 {
     if (outputSections.find(sectionName) == outputSections.end()) {
         // If section is not yet in output
@@ -68,13 +68,40 @@ size_t SectionTable::getShStrTabSize()
     }
     return size;
 }
-
 //---------------------------------------------------------------------------
-void SectionTable::sortSections() {
-    std::vector<std::string_view> allocSections;
-
+void SectionTable::sortSections()
+// Sorts and groups the sections depending on their flags
+{
+    std::vector<std::string_view> names;
     for (auto& it : sectionFlags) {
-        if ((it.second & SHF_ALLOC) != 0) {
+        names.push_back(it.first);
+    }
+
+    std::vector<std::string_view> alloc;
+    std::vector<std::string_view> noAlloc;
+    sortByFlag(names, noAlloc, alloc, SHF_ALLOC);
+
+    std::vector<std::string_view> noWrite;
+    std::vector<std::string_view> write;
+    sortByFlag(alloc, noWrite, write, SHF_WRITE);
+
+    std::vector<std::string_view> exec;
+    sortByFlag(noWrite, orderedSections, exec, SHF_EXECINSTR);
+
+    // alloc without exec or write -> alloc with exec -> alloc with write -> no alloc
+    orderedSections.insert(orderedSections.end(), exec.begin(), exec.end());
+    orderedSections.insert(orderedSections.end(), write.begin(), write.end());
+    orderedSections.insert(orderedSections.end(), noAlloc.begin(), noAlloc.end());
+}
+//---------------------------------------------------------------------------
+void SectionTable::sortByFlag(std::vector<std::string_view>& src, std::vector<std::string_view>& without, std::vector<std::string_view>& with, Elf64_Xword flag)
+// Sorts sections in src depending on if they have the flag
+{
+    for (auto& name : src) {
+        if ((sectionFlags[name] & flag) != 0) {
+            with.push_back(name);
+        } else {
+            without.push_back(name);
         }
     }
 }
