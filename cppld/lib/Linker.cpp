@@ -84,6 +84,10 @@ void Linker::scanRelocations()
     }
 }
 //---------------------------------------------------------------------------
+void Linker::generatePhdrs() {
+    Elf64_Phdr phdr;
+}
+//---------------------------------------------------------------------------
 void Linker::link(std::vector<std::string_view>& args) {
     settings = CommandLineParser::parseArguments(args);
     if (errno == EINVAL) {
@@ -107,6 +111,7 @@ void Linker::link(std::vector<std::string_view>& args) {
     //TODO scan relocations
     scanRelocations();
     //TODO generate program headers
+    generatePhdrs();
 }
 //---------------------------------------------------------------------------
 } // namespace cppld

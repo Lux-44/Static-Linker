@@ -7,7 +7,7 @@ namespace {
 bool checkFlags(Elf64_Xword flags)
 // Checks if the flags contain any invalid flags and returns false if that is the case
 {
-    std::vector<size_t> invFlags{SHF_GROUP, SHF_OS_NONCONFORMING};
+    std::vector<size_t> invFlags{SHF_GROUP, SHF_OS_NONCONFORMING, SHF_COMPRESSED};
     for (auto flag : invFlags) {
         if ((flags & flag) != 0) {
             return false;
@@ -72,36 +72,19 @@ size_t SectionTable::getShStrTabSize()
 void SectionTable::sortSections()
 // Sorts and groups the sections depending on their flags
 {
-    std::vector<std::string_view> names;
     for (auto& it : sectionFlags) {
-        names.push_back(it.first);
-    }
-
-    std::vector<std::string_view> alloc;
-    std::vector<std::string_view> noAlloc;
-    sortByFlag(names, noAlloc, alloc, SHF_ALLOC);
-
-    std::vector<std::string_view> noWrite;
-    std::vector<std::string_view> write;
-    sortByFlag(alloc, noWrite, write, SHF_WRITE);
-
-    std::vector<std::string_view> exec;
-    sortByFlag(noWrite, orderedSections, exec, SHF_EXECINSTR);
-
-    // alloc without exec or write -> alloc with exec -> alloc with write -> no alloc
-    orderedSections.insert(orderedSections.end(), exec.begin(), exec.end());
-    orderedSections.insert(orderedSections.end(), write.begin(), write.end());
-    orderedSections.insert(orderedSections.end(), noAlloc.begin(), noAlloc.end());
-}
-//---------------------------------------------------------------------------
-void SectionTable::sortByFlag(std::vector<std::string_view>& src, std::vector<std::string_view>& without, std::vector<std::string_view>& with, Elf64_Xword flag)
-// Sorts sections in src depending on if they have the flag
-{
-    for (auto& name : src) {
-        if ((sectionFlags[name] & flag) != 0) {
-            with.push_back(name);
+        if ((sectionFlags[it.first] & SHF_TLS) != 0) {
+            tlsSections.push_back(it.first);
+        } else if ((sectionFlags[it.first] & SHF_ALLOC) != 0) {
+            if ((sectionFlags[it.first] & SHF_WRITE) != 0) {
+                dataSections.push_back(it.first);
+            } else if ((sectionFlags[it.first] & SHF_EXECINSTR) != 0) {
+                textSections.push_back(it.first);
+            } else {
+                rOnlySections.push_back(it.first);
+            }
         } else {
-            without.push_back(name);
+            noAllocSections.push_back(it.first);
         }
     }
 }

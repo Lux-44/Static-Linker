@@ -21,8 +21,16 @@ class SectionTable {
     /// Adds the section, returns false on incompatible flags
     bool addSection(Section& section, std::string_view sectionName);
     //---------------------------------------------------------------------------
-    /// Ordered vector of sections
-    std::vector<std::string_view> orderedSections;
+    /// R segment that will also include elf header
+    std::vector<std::string_view> rOnlySections;
+    /// RE text segment
+    std::vector<std::string_view> textSections;
+    /// RW data segment (hypothetically RWX would also end up in here)
+    std::vector<std::string_view> dataSections;
+    /// R segment of sections with SHF_TLS
+    std::vector<std::string_view> tlsSections;
+    /// sections without alloc flag, likely just .comment
+    std::vector<std::string_view> noAllocSections;
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
@@ -34,8 +42,6 @@ class SectionTable {
     //---------------------------------------------------------------------------
     /// Sorts and groups the sections depending on their flags
     void sortSections();
-    /// Sorts sections in src depending on if they have the flag
-    void sortByFlag(std::vector<std::string_view>& src, std::vector<std::string_view>& without, std::vector<std::string_view>& with, Elf64_Xword flag);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
