@@ -54,7 +54,7 @@ struct Module {
     bool processGlobalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<Elf64_Sym>& symTab);
     //---------------------------------------------------------------------------
     /// Scans relocations for undefined symbols and determines needed GOT entries
-    void scanRelocations(OutputInfo& outputInfo);
+    bool scanRelocations(OutputInfo& outputInfo);
     //---------------------------------------------------------------------------
     /// All the section types which indicate that the section will end up in the output
     static const std::unordered_set<size_t> mergeTypes;

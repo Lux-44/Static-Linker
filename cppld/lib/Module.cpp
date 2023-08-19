@@ -173,12 +173,21 @@ bool Module::processGlobalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<
     return true;
 }
 //---------------------------------------------------------------------------
-void Module::scanRelocations(OutputInfo& outputInfo)
+bool Module::scanRelocations(OutputInfo& outputInfo)
 // Scans relocations for undefined symbols and determines needed GOT entries
 {
     for (auto& relocSection : relocSections) {
-        relocSection.processRelocationSection(outputInfo);
+        // Allocate memory
+        TempMemory<Elf64_Rela> relocMemory{relocSection.sectionHdr.sh_size};
+        if (errno == ENOMEM) {
+            // TODO error state
+            std::cerr << "ERROR: relocation section could not be processed" << std::endl;
+            return false;
+        }
+        relocMemory.memCopy(static_cast<unsigned char*>(map) + relocSection.sectionHdr.sh_offset, relocSection.sectionHdr.sh_size);
+        relocSection.processRelocationSection(outputInfo, relocMemory);
     }
+    return true;
 }
 //---------------------------------------------------------------------------
 const std::unordered_set<size_t> Module::mergeTypes{SHT_PROGBITS, SHT_NOTE, SHT_NOBITS, SHT_INIT_ARRAY, SHT_FINI_ARRAY, SHT_PREINIT_ARRAY};

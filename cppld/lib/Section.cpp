@@ -4,12 +4,10 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-void RelocationSection::processRelocationSection(OutputInfo& outputInfo)
+void RelocationSection::processRelocationSection(OutputInfo& outputInfo, TempMemory<Elf64_Rela>& relocMemory)
 // Extracts the individual relocations
 {
     (void) outputInfo;
-    // Allocate memory
-    TempMemory<Elf64_Rela> relocMemory{sectionHdr.sh_size};
     for (size_t i{0}; i < (sectionHdr.sh_size / sectionHdr.sh_entsize); ++i) {
         if (ELF64_R_TYPE(relocMemory[i].r_info) == R_X86_64_REX_GOTPCRELX) {
             // TODO needs got entry

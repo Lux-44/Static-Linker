@@ -27,7 +27,7 @@ struct RelocationSection : public Section {
     using Section::Section;
     //---------------------------------------------------------------------------
     /// Extracts the individual relocations
-    void processRelocationSection(OutputInfo& outputInfo);
+    void processRelocationSection(OutputInfo& outputInfo, TempMemory<Elf64_Rela>& relocMemory);
     //---------------------------------------------------------------------------
     /// Supported relocation types (without R_X86_64_REX_GOTPCRELX)
     static const std::unordered_set<size_t> supportedRelocs;
