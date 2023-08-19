@@ -10,6 +10,7 @@ namespace cppld {
 /// Stores and handles the information needed to construct the output file
 struct OutputInfo {
     //---------------------------------------------------------------------------
+    /// Allocated output sections
     TempMemory<Elf64_Sym> symtab;
     TempMemory<unsigned char> strtab;
     TempMemory<unsigned char> shstrtab;

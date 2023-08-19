@@ -1,6 +1,7 @@
 #ifndef H_lib_Section
 #define H_lib_Section
 //---------------------------------------------------------------------------
+#include <cstdlib>
 #include <unordered_set>
 #include <vector>
 #include <elf.h>
