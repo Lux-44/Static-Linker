@@ -1,6 +1,7 @@
 #ifndef H_lib_Section
 #define H_lib_Section
 //---------------------------------------------------------------------------
+#include "lib/TempMemory.hpp"
 #include <cstdlib>
 #include <unordered_set>
 #include <vector>
