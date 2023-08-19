@@ -85,7 +85,12 @@ void Linker::scanRelocations()
 }
 //---------------------------------------------------------------------------
 void Linker::generatePhdrs() {
-    Elf64_Phdr phdr;
+    // R PHDR segment
+    // Elf64_Phdr phdr{PT_PHDR,PF_R,0,};
+    // R LOAD segment, includes elf header
+    // RE LOAD segment, text
+    // RW LOAD segment, data
+    // R TLS segment
 }
 //---------------------------------------------------------------------------
 void Linker::link(std::vector<std::string_view>& args) {
