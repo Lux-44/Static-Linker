@@ -10,14 +10,14 @@ namespace cppld {
 FDWrapper::FDWrapper(const std::string& fileName) : fd(open(fileName.c_str(), O_RDONLY)), size(0) {
     if (fd < 0) {
         // errno set by open
-        std::cerr << "file could not be oppened" << std::endl;
+        std::cerr << "ERROR: file could not be oppened" << std::endl;
         return;
     }
     // create a stat struct
     struct stat sb;
     if (fstat(fd, &sb) == -1) {
         // errno set by fstat
-        std::cerr << "stats" << std::endl;
+        std::cerr << "ERROR: file stats could not be acquired" << std::endl;
     }
     size = sb.st_size;
 }

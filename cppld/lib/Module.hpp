@@ -5,6 +5,7 @@
 #include "lib/OutputInfo.hpp"
 #include "lib/Section.hpp"
 #include "lib/SymbolTable.hpp"
+#include "lib/TempMemory.hpp"
 #include <unordered_set>
 #include <vector>
 //---------------------------------------------------------------------------
@@ -30,7 +31,7 @@ struct Module {
     /// The file's relocation sections
     std::vector<RelocationSection> relocSections;
     //---------------------------------------------------------------------------
-    Module(const FDWrapper& file, OutputInfo& outputInfo);
+    Module(const FDWrapper& file);
     //---------------------------------------------------------------------------
     ~Module();
     //---------------------------------------------------------------------------
@@ -42,19 +43,21 @@ struct Module {
     //---------------------------------------------------------------------------
     Module& operator=(const Module&) = delete;
     //---------------------------------------------------------------------------
+    /// Processes the section header table and extracts individual sections
+    bool processSectionHdrTab(OutputInfo& outputInfo);
+    //---------------------------------------------------------------------------
     /// Attempts to process the symbol table, returns false in case of an error
     bool processSymTab(OutputInfo& outputInfo);
+    /// Processes the local symbols
+    bool processLocalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<Elf64_Sym>& symTab);
+    /// Processes the weak and global symbols
+    bool processGlobalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<Elf64_Sym>& symTab);
     //---------------------------------------------------------------------------
     /// Scans relocations for undefined symbols and determines needed GOT entries
     void scanRelocations(OutputInfo& outputInfo);
     //---------------------------------------------------------------------------
-    void processRelocationSection(RelocationSection relocSection, OutputInfo& outputInfo);
-    //---------------------------------------------------------------------------
     /// All the section types which indicate that the section will end up in the output
     static const std::unordered_set<size_t> mergeTypes;
-    //---------------------------------------------------------------------------
-    /// Supported relocation types without R_X86_64_REX_GOTPCRELX
-    static const std::unordered_set<size_t> supportedRelocs;
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

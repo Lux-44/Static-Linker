@@ -1,5 +1,4 @@
 #include "lib/Module.hpp"
-#include "lib/TempMemory.hpp"
 #include <cstring>
 #include <iostream>
 #include <sys/mman.h>
@@ -18,7 +17,7 @@ size_t getStringLength(char* strtab, size_t index)
 //---------------------------------------------------------------------------
 /// Implementation of Module
 //---------------------------------------------------------------------------
-Module::Module(const FDWrapper& file, OutputInfo& outputInfo) : mapSize(file.size) {
+Module::Module(const FDWrapper& file) : mapSize(file.size) {
     // Map the whole file
     map = (mmap(nullptr, mapSize, PROT_READ, MAP_PRIVATE, file.fd, 0));
     if (map == MAP_FAILED) {
@@ -31,6 +30,16 @@ Module::Module(const FDWrapper& file, OutputInfo& outputInfo) : mapSize(file.siz
         // TODO error state
         return;
     }
+}
+//---------------------------------------------------------------------------
+Module::~Module() {
+    if (map != MAP_FAILED) {
+        munmap(map, mapSize);
+    }
+}
+//---------------------------------------------------------------------------
+bool Module::processSectionHdrTab(OutputInfo& outputInfo) {
+    Elf64_Ehdr* header = static_cast<Elf64_Ehdr*>(map);
 
     // Allocate memory for the section header table since it may not be aligned correctly
     size_t shdrTableSize{static_cast<size_t>(header->e_shentsize * header->e_shnum)};
@@ -38,7 +47,7 @@ Module::Module(const FDWrapper& file, OutputInfo& outputInfo) : mapSize(file.siz
     if (errno == ENOMEM) {
         // TODO error state
         std::cerr << "ERROR: section header table could not be processed" << std::endl;
-        return;
+        return false;
     }
     shdrTable.memCopy(static_cast<unsigned char*>(map) + header->e_shoff, shdrTableSize);
 
@@ -56,7 +65,7 @@ Module::Module(const FDWrapper& file, OutputInfo& outputInfo) : mapSize(file.siz
                 } else {
                     // TODO error state
                     std::cerr << "ERROR: symbol could not be processed" << std::endl;
-                    return;
+                    return false;
                 }
             } else if (shdrTable[i].sh_type == SHT_SYMTAB) {
                 // Check if stored symtab empty
@@ -67,7 +76,7 @@ Module::Module(const FDWrapper& file, OutputInfo& outputInfo) : mapSize(file.siz
                     // More than one symbol table per file is not allowed
                     // TODO error state
                     std::cerr << "ERROR: multiple symbol tables in one file" << std::endl;
-                    return;
+                    return false;
                 }
                 // SHT_REL should not be included
             } else if (shdrTable[i].sh_type == SHT_RELA) {
@@ -76,16 +85,11 @@ Module::Module(const FDWrapper& file, OutputInfo& outputInfo) : mapSize(file.siz
                 /// Invalid or unrecognized type results in an error
                 // TODO error state
                 std::cerr << "ERROR: invalid or unrecognized section type" << std::endl;
-                return;
+                return false;
             }
         }
     }
-}
-//---------------------------------------------------------------------------
-Module::~Module() {
-    if (map != MAP_FAILED) {
-        munmap(map, mapSize);
-    }
+    return true;
 }
 //---------------------------------------------------------------------------
 bool Module::processSymTab(OutputInfo& outputInfo)
@@ -94,7 +98,7 @@ bool Module::processSymTab(OutputInfo& outputInfo)
     if (symTabHdr.sh_type == SHT_NULL) {
         return false;
     }
-    // Get the string table
+    // Get the string table, no extra memory allocation needed
     auto strTab = static_cast<char*>(map) + strTabHdr.sh_offset;
 
     // Allocate properly aligned memory for the symbol table
@@ -106,14 +110,21 @@ bool Module::processSymTab(OutputInfo& outputInfo)
     }
     symTab.memCopy(static_cast<unsigned char*>(map) + symTabHdr.sh_offset, symTabHdr.sh_size);
 
-    // Scan local symbols for illegal shndx
+    return processLocalSyms(outputInfo, strTab, symTab) &&
+        processGlobalSyms(outputInfo, strTab, symTab);
+}
+//---------------------------------------------------------------------------
+bool Module::processLocalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<Elf64_Sym>& symTab)
+// Processes the local symbols
+{
     for (size_t i{0}; i < symTabHdr.sh_info; ++i) {
-        // TODO what do with local symbols
+        // Scan local symbols for illegal shndx
         if (symTab[i].st_shndx == SHN_UNDEF || symTab[i].st_shndx == SHN_COMMON || symTab[i].st_shndx == SHN_XINDEX) {
             // TODO here be error
             std::cerr << "ERROR: illegal value for shndx in local symbol" << std::endl;
             return false;
         }
+        // Scan for unsupported symbol types
         if (ELF64_ST_TYPE(symTab[i].st_info) == STT_GNU_IFUNC) {
             // TODO here be error
             std::cerr << "ERROR: STT_GNU_IFUNC is unsupported" << std::endl;
@@ -123,12 +134,14 @@ bool Module::processSymTab(OutputInfo& outputInfo)
             // ignore symbols without name
             auto symName = std::string{strTab + symTab[i].st_name, length};
             auto sectPtr{sections.contains(symTab[i].st_shndx) ? sections[symTab[i].st_shndx] : std::shared_ptr<Section>()};
-
             outputInfo.locSymTable.addSymbol(symName, symTab[i], sectPtr);
         }
     }
-
-    // Process global and weak symbols
+}
+//---------------------------------------------------------------------------
+bool Module::processGlobalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<Elf64_Sym>& symTab)
+// Processes the weak and global symbols
+{
     for (size_t i{symTabHdr.sh_info}; i < (symTabHdr.sh_size / symTabHdr.sh_entsize); ++i) {
         // ignore symbols without name
         if (auto length{getStringLength(strTab, symTab[i].st_name)}; length != 0) {
@@ -156,36 +169,16 @@ bool Module::processSymTab(OutputInfo& outputInfo)
             }
         }
     }
-    return true;
 }
 //---------------------------------------------------------------------------
 void Module::scanRelocations(OutputInfo& outputInfo)
 // Scans relocations for undefined symbols and determines needed GOT entries
 {
     for (auto& relocSection : relocSections) {
-        processRelocationSection(relocSection, outputInfo);
-    }
-}
-//---------------------------------------------------------------------------
-void Module::processRelocationSection(RelocationSection relocSection, OutputInfo& outputInfo) {
-    // Allocate memory
-    TempMemory<Elf64_Rela> relocMemory{relocSection.sectionHdr.sh_size};
-    for (size_t i{0}; i < (relocSection.sectionHdr.sh_size / relocSection.sectionHdr.sh_entsize); ++i) {
-        if (ELF64_R_TYPE(relocMemory[i].r_info) == R_X86_64_REX_GOTPCRELX) {
-            // TODO needs got entry
-        } else if (supportedRelocs.contains(ELF64_R_TYPE(relocMemory[i].r_info))) {
-            // TODO look for undef
-        } else {
-            // TODO here be error
-            // unsupported type
-            return;
-        }
-        relocSection.relocations.push_back(relocMemory[i]);
+        relocSection.processRelocationSection(outputInfo);
     }
 }
 //---------------------------------------------------------------------------
 const std::unordered_set<size_t> Module::mergeTypes{SHT_PROGBITS, SHT_NOTE, SHT_NOBITS, SHT_INIT_ARRAY, SHT_FINI_ARRAY, SHT_PREINIT_ARRAY};
-//---------------------------------------------------------------------------
-const std::unordered_set<size_t> Module::supportedRelocs{R_X86_64_64, R_X86_64_PC32, R_X86_64_PLT32, R_X86_64_32, R_X86_64_32S};
 //---------------------------------------------------------------------------
 } // namespace cppld

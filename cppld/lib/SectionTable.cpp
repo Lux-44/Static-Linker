@@ -18,7 +18,9 @@ bool checkFlags(Elf64_Xword flags)
 //---------------------------------------------------------------------------
 } // namespace
 //---------------------------------------------------------------------------
-bool SectionTable::addSection(Section& section, std::string_view sectionName) {
+bool SectionTable::addSection(Section& section, std::string_view sectionName)
+/// Adds the section, returns false on incompatible flags
+{
     if (outputSections.find(sectionName) == outputSections.end()) {
         // If section is not yet in output
         sectionFlags[sectionName] = section.sectionHdr.sh_flags;

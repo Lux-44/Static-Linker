@@ -55,7 +55,8 @@ bool Linker::attemptProcessFile(const std::string& fileName) {
 
     if (isValidELfID(ident)) {
         // Attempt to process the file as an ELF object file
-        Module module{file, outputInfo};
+        Module module{file};
+        module.processSectionHdrTab(outputInfo);
         // TODO might be error state
         module.processSymTab(outputInfo);
         moduleTable.push_back(std::move(module));
