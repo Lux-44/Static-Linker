@@ -137,6 +137,7 @@ bool Module::processLocalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<E
             outputInfo.locSymTable.addSymbol(symName, symTab[i], sectPtr);
         }
     }
+    return true;
 }
 //---------------------------------------------------------------------------
 bool Module::processGlobalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<Elf64_Sym>& symTab)
@@ -169,6 +170,7 @@ bool Module::processGlobalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<
             }
         }
     }
+    return true;
 }
 //---------------------------------------------------------------------------
 void Module::scanRelocations(OutputInfo& outputInfo)

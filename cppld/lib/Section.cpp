@@ -1,4 +1,5 @@
 #include "lib/Section.hpp"
+#include "lib/OutputInfo.hpp"
 #include "lib/TempMemory.hpp"
 //---------------------------------------------------------------------------
 namespace cppld {

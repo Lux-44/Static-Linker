@@ -10,7 +10,6 @@ std::vector<std::string_view> SymbolTable::getGlobalUndef()
     return std::vector<std::string_view>{};
 }
 //---------------------------------------------------------------------------
-
 size_t SymbolTable::getSymTabSize()
 // Returns the size of the symbol table in byte
 {

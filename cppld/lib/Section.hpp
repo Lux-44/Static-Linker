@@ -1,13 +1,13 @@
 #ifndef H_lib_Section
 #define H_lib_Section
 //---------------------------------------------------------------------------
-#include "lib/OutputInfo.hpp"
 #include <unordered_set>
 #include <vector>
 #include <elf.h>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
+struct OutputInfo;
 /// A wrapper for a section header and associated information
 struct Section {
     //---------------------------------------------------------------------------

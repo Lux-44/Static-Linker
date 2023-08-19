@@ -2,6 +2,7 @@
 #define H_lib_SectionTable
 //---------------------------------------------------------------------------
 #include "lib/Section.hpp"
+#include <memory>
 #include <unordered_map>
 #include <vector>
 //---------------------------------------------------------------------------
