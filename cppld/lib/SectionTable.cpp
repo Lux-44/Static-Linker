@@ -70,7 +70,7 @@ size_t SectionTable::getShStrTabSize()
 
 //---------------------------------------------------------------------------
 void SectionTable::sortSections() {
-    std::vector<std::pair<std::string_view, std::vector<std::shared_ptr<Section>>>> allocSections;
+    std::vector<std::string_view> allocSections;
 
     for (auto& it : sectionFlags) {
         if ((it.second & SHF_ALLOC) != 0) {

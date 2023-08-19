@@ -27,8 +27,8 @@ struct Module {
     /// The file's symbol table string table
     Elf64_Shdr strTabHdr;
     //---------------------------------------------------------------------------
-    /// The file's rels and relas
-    std::vector<Elf64_Shdr> relocations;
+    /// The file's relocation sections
+    std::vector<Elf64_Shdr> relocSections;
     //---------------------------------------------------------------------------
     Module(const FDWrapper& file, OutputInfo& outputInfo);
     //---------------------------------------------------------------------------
@@ -45,8 +45,16 @@ struct Module {
     /// Attempts to process the symbol table, returns false in case of an error
     bool processSymTab(OutputInfo& outputInfo);
     //---------------------------------------------------------------------------
-    ///All the section types which indicate that the section will end up in the output
+    /// Scans relocations for undefined symbols and determines needed GOT entries
+    void scanRelocations(OutputInfo& outputInfo);
+    //---------------------------------------------------------------------------
+    void processRelocationSection(Elf64_Shdr relocSectionHdr, OutputInfo& outputInfo);
+    //---------------------------------------------------------------------------
+    /// All the section types which indicate that the section will end up in the output
     static const std::unordered_set<size_t> mergeTypes;
+    //---------------------------------------------------------------------------
+    /// Supported relocation types without R_X86_64_REX_GOTPCRELX
+    static const std::unordered_set<size_t> supportedRelocs;
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

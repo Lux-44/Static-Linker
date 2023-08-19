@@ -71,7 +71,7 @@ Module::Module(const FDWrapper& file, OutputInfo& outputInfo) : mapSize(file.siz
                 }
                 // SHT_REL should not be included
             } else if (shdrTable[i].sh_type == SHT_RELA) {
-                relocations.push_back(shdrTable[i]);
+                relocSections.push_back(shdrTable[i]);
             } else {
                 /// Invalid or unrecognized type results in an error
                 // TODO error state
@@ -107,49 +107,49 @@ bool Module::processSymTab(OutputInfo& outputInfo)
     symTab.memCopy(static_cast<unsigned char*>(map) + symTabHdr.sh_offset, symTabHdr.sh_size);
 
     // Scan local symbols for illegal shndx
-    for (size_t j{0}; j < symTabHdr.sh_info; ++j) {
+    for (size_t i{0}; i < symTabHdr.sh_info; ++i) {
         // TODO what do with local symbols
-        if (symTab[j].st_shndx == SHN_UNDEF || symTab[j].st_shndx == SHN_COMMON || symTab[j].st_shndx == SHN_XINDEX) {
+        if (symTab[i].st_shndx == SHN_UNDEF || symTab[i].st_shndx == SHN_COMMON || symTab[i].st_shndx == SHN_XINDEX) {
             // TODO here be error
             std::cerr << "ERROR: illegal value for shndx in local symbol" << std::endl;
             return false;
         }
-        if (ELF64_ST_TYPE(symTab[j].st_info) == STT_GNU_IFUNC) {
+        if (ELF64_ST_TYPE(symTab[i].st_info) == STT_GNU_IFUNC) {
             // TODO here be error
             std::cerr << "ERROR: STT_GNU_IFUNC is unsupported" << std::endl;
             return false;
         }
-        if (auto length{getStringLength(strTab, symTab[j].st_name)}; length != 0) {
+        if (auto length{getStringLength(strTab, symTab[i].st_name)}; length != 0) {
             // ignore symbols without name
-            auto symName = std::string{strTab + symTab[j].st_name, length};
-            auto sectPtr{sectionTable.contains(symTab[j].st_shndx) ? sectionTable[symTab[j].st_shndx] : std::shared_ptr<Section>()};
+            auto symName = std::string{strTab + symTab[i].st_name, length};
+            auto sectPtr{sectionTable.contains(symTab[i].st_shndx) ? sectionTable[symTab[i].st_shndx] : std::shared_ptr<Section>()};
 
-            outputInfo.locSymTable.addSymbol(symName, symTab[j], sectPtr);
+            outputInfo.locSymTable.addSymbol(symName, symTab[i], sectPtr);
         }
     }
 
     // Process global and weak symbols
-    for (size_t j{symTabHdr.sh_info}; j < (symTabHdr.sh_size / symTabHdr.sh_entsize); ++j) {
+    for (size_t i{symTabHdr.sh_info}; i < (symTabHdr.sh_size / symTabHdr.sh_entsize); ++i) {
         // ignore symbols without name
-        if (auto length{getStringLength(strTab, symTab[j].st_name)}; length != 0) {
+        if (auto length{getStringLength(strTab, symTab[i].st_name)}; length != 0) {
             // Scan symbols for illegal shndx
-            if (symTab[j].st_shndx == SHN_COMMON || symTab[j].st_shndx == SHN_XINDEX) {
+            if (symTab[i].st_shndx == SHN_COMMON || symTab[i].st_shndx == SHN_XINDEX) {
                 // TODO here be error
                 std::cerr << "ERROR: illegal value for shndx in global / weak symbol" << std::endl;
                 return false;
             }
-            if (ELF64_ST_TYPE(symTab[j].st_info) == STT_GNU_IFUNC) {
+            if (ELF64_ST_TYPE(symTab[i].st_info) == STT_GNU_IFUNC) {
                 // TODO here be error
                 std::cerr << "ERROR: STT_GNU_IFUNC is unsupported" << std::endl;
                 return false;
             }
             // Fetch the symbol name, to be used as identifiere in resolution
-            auto symName = std::string{strTab + symTab[j].st_name, length};
+            auto symName = std::string{strTab + symTab[i].st_name, length};
 
             // Needs pointer to its section, empty signifies lost section
-            auto sectPtr{sectionTable.contains(symTab[j].st_shndx) ? sectionTable[symTab[j].st_shndx] : std::shared_ptr<Section>()};
+            auto sectPtr{sectionTable.contains(symTab[i].st_shndx) ? sectionTable[symTab[i].st_shndx] : std::shared_ptr<Section>()};
 
-            if (!outputInfo.globSymTable.addSymbol(symName, symTab[j], sectPtr)) {
+            if (!outputInfo.globSymTable.addSymbol(symName, symTab[i], sectPtr)) {
                 // TODO here be error
                 std::cerr << "ERROR: symbol could not be added to symbol table" << std::endl;
                 return false;
@@ -159,6 +159,31 @@ bool Module::processSymTab(OutputInfo& outputInfo)
     return true;
 }
 //---------------------------------------------------------------------------
+void Module::scanRelocations(OutputInfo& outputInfo)
+// Scans relocations for undefined symbols and determines needed GOT entries
+{
+    for (auto& relocSectionHdr : relocSections) {
+        processRelocationSection(relocSectionHdr, outputInfo);
+    }
+}
+//---------------------------------------------------------------------------
+void Module::processRelocationSection(Elf64_Shdr relocSectionHdr, OutputInfo& outputInfo) {
+    // Allocate memory
+    TempMemory<Elf64_Rela> relocSection{relocSectionHdr.sh_size};
+    for (size_t i{0}; i < (relocSectionHdr.sh_size / relocSectionHdr.sh_entsize); ++i) {
+        if (ELF64_R_TYPE(relocSection[i].r_info) == R_X86_64_REX_GOTPCRELX) {
+            // TODO needs got entry
+        } else if (supportedRelocs.contains(ELF64_R_TYPE(relocSection[i].r_info))) {
+            // TODO look for undef
+        } else {
+            // TODO here be error
+            // unsupported type
+        }
+    }
+}
+//---------------------------------------------------------------------------
 const std::unordered_set<size_t> Module::mergeTypes{SHT_PROGBITS, SHT_NOTE, SHT_NOBITS, SHT_INIT_ARRAY, SHT_FINI_ARRAY, SHT_PREINIT_ARRAY};
+//---------------------------------------------------------------------------
+const std::unordered_set<size_t> Module::supportedRelocs{R_X86_64_64, R_X86_64_PC32, R_X86_64_PLT32, R_X86_64_32, R_X86_64_32S};
 //---------------------------------------------------------------------------
 } // namespace cppld

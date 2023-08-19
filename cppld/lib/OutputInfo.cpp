@@ -10,6 +10,8 @@ void OutputInfo::allocateTables() {
     strtab = TempMemory<unsigned char>{1 + locSymTable.getStrTabSize() + globSymTable.getStrTabSize()};
     // Extra byte for first null byte
     shstrtab = TempMemory<unsigned char>{1 + sectionTable.getShStrTabSize()};
+
+    //TODO allocate got
 }
 //---------------------------------------------------------------------------
 } // namespace cppld

@@ -25,6 +25,9 @@ class Linker {
     //---------------------------------------------------------------------------
     bool archiveSearch();
     //---------------------------------------------------------------------------
+    /// Scans relocations of all modules for undefined symbols and determines needed GOT entries
+    void scanRelocations();
+    //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
     void link(std::vector<std::string_view>&);

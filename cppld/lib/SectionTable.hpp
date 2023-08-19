@@ -21,7 +21,7 @@ class SectionTable {
     bool addSection(Section& section, std::string_view sectionName);
     //---------------------------------------------------------------------------
     /// Ordered vector of sections
-    std::vector<std::pair<std::string_view, std::vector<std::shared_ptr<Section>>>> orderedSections;
+    std::vector<std::string_view> orderedSections;
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------

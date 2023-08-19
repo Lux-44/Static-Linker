@@ -75,6 +75,14 @@ bool Linker::archiveSearch() {
     return true;
 }
 //---------------------------------------------------------------------------
+void Linker::scanRelocations()
+// Scans relocations of all modules for undefined symbols and determines needed GOT entries
+{
+    for (auto& module : moduleTable) {
+        module.scanRelocations(outputInfo);
+    }
+}
+//---------------------------------------------------------------------------
 void Linker::link(std::vector<std::string_view>& args) {
     settings = CommandLineParser::parseArguments(args);
     if (errno == EINVAL) {
@@ -90,7 +98,14 @@ void Linker::link(std::vector<std::string_view>& args) {
     }
     //TODO do archive search
     archiveSearch();
-    //TODO
+    //TODO merge sections
+    //TODO allocate synthetcs
+    outputInfo.allocateTables();
+    //TODO sort sections
+    outputInfo.sectionTable.sortSections();
+    //TODO scan relocations
+    scanRelocations();
+    //TODO generate program headers
 }
 //---------------------------------------------------------------------------
 } // namespace cppld
