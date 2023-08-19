@@ -26,7 +26,7 @@ class SectionTable {
     public:
     //---------------------------------------------------------------------------
     /// Adds the section, returns false in case of incompatible or invalid flags
-    bool tryInsertSection(Section& section);
+    bool tryInsertSection(Section& section, std::string_view sectionName);
     //---------------------------------------------------------------------------
     /// Returns the size of the string table needed for this section header table in byte (missing first null byte)
     size_t getShStrTabSize();

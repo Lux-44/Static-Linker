@@ -19,7 +19,7 @@ struct Module {
     size_t mapSize;
     //---------------------------------------------------------------------------
     /// A map of all sections of the file that reach the output file by their original index
-    std::unordered_map<size_t, std::shared_ptr<Section>> sectionTable;
+    std::unordered_map<size_t, std::shared_ptr<Section>> sections;
     //---------------------------------------------------------------------------
     /// The file's symbol table header
     Elf64_Shdr symTabHdr;
@@ -28,7 +28,7 @@ struct Module {
     Elf64_Shdr strTabHdr;
     //---------------------------------------------------------------------------
     /// The file's relocation sections
-    std::vector<Elf64_Shdr> relocSections;
+    std::vector<RelocationSection> relocSections;
     //---------------------------------------------------------------------------
     Module(const FDWrapper& file, OutputInfo& outputInfo);
     //---------------------------------------------------------------------------
@@ -48,7 +48,7 @@ struct Module {
     /// Scans relocations for undefined symbols and determines needed GOT entries
     void scanRelocations(OutputInfo& outputInfo);
     //---------------------------------------------------------------------------
-    void processRelocationSection(Elf64_Shdr relocSectionHdr, OutputInfo& outputInfo);
+    void processRelocationSection(RelocationSection relocSection, OutputInfo& outputInfo);
     //---------------------------------------------------------------------------
     /// All the section types which indicate that the section will end up in the output
     static const std::unordered_set<size_t> mergeTypes;

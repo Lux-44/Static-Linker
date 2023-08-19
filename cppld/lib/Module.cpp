@@ -50,9 +50,9 @@ Module::Module(const FDWrapper& file, OutputInfo& outputInfo) : mapSize(file.siz
         // ignore sections without a name or with type SHT_NULL
         if (auto length{getStringLength(shStrTab, shdrTable[i].sh_name)}; length != 0 && shdrTable[i].sh_type != SHT_NULL) {
             if (mergeTypes.contains(shdrTable[i].sh_type)) {
-                Section section{shdrTable[i], std::string{shStrTab + shdrTable[i].sh_name, length}};
-                if (outputInfo.sectionTable.tryInsertSection(section)) {
-                    sectionTable.emplace(i, std::make_shared<Section>(section));
+                Section section{shdrTable[i]};
+                if (outputInfo.sectionTable.tryInsertSection(section, std::string_view{shStrTab + shdrTable[i].sh_name, length})) {
+                    sections.emplace(i, std::make_shared<Section>(section));
                 } else {
                     // TODO error state
                     std::cerr << "ERROR: symbol could not be processed" << std::endl;
@@ -71,7 +71,7 @@ Module::Module(const FDWrapper& file, OutputInfo& outputInfo) : mapSize(file.siz
                 }
                 // SHT_REL should not be included
             } else if (shdrTable[i].sh_type == SHT_RELA) {
-                relocSections.push_back(shdrTable[i]);
+                relocSections.push_back(RelocationSection(shdrTable[i]));
             } else {
                 /// Invalid or unrecognized type results in an error
                 // TODO error state
@@ -122,7 +122,7 @@ bool Module::processSymTab(OutputInfo& outputInfo)
         if (auto length{getStringLength(strTab, symTab[i].st_name)}; length != 0) {
             // ignore symbols without name
             auto symName = std::string{strTab + symTab[i].st_name, length};
-            auto sectPtr{sectionTable.contains(symTab[i].st_shndx) ? sectionTable[symTab[i].st_shndx] : std::shared_ptr<Section>()};
+            auto sectPtr{sections.contains(symTab[i].st_shndx) ? sections[symTab[i].st_shndx] : std::shared_ptr<Section>()};
 
             outputInfo.locSymTable.addSymbol(symName, symTab[i], sectPtr);
         }
@@ -147,7 +147,7 @@ bool Module::processSymTab(OutputInfo& outputInfo)
             auto symName = std::string{strTab + symTab[i].st_name, length};
 
             // Needs pointer to its section, empty signifies lost section
-            auto sectPtr{sectionTable.contains(symTab[i].st_shndx) ? sectionTable[symTab[i].st_shndx] : std::shared_ptr<Section>()};
+            auto sectPtr{sections.contains(symTab[i].st_shndx) ? sections[symTab[i].st_shndx] : std::shared_ptr<Section>()};
 
             if (!outputInfo.globSymTable.addSymbol(symName, symTab[i], sectPtr)) {
                 // TODO here be error
@@ -162,23 +162,25 @@ bool Module::processSymTab(OutputInfo& outputInfo)
 void Module::scanRelocations(OutputInfo& outputInfo)
 // Scans relocations for undefined symbols and determines needed GOT entries
 {
-    for (auto& relocSectionHdr : relocSections) {
-        processRelocationSection(relocSectionHdr, outputInfo);
+    for (auto& relocSection : relocSections) {
+        processRelocationSection(relocSection, outputInfo);
     }
 }
 //---------------------------------------------------------------------------
-void Module::processRelocationSection(Elf64_Shdr relocSectionHdr, OutputInfo& outputInfo) {
+void Module::processRelocationSection(RelocationSection relocSection, OutputInfo& outputInfo) {
     // Allocate memory
-    TempMemory<Elf64_Rela> relocSection{relocSectionHdr.sh_size};
-    for (size_t i{0}; i < (relocSectionHdr.sh_size / relocSectionHdr.sh_entsize); ++i) {
-        if (ELF64_R_TYPE(relocSection[i].r_info) == R_X86_64_REX_GOTPCRELX) {
+    TempMemory<Elf64_Rela> relocMemory{relocSection.sectionHdr.sh_size};
+    for (size_t i{0}; i < (relocSection.sectionHdr.sh_size / relocSection.sectionHdr.sh_entsize); ++i) {
+        if (ELF64_R_TYPE(relocMemory[i].r_info) == R_X86_64_REX_GOTPCRELX) {
             // TODO needs got entry
-        } else if (supportedRelocs.contains(ELF64_R_TYPE(relocSection[i].r_info))) {
+        } else if (supportedRelocs.contains(ELF64_R_TYPE(relocMemory[i].r_info))) {
             // TODO look for undef
         } else {
             // TODO here be error
             // unsupported type
+            return;
         }
+        relocSection.relocations.push_back(relocMemory[i]);
     }
 }
 //---------------------------------------------------------------------------

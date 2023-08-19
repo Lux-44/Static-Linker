@@ -35,11 +35,10 @@ bool SectionTable::addSection(Section& section, std::string_view sectionName) {
     }
 }
 //---------------------------------------------------------------------------
-bool SectionTable::tryInsertSection(Section& section)
+bool SectionTable::tryInsertSection(Section& section, std::string_view sectionName)
 // Adds the section, returns false in case of incompatible or invalid flags
 {
     if (checkFlags(section.sectionHdr.sh_flags)) {
-        std::string_view sectionName{section.name};
         std::vector<std::string_view> prefixes{
             ".data.rel.ro", ".bss.rel.ro", ".init_array", ".fini_array", ".lrodata",
             ".rodata", ".ldata", ".tdata", ".text", ".lbss", ".tbss", ".data", ".bss"};

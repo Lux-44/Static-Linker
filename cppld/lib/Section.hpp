@@ -2,20 +2,27 @@
 #define H_lib_Section
 //---------------------------------------------------------------------------
 #include <memory>
+#include <vector>
 #include <elf.h>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-//class Module;
-//---------------------------------------------------------------------------
+/// A wrapper for a section header and associated information
 struct Section {
     //---------------------------------------------------------------------------
     /// The header of the section
     Elf64_Shdr sectionHdr;
     //---------------------------------------------------------------------------
-    std::string name;
+    Section(Elf64_Shdr& sectionHdr) : sectionHdr(sectionHdr) {}
     //---------------------------------------------------------------------------
-    Section(Elf64_Shdr& sectionHdr, std::string&& name) : sectionHdr(sectionHdr), name(name) {}
+};
+//---------------------------------------------------------------------------
+/// For storing a relocation section from which the individual relocations may be extracted
+struct RelocationSection : public Section {
+    //---------------------------------------------------------------------------
+    std::vector<Elf64_Rela> relocations;
+    //---------------------------------------------------------------------------
+    using Section::Section;
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
