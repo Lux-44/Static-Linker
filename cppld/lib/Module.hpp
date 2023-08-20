@@ -51,7 +51,7 @@ struct Module {
     /// Processes the section header table and extracts individual sections, calls functions which may throw an std::runtime_error
     bool processSectionHdrTab(OutputInfo& outputInfo);
     //---------------------------------------------------------------------------
-    /// Attempts to process the symbol table, returns false in case of an error
+    /// Attempts to process the symbol table, calls functions calls functions which may throw an std::runtime_error
     bool processSymTab(OutputInfo& outputInfo);
     /// Processes the local symbols
     bool processLocalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<Elf64_Sym>& symTab);
