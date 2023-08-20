@@ -173,10 +173,7 @@ void Module::scanRelocations(OutputInfo& outputInfo)
 // Scans relocations for undefined symbols and determines needed GOT entries, calls functions which may throw an std::runtime_error
 {
     for (auto& relocSection : relocSections) {
-        // Allocate memory
-        TempMemory<Elf64_Rela> relocMemory{relocSection.sectionHdr.sh_size};
-        relocMemory.copyInto(static_cast<unsigned char*>(map) + relocSection.sectionHdr.sh_offset, relocSection.sectionHdr.sh_size);
-        relocSection.processRelocationSection(outputInfo, relocMemory);
+        relocSection.processRelocationSection(outputInfo);
     }
 }
 //---------------------------------------------------------------------------
