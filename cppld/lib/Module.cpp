@@ -59,7 +59,7 @@ bool Module::processSectionHdrTab(OutputInfo& outputInfo)
     // Get pointers to relevant sections
     for (size_t i{0}; i < header->e_shnum; ++i) {
         // ignore sections without a name or with type SHT_NULL
-        if (auto length{getStringLength(shStrTab, shdrTable[i].sh_name)}; length != 0 && shdrTable[i].sh_type != SHT_NULL) {
+        if (auto length{getStringLength(shStrTab, shdrTable[i].sh_name)}; length != 0 && shdrTable[i].sh_type != SHT_NULL && shdrTable[i].sh_type != SHT_STRTAB) {
             if (mergeTypes.contains(shdrTable[i].sh_type)) {
                 // Give the section a pointer to its module
                 Section section{shdrTable[i], shared_from_this()};
@@ -84,8 +84,7 @@ bool Module::processSectionHdrTab(OutputInfo& outputInfo)
                 // SHT_REL should not be included
             } else if (shdrTable[i].sh_type == SHT_RELA) {
                 relocSections.emplace_back(shdrTable[i], shared_from_this());
-            } else if (shdrTable[i].sh_type == SHT_STRTAB) {
-                // Ignore any strtabs here
+
             } else
                 // Invalid or unrecognized type results in an error
                 // TODO error state
