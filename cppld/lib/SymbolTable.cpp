@@ -28,7 +28,7 @@ size_t SymbolTable::getStrTabSize()
     return size;
 }
 //---------------------------------------------------------------------------
-//---------------------------------------------------------------------------
+/// Implementation of LocalSymbolTable
 //---------------------------------------------------------------------------
 bool LocalSymbolTable::addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section) {
     // TODO maybe check if name already in use
@@ -36,7 +36,7 @@ bool LocalSymbolTable::addSymbol(std::string& name, Elf64_Sym& symbol, std::shar
     return true;
 }
 //---------------------------------------------------------------------------
-//---------------------------------------------------------------------------
+/// Implementation of GlobalSymbolTable
 //---------------------------------------------------------------------------
 bool GlobalSymbolTable::addGloblSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section)
 // Takes a reference to a SymbolDef in the symbolTable and a global symbol that may update that SymbolDef, returns false in case of an error

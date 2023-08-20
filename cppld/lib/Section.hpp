@@ -12,6 +12,7 @@ namespace cppld {
 struct OutputInfo;
 /// A wrapper for a section header and associated information
 struct Section {
+    /// TODO weak ptr to module
     //---------------------------------------------------------------------------
     /// The header of the section
     Elf64_Shdr sectionHdr;

@@ -31,8 +31,13 @@ struct Module {
     /// The file's relocation sections
     std::vector<RelocationSection> relocSections;
     //---------------------------------------------------------------------------
+    //TODO store symbol refs as map name shared ptrs to symboldefs
+    std::unordered_map<std::string_view, std::shared_ptr<SymbolTable::SymbolDef>> symbolRefs;
+    //---------------------------------------------------------------------------
+    /// Performs a mapping of the file content and verifies the validity of header attributes, throws an std::runtime_error if this fails
     Module(const FDWrapper& file);
     //---------------------------------------------------------------------------
+    /// Unmaps the mapping
     ~Module();
     //---------------------------------------------------------------------------
     Module(Module&&) noexcept = default;
@@ -43,7 +48,7 @@ struct Module {
     //---------------------------------------------------------------------------
     Module& operator=(const Module&) = delete;
     //---------------------------------------------------------------------------
-    /// Processes the section header table and extracts individual sections
+    /// Processes the section header table and extracts individual sections, calls functions which may throw an std::runtime_error
     bool processSectionHdrTab(OutputInfo& outputInfo);
     //---------------------------------------------------------------------------
     /// Attempts to process the symbol table, returns false in case of an error
@@ -53,8 +58,8 @@ struct Module {
     /// Processes the weak and global symbols
     bool processGlobalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<Elf64_Sym>& symTab);
     //---------------------------------------------------------------------------
-    /// Scans relocations for undefined symbols and determines needed GOT entries
-    bool scanRelocations(OutputInfo& outputInfo);
+    /// Scans relocations for undefined symbols and determines needed GOT entries, calls functions which may throw an std::runtime_error
+    void scanRelocations(OutputInfo& outputInfo);
     //---------------------------------------------------------------------------
     /// All the section types which indicate that the section will end up in the output
     static const std::unordered_set<size_t> mergeTypes;

@@ -1,5 +1,6 @@
 #include "lib/FDWrapper.hpp"
 #include <iostream>
+#include <stdexcept>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -8,16 +9,15 @@
 namespace cppld {
 //---------------------------------------------------------------------------
 FDWrapper::FDWrapper(const std::string& fileName) : fd(open(fileName.c_str(), O_RDONLY)), size(0) {
+    // If the file could not be opened
     if (fd < 0) {
-        // errno set by open
-        std::cerr << "ERROR: file could not be oppened" << std::endl;
+        throw std::runtime_error("ERROR: file " + fileName + " could not be oppened");
         return;
     }
-    // create a stat struct
+    // Create a stat struct
     struct stat sb;
     if (fstat(fd, &sb) == -1) {
-        // errno set by fstat
-        std::cerr << "ERROR: file stats could not be acquired" << std::endl;
+        throw std::runtime_error("ERROR: file stats for " + fileName + " could not be acquired");
     }
     size = sb.st_size;
 }

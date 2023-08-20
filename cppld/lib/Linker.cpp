@@ -1,7 +1,9 @@
 #include "lib/Linker.hpp"
+#include "ar.h"
 #include <array>
 #include <cerrno>
 #include <iostream>
+#include <stdexcept>
 #include <string_view>
 //---------------------------------------------------------------------------
 namespace cppld {
@@ -19,9 +21,8 @@ bool isValidELfID(const std::array<unsigned char, 8>& ident)
 bool isArchive(const std::array<unsigned char, 8>& ident)
 // Checks if the file is an archive
 {
-    std::array<unsigned char, 8> magic{'!', '<', 'a', 'r', 'c', 'h', '>', '\n'};
     for (size_t i{0}; i < 8; ++i) {
-        if (ident[i] != magic[i]) {
+        if (ident[i] != ARMAG[i]) {
             return false;
         }
     }
@@ -32,41 +33,48 @@ bool isArchive(const std::array<unsigned char, 8>& ident)
 //---------------------------------------------------------------------------
 /// Implementation of Linker
 //---------------------------------------------------------------------------
-bool Linker::attemptProcessFile(const std::string& fileName) {
-    //open file
+void Linker::processFile(const std::string& fileName)
+// Attempts to open the file and determine if it is an object or archive, throws std::runtime_error if this fails
+{
+    // Open file
     FDWrapper file{fileName};
-    if (file.fd == -1) {
-        std::cerr << "ERROR: error in open" << std::endl;
-        return false;
-    }
 
     if (file.size < 8) {
-        std::cerr << "ERROR: file too small" << std::endl;
-        return false;
+        throw std::runtime_error("ERROR: size of file " + fileName + " is less than 8 byte");
     }
-    // look at the first 8 bytes if archive or elf
+    // Check first 8 bytes if archive or elf
     std::array<unsigned char, 8> ident;
     if (read(file.fd, &ident, 8) == -1) {
-        std::cerr << "ERROR: error in read" << std::endl;
-        return false;
+        throw std::runtime_error("ERROR: file " + fileName + " could not be read");
     }
     // Reset the file offset
-    lseek(file.fd, -8, SEEK_CUR);
+    if (lseek(file.fd, -8, SEEK_CUR) != 0) {
+        throw std::runtime_error("ERROR: offset of file " + fileName + " could not be reset");
+    }
 
     if (isValidELfID(ident)) {
-        // Attempt to process the file as an ELF object file
-        Module module{file};
-        module.processSectionHdrTab(outputInfo);
-        // TODO might be error state
-        module.processSymTab(outputInfo);
-        moduleTable.push_back(std::move(module));
-        return true;
+        processObject(file);
     } else if (isArchive(ident)) {
-        // Add to libraries
-        addLibraries.emplace_back(fileName);
-        return true;
+        processArchive(file);
+    } else {
+        throw std::runtime_error("ERROR: file " + fileName + " is not a valid ELF object or archive file");
     }
-    return false;
+}
+//---------------------------------------------------------------------------
+void Linker::processObject(FDWrapper& file) {
+    // Attempt to process the file as an ELF object file
+    Module module{file};
+    module.processSectionHdrTab(outputInfo);
+    module.processSymTab(outputInfo);
+    moduleTable.push_back(std::move(module));
+}
+//---------------------------------------------------------------------------
+void Linker::processArchive(FDWrapper& file)
+// Attempt to process the file as an archive file, calls functions that may throw an std::runtime_error
+{
+    // Open archive
+    // foreach member, make a module, do section header table
+    // need new member for archive symres
 }
 //---------------------------------------------------------------------------
 bool Linker::archiveSearch() {
@@ -86,24 +94,30 @@ void Linker::scanRelocations()
 //---------------------------------------------------------------------------
 void Linker::generatePhdrs() {
     // R PHDR segment
-    // Elf64_Phdr phdr{PT_PHDR,PF_R,0,};
+    // Elf64_Phdr phdr{PT_PHDR,PF_R,64,};
     // R LOAD segment, includes elf header
+    // Elf64_Phdr rload{PT_LOAD,PF_R,0,};
+
     // RE LOAD segment, text
     // RW LOAD segment, data
     // R TLS segment
 }
 //---------------------------------------------------------------------------
-void Linker::link(std::vector<std::string_view>& args) {
+int Linker::link(std::vector<std::string_view>& args)
+// Handles the process of linking, catches exceptions and returns -1 in case of an error
+{
     settings = CommandLineParser::parseArguments(args);
     if (errno == EINVAL) {
         std::cerr << "ERROR: unable to parse arguments" << std::endl;
-        return;
+        return -1;
     }
 
     for (const auto& file : settings.inputFiles) {
-        if (!attemptProcessFile(file)) {
-            std::cerr << "ERROR: unable to process input file" << std::endl;
-            return;
+        try {
+            processFile(file);
+        } catch (std::runtime_error e) {
+            std::cerr << e.what() << std::endl;
+            return -1;
         }
     }
     //TODO do archive search

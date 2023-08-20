@@ -10,18 +10,19 @@ namespace cppld {
 class Linker {
     //---------------------------------------------------------------------------
     CommandLineParser::Settings settings;
-    /// Names of additional libraries
-    std::vector<std::string> addLibraries;
     //---------------------------------------------------------------------------
     /// Stores all Modules
-    //TODO do I need this actually
     std::vector<Module> moduleTable;
     //---------------------------------------------------------------------------
     /// Wraps information needed to create the output file
     OutputInfo outputInfo;
     //---------------------------------------------------------------------------
-    /// Attempts to process the input file, returns false if this fails
-    bool attemptProcessFile(const std::string& fileName);
+    /// Attempts to open the file and determine if it is an object or archive, throws std::runtime_error if this fails
+    void processFile(const std::string& fileName);
+    /// Attempt to process the file as an ELF object file, calls functions that may throw an std::runtime_error
+    void processObject(FDWrapper& file);
+    /// Attempt to process the file as an archive file, calls functions that may throw an std::runtime_error
+    void processArchive(FDWrapper& file);
     //---------------------------------------------------------------------------
     bool archiveSearch();
     //---------------------------------------------------------------------------
@@ -32,7 +33,8 @@ class Linker {
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
-    void link(std::vector<std::string_view>&);
+    /// Handles the process of linking, catches exceptions and returns -1 in case of an error
+    int link(std::vector<std::string_view>&);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

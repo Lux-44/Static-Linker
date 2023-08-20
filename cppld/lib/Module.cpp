@@ -1,6 +1,7 @@
 #include "lib/Module.hpp"
 #include <cstring>
 #include <iostream>
+#include <stdexcept>
 #include <sys/mman.h>
 //---------------------------------------------------------------------------
 namespace cppld {
@@ -17,39 +18,40 @@ size_t getStringLength(char* strtab, size_t index)
 //---------------------------------------------------------------------------
 /// Implementation of Module
 //---------------------------------------------------------------------------
-Module::Module(const FDWrapper& file) : mapSize(file.size) {
+Module::Module(const FDWrapper& file) : mapSize(file.size)
+// Performs a mapping of the file content and verifies the validity of header attributes, throws an std::runtime_error if this fails
+{
     // Map the whole file
     map = (mmap(nullptr, mapSize, PROT_READ, MAP_PRIVATE, file.fd, 0));
     if (map == MAP_FAILED) {
-        // TODO error state
-        return;
+        throw std::runtime_error("ERROR: mapping of input file failed");
     }
     // This cast is okay because map is aligned
     Elf64_Ehdr* header = static_cast<Elf64_Ehdr*>(map);
+    // Check for invalid header attributes
     if (header->e_type != ET_REL || header->e_shoff == 0 || header->e_shstrndx == SHN_UNDEF) {
-        // TODO error state
-        return;
+        throw std::runtime_error("ERROR: input file has invalid attributes");
     }
 }
 //---------------------------------------------------------------------------
-Module::~Module() {
+Module::~Module()
+// Unmaps the mapping
+{
     if (map != MAP_FAILED) {
         munmap(map, mapSize);
     }
 }
 //---------------------------------------------------------------------------
-bool Module::processSectionHdrTab(OutputInfo& outputInfo) {
+bool Module::processSectionHdrTab(OutputInfo& outputInfo)
+// Processes the section header table and extracts individual sections
+{
     Elf64_Ehdr* header = static_cast<Elf64_Ehdr*>(map);
 
     // Allocate memory for the section header table since it may not be aligned correctly
     size_t shdrTableSize{static_cast<size_t>(header->e_shentsize * header->e_shnum)};
     TempMemory<Elf64_Shdr> shdrTable{shdrTableSize};
-    if (errno == ENOMEM) {
-        // TODO error state
-        std::cerr << "ERROR: section header table could not be processed" << std::endl;
-        return false;
-    }
-    shdrTable.memCopy(static_cast<unsigned char*>(map) + header->e_shoff, shdrTableSize);
+
+    shdrTable.copyInto(static_cast<unsigned char*>(map) + header->e_shoff, shdrTableSize);
 
     // The string table that holds the names of the sections, alignment irrelevant
     char* shStrTab = static_cast<char*>(map) + shdrTable[header->e_shstrndx].sh_offset;
@@ -103,12 +105,8 @@ bool Module::processSymTab(OutputInfo& outputInfo)
 
     // Allocate properly aligned memory for the symbol table
     TempMemory<Elf64_Sym> symTab{symTabHdr.sh_size};
-    if (errno == ENOMEM) {
-        // TODO error state
-        std::cerr << "ERROR: symbol table could not be processed" << std::endl;
-        return false;
-    }
-    symTab.memCopy(static_cast<unsigned char*>(map) + symTabHdr.sh_offset, symTabHdr.sh_size);
+
+    symTab.copyInto(static_cast<unsigned char*>(map) + symTabHdr.sh_offset, symTabHdr.sh_size);
 
     return processLocalSyms(outputInfo, strTab, symTab) &&
         processGlobalSyms(outputInfo, strTab, symTab);
@@ -135,6 +133,7 @@ bool Module::processLocalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<E
             auto symName = std::string{strTab + symTab[i].st_name, length};
             auto sectPtr{sections.contains(symTab[i].st_shndx) ? sections[symTab[i].st_shndx] : std::shared_ptr<Section>()};
             outputInfo.locSymTable.addSymbol(symName, symTab[i], sectPtr);
+            // TODO add symbolRef
         }
     }
     return true;
@@ -157,7 +156,7 @@ bool Module::processGlobalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<
                 std::cerr << "ERROR: STT_GNU_IFUNC is unsupported" << std::endl;
                 return false;
             }
-            // Fetch the symbol name, to be used as identifiere in resolution
+            // Fetch the symbol name, to be used as identifier in resolution
             auto symName = std::string{strTab + symTab[i].st_name, length};
 
             // Needs pointer to its section, empty signifies lost section
@@ -168,26 +167,21 @@ bool Module::processGlobalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<
                 std::cerr << "ERROR: symbol could not be added to symbol table" << std::endl;
                 return false;
             }
+            // TODO add symbolRef
         }
     }
     return true;
 }
 //---------------------------------------------------------------------------
-bool Module::scanRelocations(OutputInfo& outputInfo)
-// Scans relocations for undefined symbols and determines needed GOT entries
+void Module::scanRelocations(OutputInfo& outputInfo)
+// Scans relocations for undefined symbols and determines needed GOT entries, calls functions which may throw an std::runtime_error
 {
     for (auto& relocSection : relocSections) {
         // Allocate memory
         TempMemory<Elf64_Rela> relocMemory{relocSection.sectionHdr.sh_size};
-        if (errno == ENOMEM) {
-            // TODO error state
-            std::cerr << "ERROR: relocation section could not be processed" << std::endl;
-            return false;
-        }
-        relocMemory.memCopy(static_cast<unsigned char*>(map) + relocSection.sectionHdr.sh_offset, relocSection.sectionHdr.sh_size);
+        relocMemory.copyInto(static_cast<unsigned char*>(map) + relocSection.sectionHdr.sh_offset, relocSection.sectionHdr.sh_size);
         relocSection.processRelocationSection(outputInfo, relocMemory);
     }
-    return true;
 }
 //---------------------------------------------------------------------------
 const std::unordered_set<size_t> Module::mergeTypes{SHT_PROGBITS, SHT_NOTE, SHT_NOBITS, SHT_INIT_ARRAY, SHT_FINI_ARRAY, SHT_PREINIT_ARRAY};
