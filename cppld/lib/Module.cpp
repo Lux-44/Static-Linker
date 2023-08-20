@@ -61,7 +61,8 @@ bool Module::processSectionHdrTab(OutputInfo& outputInfo)
         // ignore sections without a name or with type SHT_NULL
         if (auto length{getStringLength(shStrTab, shdrTable[i].sh_name)}; length != 0 && shdrTable[i].sh_type != SHT_NULL) {
             if (mergeTypes.contains(shdrTable[i].sh_type)) {
-                Section section{shdrTable[i]};
+                // Give the section a pointer to its module
+                Section section{shdrTable[i], shared_from_this()};
                 if (outputInfo.sectionTable.tryInsertSection(section, std::string_view{shStrTab + shdrTable[i].sh_name, length})) {
                     sections.emplace(i, std::make_shared<Section>(section));
                 } else {
@@ -82,13 +83,14 @@ bool Module::processSectionHdrTab(OutputInfo& outputInfo)
                 }
                 // SHT_REL should not be included
             } else if (shdrTable[i].sh_type == SHT_RELA) {
-                relocSections.emplace_back(shdrTable[i]);
-            } else {
-                /// Invalid or unrecognized type results in an error
+                relocSections.emplace_back(shdrTable[i], shared_from_this());
+            } else if (shdrTable[i].sh_type == SHT_STRTAB) {
+                // Ignore any strtabs here
+            } else
+                // Invalid or unrecognized type results in an error
                 // TODO error state
                 std::cerr << "ERROR: invalid or unrecognized section type" << std::endl;
-                return false;
-            }
+            return false;
         }
     }
     return true;

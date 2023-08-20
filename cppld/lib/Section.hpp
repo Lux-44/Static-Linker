@@ -3,21 +3,27 @@
 //---------------------------------------------------------------------------
 #include "lib/TempMemory.hpp"
 #include <cstdlib>
+#include <memory>
 #include <unordered_set>
 #include <vector>
 #include <elf.h>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
+/// Forward declarations
 struct OutputInfo;
+struct Module;
+//---------------------------------------------------------------------------
 /// A wrapper for a section header and associated information
 struct Section {
-    /// TODO weak ptr to module
     //---------------------------------------------------------------------------
     /// The header of the section
     Elf64_Shdr sectionHdr;
     //---------------------------------------------------------------------------
-    Section(Elf64_Shdr& sectionHdr) : sectionHdr(sectionHdr) {}
+    /// Needs weak_ptr to module for access to mapped memory
+    std::weak_ptr<Module> module;
+    //---------------------------------------------------------------------------
+    Section(Elf64_Shdr& sectionHdr, std::shared_ptr<Module> module) : sectionHdr(sectionHdr), module(std::move(module)) {}
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

@@ -63,10 +63,10 @@ void Linker::processFile(const std::string& fileName)
 //---------------------------------------------------------------------------
 void Linker::processObject(FDWrapper& file) {
     // Attempt to process the file as an ELF object file
-    Module module{file};
-    module.processSectionHdrTab(outputInfo);
-    module.processSymTab(outputInfo);
-    moduleTable.push_back(std::move(module));
+    auto module{std::make_shared<Module>(Module{file})};
+    moduleTable.emplace_back();
+    module->processSectionHdrTab(outputInfo);
+    module->processSymTab(outputInfo);
 }
 //---------------------------------------------------------------------------
 void Linker::processArchive(FDWrapper& file)
@@ -89,7 +89,7 @@ void Linker::scanRelocations()
 // Scans relocations of all modules for undefined symbols and determines needed GOT entries
 {
     for (auto& module : moduleTable) {
-        module.scanRelocations(outputInfo);
+        module->scanRelocations(outputInfo);
     }
 }
 //---------------------------------------------------------------------------

@@ -11,9 +11,9 @@ namespace cppld {
 struct OutputInfo {
     //---------------------------------------------------------------------------
     /// Allocated output sections
-    TempMemory<Elf64_Sym> symtab;
-    TempMemory<unsigned char> strtab;
-    TempMemory<unsigned char> shstrtab;
+    //TempMemory<Elf64_Sym> symtab;
+    //TempMemory<unsigned char> strtab;
+    //TempMemory<unsigned char> shstrtab;
     //---------------------------------------------------------------------------
     /// Local symbols from all files
     LocalSymbolTable locSymTable;

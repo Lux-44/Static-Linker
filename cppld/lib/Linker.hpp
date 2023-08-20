@@ -12,7 +12,7 @@ class Linker {
     CommandLineParser::Settings settings;
     //---------------------------------------------------------------------------
     /// Stores all Modules
-    std::vector<Module> moduleTable;
+    std::vector<std::shared_ptr<Module>> moduleTable;
     //---------------------------------------------------------------------------
     /// Wraps information needed to create the output file
     OutputInfo outputInfo;
