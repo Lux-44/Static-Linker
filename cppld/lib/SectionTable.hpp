@@ -12,7 +12,7 @@ namespace cppld {
 class SectionTable {
     //---------------------------------------------------------------------------
     /// Mapping of all output section names to the input sections which will end up in them
-    std::unordered_map<std::string_view, std::vector<std::shared_ptr<Section>>> outputSections;
+    std::unordered_map<std::string_view, std::vector<std::shared_ptr<Section>>> inputSections;
     //---------------------------------------------------------------------------
     /// Mapping of all output section names to their flags
     std::unordered_map<std::string_view, Elf64_Xword> sectionFlags;

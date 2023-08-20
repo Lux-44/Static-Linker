@@ -132,8 +132,7 @@ bool Module::processLocalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<E
             // ignore symbols without name
             auto symName = std::string{strTab + symTab[i].st_name, length};
             auto sectPtr{sections.contains(symTab[i].st_shndx) ? sections[symTab[i].st_shndx] : std::shared_ptr<Section>()};
-            outputInfo.locSymTable.addSymbol(symName, symTab[i], sectPtr);
-            // TODO add symbolRef
+            symbolRefs.emplace(symName, outputInfo.locSymTable.addSymbol(symName, symTab[i], sectPtr));
         }
     }
     return true;
@@ -162,12 +161,7 @@ bool Module::processGlobalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<
             // Needs pointer to its section, empty signifies lost section
             auto sectPtr{sections.contains(symTab[i].st_shndx) ? sections[symTab[i].st_shndx] : std::shared_ptr<Section>()};
 
-            if (!outputInfo.globSymTable.addSymbol(symName, symTab[i], sectPtr)) {
-                // TODO here be error
-                std::cerr << "ERROR: symbol could not be added to symbol table" << std::endl;
-                return false;
-            }
-            // TODO add symbolRef
+            symbolRefs.emplace(symName, outputInfo.globSymTable.addSymbol(symName, symTab[i], sectPtr));
         }
     }
     return true;

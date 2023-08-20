@@ -21,14 +21,14 @@ bool checkFlags(Elf64_Xword flags)
 bool SectionTable::addSection(Section& section, std::string_view sectionName)
 // Adds the section, returns false on incompatible flags
 {
-    if (outputSections.find(sectionName) == outputSections.end()) {
+    if (inputSections.find(sectionName) == inputSections.end()) {
         // If section is not yet in output
         sectionFlags[sectionName] = section.sectionHdr.sh_flags;
-        outputSections[sectionName].emplace_back(std::make_shared<Section>(section));
+        inputSections[sectionName].emplace_back(std::make_shared<Section>(section));
         return true;
     } else if (section.sectionHdr.sh_flags == sectionFlags[sectionName]) {
         // If section is in output and flags match
-        outputSections[sectionName].emplace_back(std::make_shared<Section>(section));
+        inputSections[sectionName].emplace_back(std::make_shared<Section>(section));
         return true;
     } else {
         // Incompatible flags
@@ -62,8 +62,8 @@ size_t SectionTable::getShStrTabSize()
 // Returns the size of the string table needed for this section header table in byte (missing first null byte)
 {
     // Number of names for null bytes + sum over name bytes
-    size_t size{outputSections.size()};
-    for (auto& it : outputSections) {
+    size_t size{inputSections.size()};
+    for (auto& it : inputSections) {
         size += it.first.size();
     }
     return size;

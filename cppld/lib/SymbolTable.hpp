@@ -37,11 +37,12 @@ class SymbolTable {
     protected:
     //---------------------------------------------------------------------------
     /// Mapping of symbol name to definition
-    std::unordered_map<std::string, SymbolDef> symbolTable;
+    std::unordered_map<std::string, std::shared_ptr<SymbolDef>> symbolTable;
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
-    virtual bool addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section) = 0;
+    /// Adds a symbol, returns a shared pointer to the SymbolDef
+    virtual std::shared_ptr<SymbolDef> addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section) = 0;
     //---------------------------------------------------------------------------
     /// Returns the names of all symbols which remain globally undefined and require archive search
     std::vector<std::string_view> getGlobalUndef();
@@ -59,23 +60,24 @@ class LocalSymbolTable : public SymbolTable {
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
-    bool addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section) override;
+    /// Adds a symbol, returns a shared pointer to the SymbolDef
+    std::shared_ptr<SymbolDef> addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section) override;
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
 /// Stores all global or weak symbols that appear in any input files and handles symbol resolution
 class GlobalSymbolTable : public SymbolTable {
     //---------------------------------------------------------------------------
-    /// Takes a reference to a SymbolDef in the symbolTable and a global symbol that may update that SymbolDef, returns false in case of an error
-    bool addGloblSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section);
+    /// Adds a global symbol, returns a shared pointer to the SymbolDef, throws an std::runtime_error in case of definition conflicts
+    std::shared_ptr<SymbolDef> addGlobalSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section);
     //---------------------------------------------------------------------------
-    /// Takes a reference to a SymbolDef in the symbolTable and a weak symbol that may update that SymbolDef, returns false in case of an error
-    bool addWeakSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section);
+    /// Adds a weak symbol, returns a shared pointer to the SymbolDef
+    std::shared_ptr<SymbolDef> addWeakSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section);
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
-    /// Takes a reference to a SymbolDef in the symbolTable and a symbol that may update that SymbolDef, returns false in case of an error
-    bool addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section) override;
+    /// Adds a global or weak symbol, returns a shared pointer to the SymbolDef
+    std::shared_ptr<SymbolDef> addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section) override;
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

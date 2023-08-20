@@ -1,5 +1,6 @@
 #include "lib/SymbolTable.hpp"
 #include <iostream>
+#include <stdexcept>
 //#include <elf.h>
 //---------------------------------------------------------------------------
 namespace cppld {
@@ -30,68 +31,70 @@ size_t SymbolTable::getStrTabSize()
 //---------------------------------------------------------------------------
 /// Implementation of LocalSymbolTable
 //---------------------------------------------------------------------------
-bool LocalSymbolTable::addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section) {
+std::shared_ptr<SymbolTable::SymbolDef> LocalSymbolTable::addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section)
+// Adds a symbol, returns a shared pointer to the SymbolDef
+{
     // TODO maybe check if name already in use
-    symbolTable.emplace(name, SymbolDef{symbol, section});
-    return true;
+    auto symbolRef{std::make_shared<SymbolDef>(SymbolDef{symbol, section})};
+    symbolTable.emplace(std::string_view{name}, symbolRef);
+    return symbolRef;
 }
 //---------------------------------------------------------------------------
 /// Implementation of GlobalSymbolTable
 //---------------------------------------------------------------------------
-bool GlobalSymbolTable::addGloblSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section)
-// Takes a reference to a SymbolDef in the symbolTable and a global symbol that may update that SymbolDef, returns false in case of an error
+std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addGlobalSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section)
+// Adds a global symbol, returns a shared pointer to the SymbolDef, throws an std::runtime_error in case of definition conflicts
 {
     // symDef may or may not be newly created
-    auto& symbolDef{symbolTable[name]};
+    auto symbolDef{symbolTable[name]};
 
     if (symbol.st_shndx == SHN_UNDEF) {
-        if (ELF64_ST_BIND(symbolDef.definition.st_info) == STB_WEAK) {
+        if (ELF64_ST_BIND(symbolDef->definition.st_info) == STB_WEAK) {
             //If SymbolDef weak, update binding
-            symbolDef.definition.st_info = ELF64_ST_INFO(STB_GLOBAL, ELF64_ST_TYPE(symbolDef.definition.st_info));
+            symbolDef->definition.st_info = ELF64_ST_INFO(STB_GLOBAL, ELF64_ST_TYPE(symbolDef->definition.st_info));
         }
         //Else nothing happens
     } else {
-        if (ELF64_ST_BIND(symbolDef.definition.st_info) == STB_GLOBAL && symbolDef.definition.st_shndx != SHN_UNDEF) {
+        if (ELF64_ST_BIND(symbolDef->definition.st_info) == STB_GLOBAL && symbolDef->definition.st_shndx != SHN_UNDEF) {
             // If the symbol is already globally defined, error
-            std::cerr << "ERROR: multiple global definitions of symbol" << std::endl;
-            return false;
+            throw std::runtime_error("ERROR: multiple global definitions of symbol " + name);
         } else {
             // If the symbol is weakly defined, or globally undefined, overwrite definition
-            symbolDef.definition = symbol;
-            symbolDef.section = std::move(section);
+            symbolDef->definition = symbol;
+            symbolDef->section = std::move(section);
         }
     }
-    return true;
+    return symbolDef;
 }
 //---------------------------------------------------------------------------
-bool GlobalSymbolTable::addWeakSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section)
-// Takes a reference to a SymbolDef in the symbolTable and a weak symbol that may update that SymbolDef, returns false in case of an error
+std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addWeakSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section)
+// Adds a weak symbol, returns a shared pointer to the SymbolDef
 {
     // symDef may or may not be newly created
-    auto& symbolDef{symbolTable[name]};
+    auto symbolDef{symbolTable[name]};
 
     // If weak symbol provides definition, but symbol table holds none, add definition
-    if (symbol.st_shndx != SHN_UNDEF && symbolDef.definition.st_shndx == SHN_UNDEF) {
+    if (symbol.st_shndx != SHN_UNDEF && symbolDef->definition.st_shndx == SHN_UNDEF) {
         // Do not overwrite the binding
-        auto temp = ELF64_ST_BIND(symbolDef.definition.st_info);
-        symbolDef.definition = symbol;
-        symbolDef.section = std::move(section);
-        symbolDef.definition.st_info = ELF64_ST_INFO(temp, ELF64_ST_TYPE(symbolDef.definition.st_info));
+        auto temp = ELF64_ST_BIND(symbolDef->definition.st_info);
+        symbolDef->definition = symbol;
+        symbolDef->section = std::move(section);
+        symbolDef->definition.st_info = ELF64_ST_INFO(temp, ELF64_ST_TYPE(symbolDef->definition.st_info));
     }
-    return true;
+    return symbolDef;
 }
 //---------------------------------------------------------------------------
-bool GlobalSymbolTable::addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section)
-// Takes a reference to a SymbolDef in the symbolTable and a symbol that may update that SymbolDef, returns false in case of an error
+std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section)
+// Adds a global or weak symbol, returns a shared pointer to the SymbolDef
 {
     switch (ELF64_ST_BIND(symbol.st_info)) {
         case STB_GLOBAL:
-            return addGloblSymbol(name, symbol, section);
+            return addGlobalSymbol(name, symbol, section);
         case STB_WEAK:
             return addWeakSymbol(name, symbol, section);
         default:
             // Should not be reachable
-            return false;
+            return std::make_shared<SymbolDef>();
             break;
     }
 }

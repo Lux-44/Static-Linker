@@ -72,6 +72,7 @@ void Linker::processObject(FDWrapper& file) {
 void Linker::processArchive(FDWrapper& file)
 // Attempt to process the file as an archive file, calls functions that may throw an std::runtime_error
 {
+    (void) file;
     // Open archive
     // foreach member, make a module, do section header table
     // need new member for archive symres
@@ -115,7 +116,7 @@ int Linker::link(std::vector<std::string_view>& args)
     for (const auto& file : settings.inputFiles) {
         try {
             processFile(file);
-        } catch (std::runtime_error e) {
+        } catch (std::runtime_error& e) {
             std::cerr << e.what() << std::endl;
             return -1;
         }
@@ -131,6 +132,7 @@ int Linker::link(std::vector<std::string_view>& args)
     scanRelocations();
     //TODO generate program headers
     generatePhdrs();
+    return 0;
 }
 //---------------------------------------------------------------------------
 } // namespace cppld
