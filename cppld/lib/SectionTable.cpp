@@ -37,6 +37,13 @@ bool SectionTable::addSection(Section& section, std::string_view sectionName)
     }
 }
 //---------------------------------------------------------------------------
+Elf64_Xword SectionTable::getSectionSize(std::string_view sectionName)
+// Sums over the input section sizes to determine the size of an output section
+{
+    (void) sectionName;
+    return 0;
+}
+//---------------------------------------------------------------------------
 bool SectionTable::tryInsertSection(Section& section, std::string_view sectionName)
 // Adds the section, returns false in case of incompatible or invalid flags
 {
@@ -69,6 +76,12 @@ size_t SectionTable::getShStrTabSize()
     return size;
 }
 //---------------------------------------------------------------------------
+Elf64_Word SectionTable::getNumberOfSections()
+/// Returns the number of sections stored in this table
+{
+    return inputSections.size();
+}
+//---------------------------------------------------------------------------
 void SectionTable::sortSections()
 // Sorts and groups the sections depending on their flags
 {
@@ -87,6 +100,14 @@ void SectionTable::sortSections()
             noAllocSections.push_back(it.first);
         }
     }
+}
+
+//---------------------------------------------------------------------------
+void SectionTable::addShdr(std::string_view name, Elf64_Word& strTabIndex) {
+    // TODO missing address and offset and address align
+    outputShdrs.emplace_back(Elf64_Shdr{strTabIndex, inputSections[name][0]->sectionHdr.sh_type,
+                                        sectionFlags[name], 0, 0, getSectionSize(name), 0, 0, 0, 0});
+    strTabIndex += (name.size() + 1);
 }
 //---------------------------------------------------------------------------
 } // namespace cppld

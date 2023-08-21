@@ -63,6 +63,9 @@ class LocalSymbolTable : public SymbolTable {
     /// Adds a symbol, returns a shared pointer to the SymbolDef
     std::shared_ptr<SymbolDef> addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section) override;
     //---------------------------------------------------------------------------
+    /// Returns the first index of a non-local symbol
+    Elf64_Word getSeparatorIndex();
+    //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
 /// Stores all global or weak symbols that appear in any input files and handles symbol resolution

@@ -40,6 +40,13 @@ std::shared_ptr<SymbolTable::SymbolDef> LocalSymbolTable::addSymbol(std::string&
     return symbolRef;
 }
 //---------------------------------------------------------------------------
+Elf64_Word LocalSymbolTable::getSeparatorIndex()
+// Returns the first index of a non-local symbol
+{
+    // Returns the number of local symbols + 1 for the first symbol table entry
+    return symbolTable.size() + 1;
+}
+//---------------------------------------------------------------------------
 /// Implementation of GlobalSymbolTable
 //---------------------------------------------------------------------------
 std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addGlobalSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section)
