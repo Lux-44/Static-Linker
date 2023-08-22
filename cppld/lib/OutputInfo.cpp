@@ -74,15 +74,15 @@ void OutputInfo::generateShdrs() {
 //---------------------------------------------------------------------------
 void OutputInfo::generatePhdrs() {
     // R PHDR segment
-    pHdrs.emplace_back(PT_PHDR, PF_R, 0, 0, 0, 0, 0, 0);
+    pHdrs.emplace_back(Elf64_Phdr{PT_PHDR, PF_R, 0, 0, 0, 0, 0, 0});
     // R LOAD segment, includes elf header
-    pHdrs.emplace_back(PT_LOAD, PF_R, 0, 0, 0, 0, 0, 0);
+    pHdrs.emplace_back(Elf64_Phdr{PT_LOAD, PF_R, 0, 0, 0, 0, 0, 0});
     // RE LOAD segment, text
-    pHdrs.emplace_back(PT_LOAD, PF_R & PF_X, 0, 0, 0, 0, 0, 0);
+    pHdrs.emplace_back(Elf64_Phdr{PT_LOAD, PF_R & PF_X, 0, 0, 0, 0, 0, 0});
     // RW LOAD segment, data
-    pHdrs.emplace_back(PT_LOAD, PF_R & PF_W, 0, 0, 0, 0, 0, 0);
+    pHdrs.emplace_back(Elf64_Phdr{PT_LOAD, PF_R & PF_W, 0, 0, 0, 0, 0, 0});
     // R TLS segment
-    pHdrs.emplace_back(PT_TLS, PF_R, 0, 0, 0, 0, 0, 0);
+    pHdrs.emplace_back(Elf64_Phdr{PT_TLS, PF_R, 0, 0, 0, 0, 0, 0});
 }
 //---------------------------------------------------------------------------
 } // namespace cppld
