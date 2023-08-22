@@ -5,11 +5,11 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-void RelocationSection::processRelocationSection(OutputInfo& outputInfo)
+void RelocationSection::processRelocationSection(OutputInfo& outputInfo, const std::unordered_map<Elf64_Xword, std::string_view>& symbolNames)
 // Extracts the individual relocations
 {
     (void) outputInfo;
-
+    (void) symbolNames;
     // Allocate memory
     TempMemory<Elf64_Rela> relocMemory{sectionHdr.sh_size};
     relocMemory.copyInto(static_cast<unsigned char*>(module.lock()->map) + sectionHdr.sh_offset, sectionHdr.sh_size);
@@ -19,6 +19,8 @@ void RelocationSection::processRelocationSection(OutputInfo& outputInfo)
             // TODO needs got entry
         } else if (supportedRelocs.contains(ELF64_R_TYPE(relocMemory[i].r_info))) {
             // TODO look for undef
+            //symbolNames[1] = "a";
+            //   std::string_view symName{symbolNames[ELF64_R_SYM(relocMemory[i].r_info)]};
         } else {
             // TODO here be error
             // unsupported type

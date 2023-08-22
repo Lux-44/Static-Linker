@@ -29,8 +29,6 @@ class Linker {
     /// Scans relocations of all modules for undefined symbols and determines needed GOT entries
     void scanRelocations();
     //---------------------------------------------------------------------------
-    void generatePhdrs();
-    //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
     /// Handles the process of linking, catches exceptions and returns -1 in case of an error

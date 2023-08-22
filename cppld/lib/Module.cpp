@@ -29,6 +29,7 @@ Module::Module(const FDWrapper& file) : mapSize(file.size)
     // This cast is okay because map is aligned
     Elf64_Ehdr* header = static_cast<Elf64_Ehdr*>(map);
     // Check for invalid header attributes
+
     if (header->e_type != ET_REL || header->e_shoff == 0 || header->e_shstrndx == SHN_UNDEF) {
         throw std::runtime_error("ERROR: input file has invalid attributes");
     }
@@ -60,7 +61,7 @@ bool Module::processSectionHdrTab(OutputInfo& outputInfo)
     for (size_t i{0}; i < header->e_shnum; ++i) {
         // ignore sections without a name or with type SHT_NULL
         if (auto length{getStringLength(shStrTab, shdrTable[i].sh_name)}; length != 0 && shdrTable[i].sh_type != SHT_NULL && shdrTable[i].sh_type != SHT_STRTAB) {
-            if (mergeTypes.contains(shdrTable[i].sh_type)) {
+            if (supportedTypes.contains(shdrTable[i].sh_type)) {
                 // Give the section a pointer to its module
                 Section section{shdrTable[i], shared_from_this()};
                 if (outputInfo.sectionTable.tryInsertSection(section, std::string_view{shStrTab + shdrTable[i].sh_name, length})) {
@@ -134,6 +135,7 @@ bool Module::processLocalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<E
             auto symName = std::string{strTab + symTab[i].st_name, length};
             auto sectPtr{sections.contains(symTab[i].st_shndx) ? sections[symTab[i].st_shndx] : std::shared_ptr<Section>()};
             symbolRefs.emplace(symName, outputInfo.locSymTable.addSymbol(symName, symTab[i], sectPtr));
+            symbolNames.emplace(i, symName);
         }
     }
     return true;
@@ -142,6 +144,7 @@ bool Module::processLocalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<E
 bool Module::processGlobalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<Elf64_Sym>& symTab)
 // Processes the weak and global symbols
 {
+    /// TODO give names of symbols to relocations
     for (size_t i{symTabHdr.sh_info}; i < (symTabHdr.sh_size / symTabHdr.sh_entsize); ++i) {
         // ignore symbols without name
         if (auto length{getStringLength(strTab, symTab[i].st_name)}; length != 0) {
@@ -161,8 +164,8 @@ bool Module::processGlobalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<
 
             // Needs pointer to its section, empty signifies lost section
             auto sectPtr{sections.contains(symTab[i].st_shndx) ? sections[symTab[i].st_shndx] : std::shared_ptr<Section>()};
-
             symbolRefs.emplace(symName, outputInfo.globSymTable.addSymbol(symName, symTab[i], sectPtr));
+            symbolNames.emplace(i, symName);
         }
     }
     return true;
@@ -172,10 +175,10 @@ void Module::scanRelocations(OutputInfo& outputInfo)
 // Scans relocations for undefined symbols and determines needed GOT entries, calls functions which may throw an std::runtime_error
 {
     for (auto& relocSection : relocSections) {
-        relocSection.processRelocationSection(outputInfo);
+        relocSection.processRelocationSection(outputInfo, symbolNames);
     }
 }
 //---------------------------------------------------------------------------
-const std::unordered_set<size_t> Module::mergeTypes{SHT_PROGBITS, SHT_NOTE, SHT_NOBITS, SHT_INIT_ARRAY, SHT_FINI_ARRAY, SHT_PREINIT_ARRAY};
+const std::unordered_set<size_t> Module::supportedTypes{SHT_PROGBITS, SHT_NOTE, SHT_NOBITS, SHT_INIT_ARRAY, SHT_FINI_ARRAY, SHT_PREINIT_ARRAY};
 //---------------------------------------------------------------------------
 } // namespace cppld

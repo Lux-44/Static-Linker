@@ -31,7 +31,10 @@ struct Module : public std::enable_shared_from_this<Module> {
     /// The file's relocation sections
     std::vector<RelocationSection> relocSections;
     //---------------------------------------------------------------------------
-    //TODO store symbol refs as map name shared ptrs to symboldefs
+    /// Mapping of symbol index to name, needed for relocations
+    std::unordered_map<Elf64_Xword, std::string_view> symbolNames;
+    //---------------------------------------------------------------------------
+    /// Stores symbol refs as map name shared_ptrs to symboldefs
     std::unordered_map<std::string_view, std::shared_ptr<SymbolTable::SymbolDef>> symbolRefs;
     //---------------------------------------------------------------------------
     /// Performs a mapping of the file content and verifies the validity of header attributes, throws an std::runtime_error if this fails
@@ -62,7 +65,7 @@ struct Module : public std::enable_shared_from_this<Module> {
     void scanRelocations(OutputInfo& outputInfo);
     //---------------------------------------------------------------------------
     /// All the section types which indicate that the section will end up in the output
-    static const std::unordered_set<size_t> mergeTypes;
+    static const std::unordered_set<size_t> supportedTypes;
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

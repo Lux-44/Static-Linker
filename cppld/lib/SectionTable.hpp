@@ -44,9 +44,6 @@ class SectionTable {
     /// Returns the size of the string table needed for this section header table in byte (missing first null byte)
     size_t getShStrTabSize();
     //---------------------------------------------------------------------------
-    /// Returns the number of sections stored in this table
-    Elf64_Word getNumberOfSections();
-    //---------------------------------------------------------------------------
     /// Sorts and groups the sections depending on their flags
     void sortSections();
     //---------------------------------------------------------------------------

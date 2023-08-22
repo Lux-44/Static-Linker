@@ -93,17 +93,6 @@ void Linker::scanRelocations()
     }
 }
 //---------------------------------------------------------------------------
-void Linker::generatePhdrs() {
-    // R PHDR segment
-    // Elf64_Phdr phdr{PT_PHDR,PF_R,64,};
-    // R LOAD segment, includes elf header
-    // Elf64_Phdr rload{PT_LOAD,PF_R,0,};
-
-    // RE LOAD segment, text
-    // RW LOAD segment, data
-    // R TLS segment
-}
-//---------------------------------------------------------------------------
 int Linker::link(std::vector<std::string_view>& args)
 // Handles the process of linking, catches exceptions and returns -1 in case of an error
 {
@@ -131,7 +120,7 @@ int Linker::link(std::vector<std::string_view>& args)
     //TODO scan relocations
     scanRelocations();
     //TODO generate program headers
-    generatePhdrs();
+    outputInfo.generatePhdrs();
     return 0;
 }
 //---------------------------------------------------------------------------

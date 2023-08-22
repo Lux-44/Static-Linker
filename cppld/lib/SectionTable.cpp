@@ -76,12 +76,6 @@ size_t SectionTable::getShStrTabSize()
     return size;
 }
 //---------------------------------------------------------------------------
-Elf64_Word SectionTable::getNumberOfSections()
-/// Returns the number of sections stored in this table
-{
-    return inputSections.size();
-}
-//---------------------------------------------------------------------------
 void SectionTable::sortSections()
 // Sorts and groups the sections depending on their flags
 {
