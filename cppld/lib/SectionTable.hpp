@@ -11,6 +11,24 @@ namespace cppld {
 /// Handles the input sections
 class SectionTable {
     //---------------------------------------------------------------------------
+    public:
+    //---------------------------------------------------------------------------
+    struct SectSizeAlign {
+        //---------------------------------------------------------------------------
+        Elf64_Xword size;
+        Elf64_Xword align;
+        //---------------------------------------------------------------------------
+    };
+    //---------------------------------------------------------------------------
+    struct OutputSegment {
+        //---------------------------------------------------------------------------
+        std::vector<std::string_view> sections;
+        Elf64_Phdr phdr;
+        //---------------------------------------------------------------------------
+    };
+    //---------------------------------------------------------------------------
+    private:
+    //---------------------------------------------------------------------------
     /// Mapping of all output section names to the input sections which will end up in them
     std::unordered_map<std::string_view, std::vector<std::shared_ptr<Section>>> inputSections;
     //---------------------------------------------------------------------------
@@ -20,8 +38,8 @@ class SectionTable {
     /// Adds the section, returns false on incompatible flags
     bool addSection(Section& section, std::string_view sectionName);
     //---------------------------------------------------------------------------
-    /// Sums over the input section sizes to determine the size of an output section
-    Elf64_Xword getSectionSize(std::string_view sectionName);
+    /// Sums over the input section sizes to return the size and alignment of an output section
+    SectSizeAlign iterateInputSections(std::string_view sectionName);
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
@@ -29,14 +47,17 @@ class SectionTable {
     std::vector<std::string_view> rOnlySections;
     /// RE text segment
     std::vector<std::string_view> textSections;
+    /// R segment of sections with SHF_TLS (.tdata belongs in data segment)
+    std::vector<std::string_view> tlsSections;
     /// RW data segment (hypothetically RWX would also end up in here)
     std::vector<std::string_view> dataSections;
-    /// R segment of sections with SHF_TLS
-    std::vector<std::string_view> tlsSections;
-    /// sections without alloc flag, likely just .comment
+    /// sections without alloc flag, excluding symtab, strtab, shstrtab
     std::vector<std::string_view> noAllocSections;
     //---------------------------------------------------------------------------
-    std::vector<Elf64_Shdr> outputShdrs;
+    /// The final output shdrs
+    std::unordered_map<std::string_view, Elf64_Shdr> outputShdrs;
+    //---------------------------------------------------------------------------
+    std::vector<SectionTable::OutputSegment> pHdrs;
     //---------------------------------------------------------------------------
     /// Adds the section, returns false in case of incompatible or invalid flags
     bool tryInsertSection(Section& section, std::string_view sectionName);
@@ -47,7 +68,15 @@ class SectionTable {
     /// Sorts and groups the sections depending on their flags
     void sortSections();
     //---------------------------------------------------------------------------
-    void addShdr(std::string_view name, Elf64_Word& strTabIndex);
+    /// Adds a single output Shdr taking necessary info the corresponding input section
+    void addOutShdr(std::string_view name, Elf64_Word& strTabIndex);
+    //---------------------------------------------------------------------------
+    /// Generates the needed program headers (missing offset, vaddr, paddr, filesz, memsz)
+    void generatePhdrs();
+    //---------------------------------------------------------------------------
+    /// Assigns addresses, offsets, and sizes to already sorted program and section headers
+    void assignAddresses();
+    void processLoadSegment(OutputSegment& phdr, Elf64_Addr& vaddr, Elf64_Addr& offset);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

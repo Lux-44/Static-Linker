@@ -120,7 +120,8 @@ int Linker::link(std::vector<std::string_view>& args)
     //TODO scan relocations
     scanRelocations();
     //TODO generate program headers
-    outputInfo.generatePhdrs();
+    outputInfo.sectionTable.generatePhdrs();
+    // TODO assign virtual addresses
     return 0;
 }
 //---------------------------------------------------------------------------

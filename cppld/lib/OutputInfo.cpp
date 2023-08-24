@@ -35,54 +35,44 @@ void OutputInfo::setOutHhdr() {
                         0,
                         sizeof(Elf64_Ehdr),
                         sizeof(Elf64_Phdr),
-                        static_cast<Elf64_Half>(pHdrs.size()),
+                        static_cast<Elf64_Half>(sectionTable.pHdrs.size()),
                         sizeof(Elf64_Shdr),
                         static_cast<Elf64_Half>(sectionTable.outputShdrs.size()),
                         static_cast<Elf64_Half>(sectionTable.outputShdrs.size() - 1)};
 }
 //---------------------------------------------------------------------------
-void OutputInfo::generateShdrs() {
+void OutputInfo::generateShdrs()
+// Generates the output section headers, requires information from the symbol tables
+{
+    // TODO write shstrtab
     // Index 0
-    sectionTable.outputShdrs.emplace_back(Elf64_Shdr{0, SHT_NULL, 0, 0, 0, 0, 0, 0, 0, 0});
+    sectionTable.outputShdrs[""] = Elf64_Shdr{0, SHT_NULL, 0, 0, 0, 0, 0, 0, 0, 0};
     // Section header table strtab index
     Elf64_Word strTabIndex{1};
     for (auto& name : sectionTable.rOnlySections) {
-        sectionTable.addShdr(name, strTabIndex);
+        sectionTable.addOutShdr(name, strTabIndex);
     }
     for (auto& name : sectionTable.textSections) {
-        sectionTable.addShdr(name, strTabIndex);
-    }
-    for (auto& name : sectionTable.dataSections) {
-        sectionTable.addShdr(name, strTabIndex);
+        sectionTable.addOutShdr(name, strTabIndex);
     }
     for (auto& name : sectionTable.tlsSections) {
-        sectionTable.addShdr(name, strTabIndex);
+        sectionTable.addOutShdr(name, strTabIndex);
+    }
+    for (auto& name : sectionTable.dataSections) {
+        sectionTable.addOutShdr(name, strTabIndex);
     }
     for (auto& name : sectionTable.noAllocSections) {
-        sectionTable.addShdr(name, strTabIndex);
+        sectionTable.addOutShdr(name, strTabIndex);
     }
     // TODO missing address and offset and address align
     /// Header for .symtab
-    sectionTable.outputShdrs.emplace_back(Elf64_Shdr{strTabIndex, SHT_SYMTAB, 0, 0, 0, 1 + locSymTable.getSymTabSize() + globSymTable.getSymTabSize(), static_cast<Elf64_Word>(sectionTable.outputShdrs.size() + 1), locSymTable.getSeparatorIndex(), 0, sizeof(Elf64_Sym)});
+    sectionTable.outputShdrs[".symtab"] = Elf64_Shdr{strTabIndex, SHT_SYMTAB, 0, 0, 0, 1 + locSymTable.getSymTabSize() + globSymTable.getSymTabSize(), static_cast<Elf64_Word>(sectionTable.outputShdrs.size() + 1), locSymTable.getSeparatorIndex(), 0, sizeof(Elf64_Sym)};
     strTabIndex += 8;
     /// Header for .strtab
-    sectionTable.outputShdrs.emplace_back(Elf64_Shdr{strTabIndex, SHT_STRTAB, 0, 0, 0, locSymTable.getStrTabSize() + globSymTable.getStrTabSize(), 0, 0, 0, 0});
+    sectionTable.outputShdrs[".strtab"] = Elf64_Shdr{strTabIndex, SHT_STRTAB, 0, 0, 0, locSymTable.getStrTabSize() + globSymTable.getStrTabSize(), 0, 0, 0, 0};
     strTabIndex += 8;
     /// Header for .shstrtab
-    sectionTable.outputShdrs.emplace_back(Elf64_Shdr{strTabIndex, SHT_STRTAB, 0, 0, 0, strTabIndex + 1 + 10, 0, 0, 0, 0});
-}
-//---------------------------------------------------------------------------
-void OutputInfo::generatePhdrs() {
-    // R PHDR segment
-    pHdrs.emplace_back(Elf64_Phdr{PT_PHDR, PF_R, 0, 0, 0, 0, 0, 0});
-    // R LOAD segment, includes elf header
-    pHdrs.emplace_back(Elf64_Phdr{PT_LOAD, PF_R, 0, 0, 0, 0, 0, 0});
-    // RE LOAD segment, text
-    pHdrs.emplace_back(Elf64_Phdr{PT_LOAD, PF_R & PF_X, 0, 0, 0, 0, 0, 0});
-    // RW LOAD segment, data
-    pHdrs.emplace_back(Elf64_Phdr{PT_LOAD, PF_R & PF_W, 0, 0, 0, 0, 0, 0});
-    // R TLS segment
-    pHdrs.emplace_back(Elf64_Phdr{PT_TLS, PF_R, 0, 0, 0, 0, 0, 0});
+    sectionTable.outputShdrs[".shstrtab"] = Elf64_Shdr{strTabIndex, SHT_STRTAB, 0, 0, 0, strTabIndex + 1 + 10, 0, 0, 0, 0};
 }
 //---------------------------------------------------------------------------
 } // namespace cppld
