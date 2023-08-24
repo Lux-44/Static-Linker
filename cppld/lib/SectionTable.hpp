@@ -76,7 +76,7 @@ class SectionTable {
     //---------------------------------------------------------------------------
     /// Assigns addresses, offsets, and sizes to already sorted program and section headers
     void assignAddresses();
-    void processLoadSegment(OutputSegment& phdr, Elf64_Addr& vaddr, Elf64_Addr& offset);
+    void processLoadSegment(OutputSegment& segment, Elf64_Addr& vaddr, Elf64_Addr& offset);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
