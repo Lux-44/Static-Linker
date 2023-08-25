@@ -2,6 +2,7 @@
 #define H_lib_SectionTable
 //---------------------------------------------------------------------------
 #include "lib/Section.hpp"
+#include <array>
 #include <memory>
 #include <unordered_map>
 #include <vector>
@@ -22,7 +23,9 @@ class SectionTable {
     //---------------------------------------------------------------------------
     struct OutputSegment {
         //---------------------------------------------------------------------------
+        // Names of all sections that belong to this segment
         std::vector<std::string_view> sections;
+        // Program header for this segment
         Elf64_Phdr phdr;
         //---------------------------------------------------------------------------
     };
@@ -43,6 +46,7 @@ class SectionTable {
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
+    /// The names of the section headers grouped by type in the order as they will appear in the output
     /// R segment that will also include elf header
     std::vector<std::string_view> rOnlySections;
     /// RE text segment
@@ -54,10 +58,12 @@ class SectionTable {
     /// sections without alloc flag, excluding symtab, strtab, shstrtab
     std::vector<std::string_view> noAllocSections;
     //---------------------------------------------------------------------------
-    /// The final output shdrs
+    /// The final output shdrs mapped by their names
     std::unordered_map<std::string_view, Elf64_Shdr> outputShdrs;
     //---------------------------------------------------------------------------
-    std::vector<SectionTable::OutputSegment> pHdrs;
+    /// A maximum of 6 program headers will be generated and their order is fixed
+    /// Unnecessary headers are indicated by being left default
+    std::array<SectionTable::OutputSegment, 6> pHdrs;
     //---------------------------------------------------------------------------
     /// Adds the section, returns false in case of incompatible or invalid flags
     bool tryInsertSection(Section& section, std::string_view sectionName);
@@ -74,9 +80,15 @@ class SectionTable {
     /// Generates the needed program headers (missing offset, vaddr, paddr, filesz, memsz)
     void generatePhdrs();
     //---------------------------------------------------------------------------
+    /// Returns the number of actually generated program headers
+    Elf64_Half getNumPhdrs();
+    //---------------------------------------------------------------------------
     /// Assigns addresses, offsets, and sizes to already sorted program and section headers
     void assignAddresses();
+    //---------------------------------------------------------------------------
     void processLoadSegment(OutputSegment& segment, Elf64_Addr& vaddr, Elf64_Addr& offset);
+    //---------------------------------------------------------------------------
+    void processSections(const std::vector<std::string_view>& sections, Elf64_Addr& vaddr, Elf64_Addr& offset);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

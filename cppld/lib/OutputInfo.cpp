@@ -35,7 +35,7 @@ void OutputInfo::setOutHhdr() {
                         0,
                         sizeof(Elf64_Ehdr),
                         sizeof(Elf64_Phdr),
-                        static_cast<Elf64_Half>(sectionTable.pHdrs.size()),
+                        static_cast<Elf64_Half>(sectionTable.getNumPhdrs()),
                         sizeof(Elf64_Shdr),
                         static_cast<Elf64_Half>(sectionTable.outputShdrs.size()),
                         static_cast<Elf64_Half>(sectionTable.outputShdrs.size() - 1)};

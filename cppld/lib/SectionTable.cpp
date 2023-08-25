@@ -111,29 +111,44 @@ void SectionTable::sortSections()
             noAllocSections.push_back(it.first);
         }
     }
+    // TODO first this and then generate shdrs
 }
 //---------------------------------------------------------------------------
 void SectionTable::generatePhdrs()
 // Generates the needed program headers (missing offset, vaddr, paddr, filesz, memsz)
 {
     // R PHDR segment (always needed)
-    pHdrs.emplace_back(OutputSegment{std::vector<std::string_view>{}, Elf64_Phdr{PT_PHDR, PF_R, 0, 0, 0, 0, 0, alignof(Elf64_Phdr)}});
+    pHdrs[0] = OutputSegment{std::vector<std::string_view>{}, Elf64_Phdr{PT_PHDR, PF_R, 0, 0, 0, 0, 0, alignof(Elf64_Phdr)}};
     // R LOAD segment, includes elf header and program headers (always needed)
-    pHdrs.emplace_back(OutputSegment{rOnlySections, Elf64_Phdr{PT_LOAD, PF_R, 0, 0, 0, 0, 0, 0x1000}});
+    pHdrs[1] = OutputSegment{rOnlySections, Elf64_Phdr{PT_LOAD, PF_R, 0, 0, 0, 0, 0, 0x1000}};
     // RE LOAD segment, text
     if (!textSections.empty()) {
-        pHdrs.emplace_back(OutputSegment{textSections, Elf64_Phdr{PT_LOAD, PF_R & PF_X, 0, 0, 0, 0, 0, 0x1000}});
+        pHdrs[2] = OutputSegment{textSections, Elf64_Phdr{PT_LOAD, PF_R & PF_X, 0, 0, 0, 0, 0, 0x1000}};
     }
-    // RW LOAD segment, data, includes tls in logic but stored separately here
+    // RW LOAD segment, data, includes tls
     if (!(dataSections.empty() && tlsSections.empty())) {
-        pHdrs.emplace_back(OutputSegment{dataSections, Elf64_Phdr{PT_LOAD, PF_R & PF_W, 0, 0, 0, 0, 0, 0x1000}});
+        auto tlsdata = tlsSections;
+        tlsdata.insert(tlsdata.end(), dataSections.begin(), dataSections.end());
+        pHdrs[3] = OutputSegment{tlsdata, Elf64_Phdr{PT_LOAD, PF_R & PF_W, 0, 0, 0, 0, 0, 0x1000}};
     }
     // R TLS segment
     if (!tlsSections.empty()) {
-        pHdrs.emplace_back(OutputSegment{tlsSections, Elf64_Phdr{PT_TLS, PF_R, 0, 0, 0, 0, 0, 0}});
+        pHdrs[4] = OutputSegment{tlsSections, Elf64_Phdr{PT_TLS, PF_R, 0, 0, 0, 0, 0, 0}};
     }
     // RW GNU_STACK segment (offset, vaddr, paddr, filesize, memsize  = 0) (always needed)
-    pHdrs.emplace_back(OutputSegment{std::vector<std::string_view>{}, Elf64_Phdr{PT_GNU_STACK, PF_R & PF_W, 0, 0, 0, 0, 0, 0x10}});
+    pHdrs[5] = OutputSegment{std::vector<std::string_view>{}, Elf64_Phdr{PT_GNU_STACK, PF_R & PF_W, 0, 0, 0, 0, 0, 0x10}};
+}
+//---------------------------------------------------------------------------
+Elf64_Half SectionTable::getNumPhdrs()
+// Returns the number of actually generated program headers
+{
+    Elf64_Half size{0};
+    for (auto& it : pHdrs) {
+        if (it.phdr.p_type != PT_NULL) {
+            ++size;
+        }
+    }
+    return size;
 }
 //---------------------------------------------------------------------------
 void SectionTable::assignAddresses()
@@ -151,19 +166,44 @@ void SectionTable::assignAddresses()
     pHdrs[0].phdr.p_filesz = pHdrs.size() * sizeof(Elf64_Phdr);
     pHdrs[0].phdr.p_memsz = pHdrs[0].phdr.p_filesz;
 
-    // for each LOAD segment
-    for (size_t i{1}; i < pHdrs.size(); ++i) {
+    // Before first section of first segment increase offset and vaddr
+    vaddr += sizeof(Elf64_Ehdr) + sizeof(Elf64_Phdr) * getNumPhdrs();
+    offset += sizeof(Elf64_Ehdr) + sizeof(Elf64_Phdr) * getNumPhdrs();
+    processLoadSegment(pHdrs[1], vaddr, offset);
+
+    // First R LOAD needs to include ehdr and phdrs, correct segment sizes, offset, and vaddr manually
+    pHdrs[1].phdr.p_vaddr = 0x400000;
+    pHdrs[0].phdr.p_paddr = 0x400000;
+    pHdrs[1].phdr.p_offset = 0;
+    pHdrs[1].phdr.p_filesz = sizeof(Elf64_Ehdr) + sizeof(Elf64_Phdr) * getNumPhdrs();
+    pHdrs[1].phdr.p_memsz = sizeof(Elf64_Ehdr) + sizeof(Elf64_Phdr) * getNumPhdrs();
+
+    // The RE and RW segments may be empty but otherwise get processed normally
+    for (size_t i{2}; i < 3; ++i) {
         if (pHdrs[i].phdr.p_type == PT_LOAD) {
-            //idk which one it is
             processLoadSegment(pHdrs[i], vaddr, offset);
-        } else if (pHdrs[i].phdr.p_type == PT_TLS) {
-            // TLS segment reached, gets same offset and vaddr as last RW LOAD (data)
-        } else {
-            // no TLS segment
-            break;
         }
     }
+    // If a TLS segment exists, it receives the same vaddr and offset as the RW segment where the TLS sections are placed
+    if (pHdrs[4].phdr.p_type == PT_TLS) {
+        pHdrs[4].phdr.p_offset = pHdrs[3].phdr.p_offset;
+        pHdrs[4].phdr.p_vaddr = pHdrs[3].phdr.p_vaddr;
+        pHdrs[4].phdr.p_paddr = pHdrs[3].phdr.p_paddr;
+        // memsz is sum of section sizes
+        // filesz is memsz without NOBITS
+        for (auto& it : tlsSections) {
+            pHdrs[4].phdr.p_memsz += outputShdrs[it].sh_size;
+            if (outputShdrs[it].sh_type != SHT_NOBITS) {
+                pHdrs[4].phdr.p_filesz += outputShdrs[it].sh_size;
+            }
+        }
+    }
+    // Process the sections not covered by any segment
+    processSections(noAllocSections, vaddr, offset);
+    // Process symtab and strtabs
+    processSections(std::vector<std::string_view>{".symtab", ".strtab", ".shstrtab"}, vaddr, offset);
 }
+//TODO it seems NOBITS get addr from next not prev, determine if difference
 //---------------------------------------------------------------------------
 void SectionTable::processLoadSegment(OutputSegment& segment, Elf64_Addr& vaddr, Elf64_Addr& offset) {
     // Incfease to next page border
@@ -176,9 +216,15 @@ void SectionTable::processLoadSegment(OutputSegment& segment, Elf64_Addr& vaddr,
     segment.phdr.p_vaddr = vaddr;
     segment.phdr.p_paddr = vaddr;
 
-    Elf64_Xword filesz{0};
-    Elf64_Xword memsz{0};
-    for (auto& it : segment.sections) {
+    processSections(segment.sections, vaddr, offset);
+    // File size is difference in offsets
+    segment.phdr.p_filesz = offset - segment.phdr.p_offset;
+    // Mem size is difference in vaddrs
+    segment.phdr.p_memsz = vaddr - segment.phdr.p_vaddr;
+}
+//---------------------------------------------------------------------------
+void SectionTable::processSections(const std::vector<std::string_view>& sections, Elf64_Addr& vaddr, Elf64_Addr& offset) {
+    for (auto& it : sections) {
         // Check if vaddr == 0 mod align
         if (vaddr % outputShdrs[it].sh_addralign != 0) {
             // If not, increase both vaddr and offset
@@ -192,16 +238,12 @@ void SectionTable::processLoadSegment(OutputSegment& segment, Elf64_Addr& vaddr,
         // TLS & NOBITS does not occupy virtual memory
         if (!(outputShdrs[it].sh_type == SHT_NOBITS && (outputShdrs[it].sh_flags & SHF_TLS) != 0)) {
             vaddr += outputShdrs[it].sh_size;
-            memsz += outputShdrs[it].sh_size;
         }
         // NOBITS do not occupy space in file
         if (outputShdrs[it].sh_type != SHT_NOBITS) {
             offset += outputShdrs[it].sh_size;
-            filesz += outputShdrs[it].sh_size;
         }
     }
-    segment.phdr.p_filesz = filesz;
-    segment.phdr.p_memsz = memsz;
 }
 //---------------------------------------------------------------------------
 } // namespace cppld
