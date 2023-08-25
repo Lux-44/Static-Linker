@@ -28,7 +28,7 @@ class CommandLineParser {
     /// Represents the effects of the command line args
     struct Settings {
         /// The name of the output file
-        std::string_view outputFile{"a.out"};
+        std::string outputFile{"a.out"};
         /// The entry symbol
         std::string_view entrySymbol{"_start"};
         /// True if linking against shared libraries is enabled

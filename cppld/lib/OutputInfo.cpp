@@ -1,5 +1,8 @@
 #include "lib/OutputInfo.hpp"
+#include "lib/FDWrapper.hpp"
 #include <array>
+#include <fcntl.h>
+#include <unistd.h>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
@@ -73,6 +76,11 @@ void OutputInfo::generateShdrs()
     strTabIndex += 8;
     /// Header for .shstrtab
     sectionTable.outputShdrs[".shstrtab"] = Elf64_Shdr{strTabIndex, SHT_STRTAB, 0, 0, 0, strTabIndex + 1 + 10, 0, 0, 0, 0};
+}
+//---------------------------------------------------------------------------
+void OutputInfo::writeOutputFile(const std::string& fileName) {
+    FDWrapper outFile{fileName, O_CREAT | O_WRONLY | O_APPEND};
+    // write(outFile.fd, outHdr, sizeof(Elf64_Ehdr));
 }
 //---------------------------------------------------------------------------
 } // namespace cppld

@@ -123,20 +123,20 @@ void SectionTable::generatePhdrs()
     pHdrs[1] = OutputSegment{rOnlySections, Elf64_Phdr{PT_LOAD, PF_R, 0, 0, 0, 0, 0, 0x1000}};
     // RE LOAD segment, text
     if (!textSections.empty()) {
-        pHdrs[2] = OutputSegment{textSections, Elf64_Phdr{PT_LOAD, PF_R & PF_X, 0, 0, 0, 0, 0, 0x1000}};
+        pHdrs[2] = OutputSegment{textSections, Elf64_Phdr{PT_LOAD, PF_R | PF_X, 0, 0, 0, 0, 0, 0x1000}};
     }
     // RW LOAD segment, data, includes tls
     if (!(dataSections.empty() && tlsSections.empty())) {
         auto tlsdata = tlsSections;
         tlsdata.insert(tlsdata.end(), dataSections.begin(), dataSections.end());
-        pHdrs[3] = OutputSegment{tlsdata, Elf64_Phdr{PT_LOAD, PF_R & PF_W, 0, 0, 0, 0, 0, 0x1000}};
+        pHdrs[3] = OutputSegment{tlsdata, Elf64_Phdr{PT_LOAD, PF_R | PF_W, 0, 0, 0, 0, 0, 0x1000}};
     }
     // R TLS segment
     if (!tlsSections.empty()) {
         pHdrs[4] = OutputSegment{tlsSections, Elf64_Phdr{PT_TLS, PF_R, 0, 0, 0, 0, 0, 0}};
     }
     // RW GNU_STACK segment (offset, vaddr, paddr, filesize, memsize  = 0) (always needed)
-    pHdrs[5] = OutputSegment{std::vector<std::string_view>{}, Elf64_Phdr{PT_GNU_STACK, PF_R & PF_W, 0, 0, 0, 0, 0, 0x10}};
+    pHdrs[5] = OutputSegment{std::vector<std::string_view>{}, Elf64_Phdr{PT_GNU_STACK, PF_R | PF_W, 0, 0, 0, 0, 0, 0x10}};
 }
 //---------------------------------------------------------------------------
 Elf64_Half SectionTable::getNumPhdrs()

@@ -5,6 +5,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <string_view>
+#include <fcntl.h>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
@@ -37,7 +38,7 @@ void Linker::processFile(const std::string& fileName)
 // Attempts to open the file and determine if it is an object or archive, throws std::runtime_error if this fails
 {
     // Open file
-    FDWrapper file{fileName};
+    FDWrapper file{fileName, O_RDONLY};
 
     if (file.size < 8) {
         throw std::runtime_error("ERROR: size of file " + fileName + " is less than 8 byte");
@@ -119,9 +120,9 @@ int Linker::link(std::vector<std::string_view>& args)
     outputInfo.sectionTable.sortSections();
     //TODO scan relocations
     scanRelocations();
-    //TODO generate program headers
     outputInfo.sectionTable.generatePhdrs();
-    // TODO assign virtual addresses
+
+    outputInfo.writeOutputFile(settings.outputFile);
     return 0;
 }
 //---------------------------------------------------------------------------
