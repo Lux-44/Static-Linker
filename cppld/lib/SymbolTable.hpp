@@ -1,7 +1,8 @@
 #ifndef H_lib_SymbolTable
 #define H_lib_SymbolTable
 //---------------------------------------------------------------------------
-#include "lib/Section.hpp"
+#include "lib/FDWrapper.hpp"
+#include "lib/InputSection.hpp"
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -19,12 +20,12 @@ class SymbolTable {
         Elf64_Sym definition;
         //---------------------------------------------------------------------------
         /// Pointer to the section it is relative to
-        std::shared_ptr<Section> section;
+        std::shared_ptr<InputSection> section;
         //---------------------------------------------------------------------------
         /// The default symbol definition is weak and undefined with all other attributes set to 0
         SymbolDef() : definition({0, ELF64_ST_INFO(STB_WEAK, STT_NOTYPE), STV_DEFAULT, SHN_UNDEF, 0, 0}) {}
         //---------------------------------------------------------------------------
-        SymbolDef(Elf64_Sym& definition, std::shared_ptr<Section>& section) : definition(definition), section(section) {}
+        SymbolDef(Elf64_Sym& definition, std::shared_ptr<InputSection>& section) : definition(definition), section(section) {}
         //---------------------------------------------------------------------------
         SymbolDef(SymbolDef&&) noexcept = default;
         SymbolDef& operator=(SymbolDef&& other) noexcept = default;
@@ -42,16 +43,20 @@ class SymbolTable {
     public:
     //---------------------------------------------------------------------------
     /// Adds a symbol, returns a shared pointer to the SymbolDef
-    virtual std::shared_ptr<SymbolDef> addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section) = 0;
+    virtual std::shared_ptr<SymbolDef> addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section) = 0;
     //---------------------------------------------------------------------------
     /// Returns the names of all symbols which remain globally undefined and require archive search
-    std::vector<std::string_view> getGlobalUndef();
+    //  std::vector<std::string_view> getGlobalUndef();
     //---------------------------------------------------------------------------
     /// Returns the size of the symbol table in byte
     size_t getSymTabSize();
     //---------------------------------------------------------------------------
     /// Returns the size of the string table needed for this symbol table in byte (missing first null byte)
     size_t getStrTabSize();
+    //---------------------------------------------------------------------------
+    void writeSymTab(FDWrapper& outFile);
+    //---------------------------------------------------------------------------
+    void writeStrTab(FDWrapper& outFile, size_t indOffset);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
@@ -61,7 +66,7 @@ class LocalSymbolTable : public SymbolTable {
     public:
     //---------------------------------------------------------------------------
     /// Adds a symbol, returns a shared pointer to the SymbolDef
-    std::shared_ptr<SymbolDef> addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section) override;
+    std::shared_ptr<SymbolDef> addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section) override;
     //---------------------------------------------------------------------------
     /// Returns the first index of a non-local symbol
     Elf64_Word getSeparatorIndex();
@@ -72,15 +77,15 @@ class LocalSymbolTable : public SymbolTable {
 class GlobalSymbolTable : public SymbolTable {
     //---------------------------------------------------------------------------
     /// Adds a global symbol, returns a shared pointer to the SymbolDef, throws an std::runtime_error in case of definition conflicts
-    std::shared_ptr<SymbolDef> addGlobalSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section);
+    std::shared_ptr<SymbolDef> addGlobalSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section);
     //---------------------------------------------------------------------------
     /// Adds a weak symbol, returns a shared pointer to the SymbolDef
-    std::shared_ptr<SymbolDef> addWeakSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section);
+    std::shared_ptr<SymbolDef> addWeakSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section);
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
     /// Adds a global or weak symbol, returns a shared pointer to the SymbolDef
-    std::shared_ptr<SymbolDef> addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<Section>& section) override;
+    std::shared_ptr<SymbolDef> addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section) override;
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

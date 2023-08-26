@@ -80,9 +80,9 @@ void Linker::processArchive(FDWrapper& file)
 }
 //---------------------------------------------------------------------------
 bool Linker::archiveSearch() {
-    auto globUndef{outputInfo.globSymTable.getGlobalUndef()};
+    /*auto globUndef{outputInfo.globSymTable.getGlobalUndef()};
     while (!globUndef.empty()) {
-    }
+    }*/
     return true;
 }
 //---------------------------------------------------------------------------

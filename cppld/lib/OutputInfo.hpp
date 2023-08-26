@@ -1,6 +1,7 @@
 #ifndef H_lib_OutputInfo
 #define H_lib_OutputInfo
 //---------------------------------------------------------------------------
+#include "lib/FDWrapper.hpp"
 #include "lib/SectionTable.hpp"
 #include "lib/SymbolTable.hpp"
 #include "lib/TempMemory.hpp"

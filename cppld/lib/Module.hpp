@@ -2,8 +2,8 @@
 #define H_lib_Module
 //---------------------------------------------------------------------------
 #include "lib/FDWrapper.hpp"
+#include "lib/InputSection.hpp"
 #include "lib/OutputInfo.hpp"
-#include "lib/Section.hpp"
 #include "lib/SymbolTable.hpp"
 #include "lib/TempMemory.hpp"
 #include <unordered_set>
@@ -20,7 +20,7 @@ struct Module : public std::enable_shared_from_this<Module> {
     size_t mapSize;
     //---------------------------------------------------------------------------
     /// A map of all sections of the file that reach the output file by their original index
-    std::unordered_map<size_t, std::shared_ptr<Section>> sections;
+    std::unordered_map<size_t, std::shared_ptr<InputSection>> sections;
     //---------------------------------------------------------------------------
     /// The file's symbol table header
     Elf64_Shdr symTabHdr;

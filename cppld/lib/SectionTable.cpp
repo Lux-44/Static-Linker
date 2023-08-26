@@ -1,4 +1,5 @@
 #include "lib/SectionTable.hpp"
+#include "lib/Module.hpp"
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
@@ -18,17 +19,17 @@ bool checkFlags(Elf64_Xword flags)
 //---------------------------------------------------------------------------
 } // namespace
 //---------------------------------------------------------------------------
-bool SectionTable::addSection(Section& section, std::string_view sectionName)
+bool SectionTable::addInputSection(InputSection& section, std::string_view sectionName)
 // Adds the section, returns false on incompatible flags
 {
     if (inputSections.find(sectionName) == inputSections.end()) {
         // If section is not yet in output
         sectionFlags[sectionName] = section.sectionHdr.sh_flags;
-        inputSections[sectionName].emplace_back(std::make_shared<Section>(section));
+        inputSections[sectionName].emplace_back(std::make_shared<InputSection>(section));
         return true;
     } else if (section.sectionHdr.sh_flags == sectionFlags[sectionName]) {
         // If section is in output and flags match
-        inputSections[sectionName].emplace_back(std::make_shared<Section>(section));
+        inputSections[sectionName].emplace_back(std::make_shared<InputSection>(section));
         return true;
     } else {
         // Incompatible flags
@@ -37,12 +38,22 @@ bool SectionTable::addSection(Section& section, std::string_view sectionName)
     }
 }
 //---------------------------------------------------------------------------
-SectionTable::SectSizeAlign SectionTable::iterateInputSections(std::string_view sectionName)
-// Sums over the input section sizes to return the size and alignment of an output section
+SectionTable::SectSizeAlign SectionTable::iterateInputSections(std::string_view sectionName, size_t index)
+// Assigns offset within output section to input sections, returns the size and alignment of the output section
 {
     SectSizeAlign info{0, 0};
     for (auto& it : inputSections[sectionName]) {
+        // Check if padding before input section necessary
+        if ((info.size % it->sectionHdr.sh_addralign) != 0) {
+            info.size += it->sectionHdr.sh_addralign - (info.size % it->sectionHdr.sh_addralign);
+        }
+        // Offset of the input section is current size
+        it->OutSectOffset = info.size;
+        it->OutSectOffset = index;
+
         info.size += it->sectionHdr.sh_size;
+
+        // Update alignment of the output section
         if (it->sectionHdr.sh_addralign > info.align) {
             info.align = it->sectionHdr.sh_addralign;
         }
@@ -50,7 +61,7 @@ SectionTable::SectSizeAlign SectionTable::iterateInputSections(std::string_view 
     return info;
 }
 //---------------------------------------------------------------------------
-bool SectionTable::tryInsertSection(Section& section, std::string_view sectionName)
+bool SectionTable::sortInputSection(InputSection& section, std::string_view sectionName)
 // Adds the section, returns false in case of incompatible or invalid flags
 {
     if (checkFlags(section.sectionHdr.sh_flags)) {
@@ -59,11 +70,11 @@ bool SectionTable::tryInsertSection(Section& section, std::string_view sectionNa
             ".rodata", ".ldata", ".tdata", ".text", ".lbss", ".tbss", ".data", ".bss"};
         for (auto prefix : prefixes) {
             if (sectionName.starts_with(prefix)) {
-                return addSection(section, prefix);
+                return addInputSection(section, prefix);
             }
         }
         // Unrecognized section
-        return addSection(section, sectionName);
+        return addInputSection(section, sectionName);
     } else {
         // Invalid flags
         // TODO here be error
@@ -82,11 +93,11 @@ size_t SectionTable::getShStrTabSize()
     return size;
 }
 //---------------------------------------------------------------------------
-void SectionTable::addOutShdr(std::string_view name, Elf64_Word& strTabIndex)
+void SectionTable::addOutputShdr(std::string_view name, Elf64_Word& strTabIndex)
 // Adds a single output Shdr taking necessary info from the corresponding input section
 {
-    // Iterate over input sections to determine size and align
-    auto info{iterateInputSections(name)};
+    // Determine size and alignment
+    auto info{iterateInputSections(name, outputShdrs.size())};
 
     outputShdrs["info"] = Elf64_Shdr{strTabIndex, inputSections[name][0]->sectionHdr.sh_type,
                                      sectionFlags[name], 0, 0, info.size, 0, 0, info.align, 0};
@@ -226,6 +237,7 @@ void SectionTable::processLoadSegment(OutputSegment& segment, Elf64_Addr& vaddr,
 void SectionTable::processSections(const std::vector<std::string_view>& sections, Elf64_Addr& vaddr, Elf64_Addr& offset) {
     for (auto& it : sections) {
         // Check if vaddr == 0 mod align
+        // TODO check if offset aligned
         if (vaddr % outputShdrs[it].sh_addralign != 0) {
             // If not, increase both vaddr and offset
             auto incr{outputShdrs[it].sh_addralign - (vaddr % outputShdrs[it].sh_addralign)};
@@ -243,6 +255,25 @@ void SectionTable::processSections(const std::vector<std::string_view>& sections
         if (outputShdrs[it].sh_type != SHT_NOBITS) {
             offset += outputShdrs[it].sh_size;
         }
+    }
+}
+//---------------------------------------------------------------------------
+void SectionTable::writeOutputSection(FDWrapper& outFile, std::string_view name)
+// Writes a single output section to the file
+{
+    auto& shdr{outputShdrs[name]};
+    // If NOBITS, do not write
+    if (shdr.sh_type == SHT_NOBITS) {
+        return;
+    }
+    // Set offset according to shdr
+    lseek(outFile.fd, shdr.sh_offset, SEEK_SET);
+    // Iterate over input sections
+    for (auto& inSect : inputSections[name]) {
+        // Set the file offset according to the inout section's internal offset
+        lseek(outFile.fd, shdr.sh_offset + inSect->OutSectOffset, SEEK_SET);
+        // Access the mapped memory through the module
+        write(outFile.fd, static_cast<unsigned char*>(inSect->module.lock()->map) + inSect->sectionHdr.sh_offset, inSect->sectionHdr.sh_size);
     }
 }
 //---------------------------------------------------------------------------

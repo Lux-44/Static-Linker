@@ -63,9 +63,9 @@ bool Module::processSectionHdrTab(OutputInfo& outputInfo)
         if (auto length{getStringLength(shStrTab, shdrTable[i].sh_name)}; length != 0 && shdrTable[i].sh_type != SHT_NULL && shdrTable[i].sh_type != SHT_STRTAB) {
             if (supportedTypes.contains(shdrTable[i].sh_type)) {
                 // Give the section a pointer to its module
-                Section section{shdrTable[i], shared_from_this()};
-                if (outputInfo.sectionTable.tryInsertSection(section, std::string_view{shStrTab + shdrTable[i].sh_name, length})) {
-                    sections.emplace(i, std::make_shared<Section>(section));
+                InputSection section{shdrTable[i], shared_from_this()};
+                if (outputInfo.sectionTable.sortInputSection(section, std::string_view{shStrTab + shdrTable[i].sh_name, length})) {
+                    sections.emplace(i, std::make_shared<InputSection>(section));
                 } else {
                     // TODO error state
                     std::cerr << "ERROR: symbol could not be processed" << std::endl;
@@ -133,7 +133,7 @@ bool Module::processLocalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<E
         if (auto length{getStringLength(strTab, symTab[i].st_name)}; length != 0) {
             // ignore symbols without name
             auto symName = std::string{strTab + symTab[i].st_name, length};
-            auto sectPtr{sections.contains(symTab[i].st_shndx) ? sections[symTab[i].st_shndx] : std::shared_ptr<Section>()};
+            auto sectPtr{sections.contains(symTab[i].st_shndx) ? sections[symTab[i].st_shndx] : std::shared_ptr<InputSection>()};
             symbolRefs.emplace(symName, outputInfo.locSymTable.addSymbol(symName, symTab[i], sectPtr));
             symbolNames.emplace(i, symName);
         }
@@ -163,7 +163,7 @@ bool Module::processGlobalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<
             auto symName = std::string{strTab + symTab[i].st_name, length};
 
             // Needs pointer to its section, empty signifies lost section
-            auto sectPtr{sections.contains(symTab[i].st_shndx) ? sections[symTab[i].st_shndx] : std::shared_ptr<Section>()};
+            auto sectPtr{sections.contains(symTab[i].st_shndx) ? sections[symTab[i].st_shndx] : std::shared_ptr<InputSection>()};
             symbolRefs.emplace(symName, outputInfo.globSymTable.addSymbol(symName, symTab[i], sectPtr));
             symbolNames.emplace(i, symName);
         }

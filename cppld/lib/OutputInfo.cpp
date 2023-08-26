@@ -1,8 +1,5 @@
 #include "lib/OutputInfo.hpp"
-#include "lib/FDWrapper.hpp"
-#include <array>
 #include <fcntl.h>
-#include <unistd.h>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
@@ -53,21 +50,20 @@ void OutputInfo::generateShdrs()
     // Section header table strtab index
     Elf64_Word strTabIndex{1};
     for (auto& name : sectionTable.rOnlySections) {
-        sectionTable.addOutShdr(name, strTabIndex);
+        sectionTable.addOutputShdr(name, strTabIndex);
     }
     for (auto& name : sectionTable.textSections) {
-        sectionTable.addOutShdr(name, strTabIndex);
+        sectionTable.addOutputShdr(name, strTabIndex);
     }
     for (auto& name : sectionTable.tlsSections) {
-        sectionTable.addOutShdr(name, strTabIndex);
+        sectionTable.addOutputShdr(name, strTabIndex);
     }
     for (auto& name : sectionTable.dataSections) {
-        sectionTable.addOutShdr(name, strTabIndex);
+        sectionTable.addOutputShdr(name, strTabIndex);
     }
     for (auto& name : sectionTable.noAllocSections) {
-        sectionTable.addOutShdr(name, strTabIndex);
+        sectionTable.addOutputShdr(name, strTabIndex);
     }
-    // TODO missing address and offset and address align
     /// Header for .symtab
     sectionTable.outputShdrs[".symtab"] = Elf64_Shdr{strTabIndex, SHT_SYMTAB, 0, 0, 0, 1 + locSymTable.getSymTabSize() + globSymTable.getSymTabSize(), static_cast<Elf64_Word>(sectionTable.outputShdrs.size() + 1), locSymTable.getSeparatorIndex(), 0, sizeof(Elf64_Sym)};
     strTabIndex += 8;
@@ -75,12 +71,79 @@ void OutputInfo::generateShdrs()
     sectionTable.outputShdrs[".strtab"] = Elf64_Shdr{strTabIndex, SHT_STRTAB, 0, 0, 0, locSymTable.getStrTabSize() + globSymTable.getStrTabSize(), 0, 0, 0, 0};
     strTabIndex += 8;
     /// Header for .shstrtab
+    // TODO missing size
     sectionTable.outputShdrs[".shstrtab"] = Elf64_Shdr{strTabIndex, SHT_STRTAB, 0, 0, 0, strTabIndex + 1 + 10, 0, 0, 0, 0};
 }
 //---------------------------------------------------------------------------
 void OutputInfo::writeOutputFile(const std::string& fileName) {
-    FDWrapper outFile{fileName, O_CREAT | O_WRONLY | O_APPEND};
-    // write(outFile.fd, outHdr, sizeof(Elf64_Ehdr));
+    FDWrapper outFile{fileName, O_CREAT | O_WRONLY};
+    // Write ehdr
+    write(outFile.fd, &outHdr, sizeof(Elf64_Ehdr));
+    // Write phdrs
+    for (auto& phdr : sectionTable.pHdrs) {
+        write(outFile.fd, &phdr, sizeof(Elf64_Phdr));
+    }
+
+    // Write sections
+    for (auto& name : sectionTable.rOnlySections) {
+        sectionTable.writeOutputSection(outFile, name);
+    }
+    for (auto& name : sectionTable.textSections) {
+        sectionTable.writeOutputSection(outFile, name);
+    }
+    for (auto& name : sectionTable.tlsSections) {
+        sectionTable.writeOutputSection(outFile, name);
+    }
+    for (auto& name : sectionTable.dataSections) {
+        sectionTable.writeOutputSection(outFile, name);
+    }
+    for (auto& name : sectionTable.noAllocSections) {
+        sectionTable.writeOutputSection(outFile, name);
+    }
+
+    // Write symtab
+    lseek(outFile.fd, sectionTable.outputShdrs[".symtab"].sh_offset, SEEK_SET);
+    locSymTable.writeSymTab(outFile);
+    globSymTable.writeSymTab(outFile);
+
+    // Write strtab
+    lseek(outFile.fd, sectionTable.outputShdrs[".strtab"].sh_offset, SEEK_SET);
+    locSymTable.writeStrTab(outFile, 0);
+    globSymTable.writeStrTab(outFile, locSymTable.getStrTabSize());
+
+    // Write shstrtab
+    lseek(outFile.fd, sectionTable.outputShdrs[".shstrtab"].sh_offset, SEEK_SET);
+
+    // Write section headers
+    //TODO first null byte
+    std::string nullByte{0};
+    write(outFile.fd, &nullByte, 1);
+    for (auto& name : sectionTable.rOnlySections) {
+        write(outFile.fd, &name, name.size());
+        write(outFile.fd, &nullByte, 1);
+    }
+    for (auto& name : sectionTable.textSections) {
+        write(outFile.fd, &name, name.size());
+        write(outFile.fd, &nullByte, 1);
+    }
+    for (auto& name : sectionTable.tlsSections) {
+        write(outFile.fd, &name, name.size());
+        write(outFile.fd, &nullByte, 1);
+    }
+    for (auto& name : sectionTable.dataSections) {
+        write(outFile.fd, &name, name.size());
+        write(outFile.fd, &nullByte, 1);
+    }
+    for (auto& name : sectionTable.noAllocSections) {
+        write(outFile.fd, &name, name.size());
+        write(outFile.fd, &nullByte, 1);
+    }
+    write(outFile.fd, ".symtab", 7);
+    write(outFile.fd, &nullByte, 1);
+    write(outFile.fd, "strtab", 7);
+    write(outFile.fd, &nullByte, 1);
+    write(outFile.fd, ".shstrtab", 9);
+    write(outFile.fd, &nullByte, 1);
 }
 //---------------------------------------------------------------------------
 } // namespace cppld

@@ -1,4 +1,4 @@
-#include "lib/Section.hpp"
+#include "lib/InputSection.hpp"
 #include "lib/Module.hpp"
 #include "lib/OutputInfo.hpp"
 #include "lib/TempMemory.hpp"

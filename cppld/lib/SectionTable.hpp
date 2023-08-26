@@ -1,7 +1,8 @@
 #ifndef H_lib_SectionTable
 #define H_lib_SectionTable
 //---------------------------------------------------------------------------
-#include "lib/Section.hpp"
+#include "lib/FDWrapper.hpp"
+#include "lib/InputSection.hpp"
 #include <array>
 #include <memory>
 #include <unordered_map>
@@ -14,8 +15,10 @@ class SectionTable {
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
+    /// Holds size and alignment of an output section
     struct SectSizeAlign {
         //---------------------------------------------------------------------------
+        /// sum of sizes according to the input section headers
         Elf64_Xword size;
         Elf64_Xword align;
         //---------------------------------------------------------------------------
@@ -32,17 +35,17 @@ class SectionTable {
     //---------------------------------------------------------------------------
     private:
     //---------------------------------------------------------------------------
-    /// Mapping of all output section names to the input sections which will end up in them
-    std::unordered_map<std::string_view, std::vector<std::shared_ptr<Section>>> inputSections;
+    /// Mapping of all output section names to their input sections
+    std::unordered_map<std::string_view, std::vector<std::shared_ptr<InputSection>>> inputSections;
     //---------------------------------------------------------------------------
     /// Mapping of all output section names to their flags
     std::unordered_map<std::string_view, Elf64_Xword> sectionFlags;
     //---------------------------------------------------------------------------
     /// Adds the section, returns false on incompatible flags
-    bool addSection(Section& section, std::string_view sectionName);
+    bool addInputSection(InputSection& section, std::string_view sectionName);
     //---------------------------------------------------------------------------
-    /// Sums over the input section sizes to return the size and alignment of an output section
-    SectSizeAlign iterateInputSections(std::string_view sectionName);
+    /// Assigns offset within output section to input sections, returns the size and alignment of the output section
+    SectSizeAlign iterateInputSections(std::string_view sectionName, size_t index);
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
@@ -66,7 +69,7 @@ class SectionTable {
     std::array<SectionTable::OutputSegment, 6> pHdrs;
     //---------------------------------------------------------------------------
     /// Adds the section, returns false in case of incompatible or invalid flags
-    bool tryInsertSection(Section& section, std::string_view sectionName);
+    bool sortInputSection(InputSection& section, std::string_view sectionName);
     //---------------------------------------------------------------------------
     /// Returns the size of the string table needed for this section header table in byte (missing first null byte)
     size_t getShStrTabSize();
@@ -75,7 +78,7 @@ class SectionTable {
     void sortSections();
     //---------------------------------------------------------------------------
     /// Adds a single output Shdr taking necessary info the corresponding input section
-    void addOutShdr(std::string_view name, Elf64_Word& strTabIndex);
+    void addOutputShdr(std::string_view name, Elf64_Word& strTabIndex);
     //---------------------------------------------------------------------------
     /// Generates the needed program headers (missing offset, vaddr, paddr, filesz, memsz)
     void generatePhdrs();
@@ -89,6 +92,9 @@ class SectionTable {
     void processLoadSegment(OutputSegment& segment, Elf64_Addr& vaddr, Elf64_Addr& offset);
     //---------------------------------------------------------------------------
     void processSections(const std::vector<std::string_view>& sections, Elf64_Addr& vaddr, Elf64_Addr& offset);
+    //---------------------------------------------------------------------------
+    /// Writes a single output section to the file
+    void writeOutputSection(FDWrapper& outFile, std::string_view name);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
