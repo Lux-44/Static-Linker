@@ -49,7 +49,7 @@ void Linker::processFile(const std::string& fileName)
         throw std::runtime_error("ERROR: file " + fileName + " could not be read");
     }
     // Reset the file offset
-    if (lseek(file.fd, -8, SEEK_CUR) != 0) {
+    if (lseek(file.fd, 0, SEEK_SET) != 0) {
         throw std::runtime_error("ERROR: offset of file " + fileName + " could not be reset");
     }
 
@@ -121,6 +121,8 @@ int Linker::link(std::vector<std::string_view>& args)
     //TODO scan relocations
     scanRelocations();
     outputInfo.sectionTable.generatePhdrs();
+
+    outputInfo.sectionTable.assignAddresses();
 
     outputInfo.writeOutputFile(settings.outputFile);
     return 0;

@@ -14,32 +14,7 @@ void OutputInfo::allocateTables() {
 
     //TODO allocate got
 }
-//---------------------------------------------------------------------------
-void OutputInfo::setOutHhdr() {
-    //TODO missing entry, and phoff, and shoff
-    outHdr = Elf64_Ehdr{{ELFMAG0,
-                         ELFMAG1,
-                         ELFMAG2,
-                         ELFMAG3,
-                         ELFCLASS64,
-                         ELFDATA2LSB,
-                         EV_CURRENT,
-                         ELFOSABI_NONE,
-                         0, 9, 0, 0, 0, 0, 0, 16},
-                        ET_EXEC,
-                        EM_NONE,
-                        EV_CURRENT,
-                        0,
-                        0,
-                        0,
-                        0,
-                        sizeof(Elf64_Ehdr),
-                        sizeof(Elf64_Phdr),
-                        static_cast<Elf64_Half>(sectionTable.getNumPhdrs()),
-                        sizeof(Elf64_Shdr),
-                        static_cast<Elf64_Half>(sectionTable.outputShdrs.size()),
-                        static_cast<Elf64_Half>(sectionTable.outputShdrs.size() - 1)};
-}
+
 //---------------------------------------------------------------------------
 void OutputInfo::generateShdrs()
 // Generates the output section headers, requires information from the symbol tables
@@ -75,10 +50,13 @@ void OutputInfo::generateShdrs()
     sectionTable.outputShdrs[".shstrtab"] = Elf64_Shdr{strTabIndex, SHT_STRTAB, 0, 0, 0, strTabIndex + 1 + 10, 0, 0, 0, 0};
 }
 //---------------------------------------------------------------------------
-void OutputInfo::writeOutputFile(const std::string& fileName) {
+void OutputInfo::writeOutputFile(const std::string& fileName)
+// Open the output file and write individual components
+{
     FDWrapper outFile{fileName, O_CREAT | O_WRONLY};
-    // Write ehdr
-    write(outFile.fd, &outHdr, sizeof(Elf64_Ehdr));
+    //ELF header is written last
+    lseek(outFile.fd, sizeof(Elf64_Ehdr), SEEK_SET);
+
     // Write phdrs
     for (auto& phdr : sectionTable.pHdrs) {
         write(outFile.fd, &phdr, sizeof(Elf64_Phdr));
@@ -144,6 +122,39 @@ void OutputInfo::writeOutputFile(const std::string& fileName) {
     write(outFile.fd, &nullByte, 1);
     write(outFile.fd, ".shstrtab", 9);
     write(outFile.fd, &nullByte, 1);
+
+    writeOutHdr(outFile);
+}
+//---------------------------------------------------------------------------
+void OutputInfo::writeOutHdr(FDWrapper& outFile)
+// Generates and writes the ELF header of the file
+{
+    //TODO missing entry, and phoff, and shoff
+    Elf64_Ehdr outHdr = Elf64_Ehdr{{ELFMAG0,
+                                    ELFMAG1,
+                                    ELFMAG2,
+                                    ELFMAG3,
+                                    ELFCLASS64,
+                                    ELFDATA2LSB,
+                                    EV_CURRENT,
+                                    ELFOSABI_NONE,
+                                    0, 9, 0, 0, 0, 0, 0, 16},
+                                   ET_EXEC,
+                                   EM_NONE,
+                                   EV_CURRENT,
+                                   0,
+                                   0,
+                                   0,
+                                   0,
+                                   sizeof(Elf64_Ehdr),
+                                   sizeof(Elf64_Phdr),
+                                   static_cast<Elf64_Half>(sectionTable.getNumPhdrs()),
+                                   sizeof(Elf64_Shdr),
+                                   static_cast<Elf64_Half>(sectionTable.outputShdrs.size()),
+                                   static_cast<Elf64_Half>(sectionTable.outputShdrs.size() - 1)};
+    // Write ehdr
+    lseek(outFile.fd, 0, SEEK_SET);
+    write(outFile.fd, &outHdr, sizeof(Elf64_Ehdr));
 }
 //---------------------------------------------------------------------------
 } // namespace cppld

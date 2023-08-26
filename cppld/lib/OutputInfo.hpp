@@ -24,16 +24,16 @@ struct OutputInfo {
     //---------------------------------------------------------------------------
     SectionTable sectionTable;
     //---------------------------------------------------------------------------
-    Elf64_Ehdr outHdr;
-    //---------------------------------------------------------------------------
     void allocateTables();
-    //---------------------------------------------------------------------------
-    void setOutHhdr();
     //---------------------------------------------------------------------------
     /// Generates the output section headers, requires information from the symbol tables
     void generateShdrs();
     //---------------------------------------------------------------------------
+    /// Open the output file and write individual components
     void writeOutputFile(const std::string& fileName);
+    //---------------------------------------------------------------------------
+    /// Generates and writes the ELF header of the file
+    void writeOutHdr(FDWrapper& outFile);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
