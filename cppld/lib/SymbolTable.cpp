@@ -29,9 +29,14 @@ size_t SymbolTable::getStrTabSize()
     return size;
 }
 //---------------------------------------------------------------------------
-void SymbolTable::writeSymTab(FDWrapper& outFile) {
+void SymbolTable::writeSymTab(FDWrapper& outFile, std::string& strtab)
+// Writes the symbol table to the file, constructs the strtab along with it
+{
     for (auto& it : symbolTable) {
         auto& symDef{it.second};
+        symDef->definition.st_name = strtab.size();
+        strtab.append(it.first);
+        strtab.append(0);
 
         if (symDef->section) {
             // TODO is this a place for relocation?
@@ -44,21 +49,16 @@ void SymbolTable::writeSymTab(FDWrapper& outFile) {
     }
 }
 //---------------------------------------------------------------------------
-void SymbolTable::writeStrTab(FDWrapper& outFile, size_t indOffset) {
-    std::string nullByte{0};
-    if (indOffset == 0) {
-        //First symtab to write, needs to write initial null byte
-        write(outFile.fd, &nullByte, 1);
+Elf64_Addr SymbolTable::getEntry(std::string_view name) {
+    if (symbolTable.contains(name)) {
+        return symbolTable[name]->definition.st_value;
     }
-    /* for (auto& it : symbolTable) {
-        // TODO a symbol needs its index as a name, writing symtab first is an issue
-        // write name, give index to symbol
-    }*/
+    return 0;
 }
 //---------------------------------------------------------------------------
 /// Implementation of LocalSymbolTable
 //---------------------------------------------------------------------------
-std::shared_ptr<SymbolTable::SymbolDef> LocalSymbolTable::addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section)
+std::shared_ptr<SymbolTable::SymbolDef> LocalSymbolTable::addSymbol(std::string_view name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section)
 // Adds a symbol, returns a shared pointer to the SymbolDef
 {
     // TODO maybe check if name already in use
@@ -74,9 +74,33 @@ Elf64_Word LocalSymbolTable::getSeparatorIndex()
     return symbolTable.size() + 1;
 }
 //---------------------------------------------------------------------------
+void LocalSymbolTable::writeSymTab(FDWrapper& outFile, std::string& strtab)
+// Writes the symbol table to the file with an additional null entry, constructs the strtab along with it
+{
+    strtab.append(0);
+    Elf64_Sym nullEntry{0, 0, 0, 0, 0, SHN_UNDEF};
+    write(outFile.fd, &nullEntry, sizeof(Elf64_Sym));
+
+    for (auto& it : symbolTable) {
+        auto& symDef{it.second};
+        symDef->definition.st_name = strtab.size();
+        strtab.append(it.first);
+        strtab.append(0);
+
+        if (symDef->section) {
+            // TODO is this a place for relocation?
+            symDef->definition.st_shndx = symDef->section->OutSectIndex;
+            symDef->definition.st_value += symDef->section->OutSectOffset;
+        } else {
+            // Section the symbol used to refer to does not appear in output
+        }
+        write(outFile.fd, &symDef->definition, sizeof(Elf64_Sym));
+    }
+}
+//---------------------------------------------------------------------------
 /// Implementation of GlobalSymbolTable
 //---------------------------------------------------------------------------
-std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addGlobalSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section)
+std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addGlobalSymbol(std::string_view name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section)
 // Adds a global symbol, returns a shared pointer to the SymbolDef, throws an std::runtime_error in case of definition conflicts
 {
     // symDef may or may not be newly created
@@ -91,7 +115,7 @@ std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addGlobalSymbol(std::
     } else {
         if (ELF64_ST_BIND(symbolDef->definition.st_info) == STB_GLOBAL && symbolDef->definition.st_shndx != SHN_UNDEF) {
             // If the symbol is already globally defined, error
-            throw std::runtime_error("ERROR: multiple global definitions of symbol " + name);
+            throw std::runtime_error("ERROR: multiple global definitions of symbol " + std::string{name});
         } else {
             // If the symbol is weakly defined, or globally undefined, overwrite definition
             symbolDef->definition = symbol;
@@ -101,7 +125,7 @@ std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addGlobalSymbol(std::
     return symbolDef;
 }
 //---------------------------------------------------------------------------
-std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addWeakSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section)
+std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addWeakSymbol(std::string_view name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section)
 // Adds a weak symbol, returns a shared pointer to the SymbolDef
 {
     // symDef may or may not be newly created
@@ -118,7 +142,7 @@ std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addWeakSymbol(std::st
     return symbolDef;
 }
 //---------------------------------------------------------------------------
-std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section)
+std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addSymbol(std::string_view name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section)
 // Adds a global or weak symbol, returns a shared pointer to the SymbolDef
 {
     switch (ELF64_ST_BIND(symbol.st_info)) {

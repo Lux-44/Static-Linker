@@ -22,7 +22,7 @@ bool checkFlags(Elf64_Xword flags)
 bool SectionTable::addInputSection(InputSection& section, std::string_view sectionName)
 // Adds the section, returns false on incompatible flags
 {
-    if (inputSections.find(sectionName) == inputSections.end()) {
+    if (!inputSections.contains(sectionName)) {
         // If section is not yet in output
         sectionFlags[sectionName] = section.sectionHdr.sh_flags;
         inputSections[sectionName].emplace_back(std::make_shared<InputSection>(section));
@@ -93,15 +93,16 @@ size_t SectionTable::getShStrTabSize()
     return size;
 }
 //---------------------------------------------------------------------------
-void SectionTable::addOutputShdr(std::string_view name, Elf64_Word& strTabIndex)
+void SectionTable::addOutputShdr(std::string_view name, std::string& shstrtab)
 // Adds a single output Shdr taking necessary info from the corresponding input section
 {
     // Determine size and alignment
     auto info{iterateInputSections(name, outputShdrs.size())};
 
-    outputShdrs["info"] = Elf64_Shdr{strTabIndex, inputSections[name][0]->sectionHdr.sh_type,
+    outputShdrs["info"] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), inputSections[name][0]->sectionHdr.sh_type,
                                      sectionFlags[name], 0, 0, info.size, 0, 0, info.align, 0};
-    strTabIndex += (name.size() + 1);
+    shstrtab.append(name);
+    shstrtab.append(0);
 }
 //---------------------------------------------------------------------------
 void SectionTable::sortSections()

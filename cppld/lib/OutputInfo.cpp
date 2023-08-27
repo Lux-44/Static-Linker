@@ -3,58 +3,47 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-void OutputInfo::allocateTables() {
-    //TODO is this okay or memory leaking
-    // Allocate temporary memory for smytab, strtab, shstrtab
-    //   symtab = TempMemory<Elf64_Sym>{locSymTable.getSymTabSize() + globSymTable.getSymTabSize()};
-    // Extra byte for first null byte
-    //   strtab = TempMemory<unsigned char>{1 + locSymTable.getStrTabSize() + globSymTable.getStrTabSize()};
-    // Extra byte for first null byte
-    // shstrtab = TempMemory<unsigned char>{1 + sectionTable.getShStrTabSize()};
-
-    //TODO allocate got
-}
-
-//---------------------------------------------------------------------------
+// TODO when is this called
 void OutputInfo::generateShdrs()
 // Generates the output section headers, requires information from the symbol tables
 {
-    // TODO write shstrtab
-    // Index 0
-    sectionTable.outputShdrs[""] = Elf64_Shdr{0, SHT_NULL, 0, 0, 0, 0, 0, 0, 0, 0};
-    // Section header table strtab index
-    Elf64_Word strTabIndex{1};
+    shstrtab.append(0);
+    sectionTable.outputShdrs[std::string{0}] = Elf64_Shdr{0, SHT_NULL, 0, 0, 0, 0, 0, 0, 0, 0};
+
     for (auto& name : sectionTable.rOnlySections) {
-        sectionTable.addOutputShdr(name, strTabIndex);
+        sectionTable.addOutputShdr(name, shstrtab);
     }
     for (auto& name : sectionTable.textSections) {
-        sectionTable.addOutputShdr(name, strTabIndex);
+        sectionTable.addOutputShdr(name, shstrtab);
     }
     for (auto& name : sectionTable.tlsSections) {
-        sectionTable.addOutputShdr(name, strTabIndex);
+        sectionTable.addOutputShdr(name, shstrtab);
     }
     for (auto& name : sectionTable.dataSections) {
-        sectionTable.addOutputShdr(name, strTabIndex);
+        sectionTable.addOutputShdr(name, shstrtab);
     }
     for (auto& name : sectionTable.noAllocSections) {
-        sectionTable.addOutputShdr(name, strTabIndex);
+        sectionTable.addOutputShdr(name, shstrtab);
     }
     /// Header for .symtab
-    sectionTable.outputShdrs[".symtab"] = Elf64_Shdr{strTabIndex, SHT_SYMTAB, 0, 0, 0, 1 + locSymTable.getSymTabSize() + globSymTable.getSymTabSize(), static_cast<Elf64_Word>(sectionTable.outputShdrs.size() + 1), locSymTable.getSeparatorIndex(), 0, sizeof(Elf64_Sym)};
-    strTabIndex += 8;
+    sectionTable.outputShdrs[".symtab"] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_SYMTAB, 0, 0, 0, 1 + locSymTable.getSymTabSize() + globSymTable.getSymTabSize(), static_cast<Elf64_Word>(sectionTable.outputShdrs.size() + 1), locSymTable.getSeparatorIndex(), 0, sizeof(Elf64_Sym)};
+    shstrtab.append(".symtab");
+    shstrtab.append(0);
     /// Header for .strtab
-    sectionTable.outputShdrs[".strtab"] = Elf64_Shdr{strTabIndex, SHT_STRTAB, 0, 0, 0, locSymTable.getStrTabSize() + globSymTable.getStrTabSize(), 0, 0, 0, 0};
-    strTabIndex += 8;
+    sectionTable.outputShdrs[".strtab"] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_STRTAB, 0, 0, 0, locSymTable.getStrTabSize() + globSymTable.getStrTabSize(), 0, 0, 0, 0};
+    shstrtab.append(".strtab");
+    shstrtab.append(0);
     /// Header for .shstrtab
-    // TODO missing size
-    sectionTable.outputShdrs[".shstrtab"] = Elf64_Shdr{strTabIndex, SHT_STRTAB, 0, 0, 0, strTabIndex + 1 + 10, 0, 0, 0, 0};
+    sectionTable.outputShdrs[".shstrtab"] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_STRTAB, 0, 0, 0, shstrtab.size() + 10, 0, 0, 0, 0};
+    shstrtab.append(".shstrtab");
+    shstrtab.append(0);
 }
 //---------------------------------------------------------------------------
-void OutputInfo::writeOutputFile(const std::string& fileName)
+void OutputInfo::writeOutputFile(const std::string& fileName, std::string_view entry)
 // Open the output file and write individual components
 {
     FDWrapper outFile{fileName, O_CREAT | O_WRONLY};
-    //ELF header is written last
+    // ELF header is written last
     lseek(outFile.fd, sizeof(Elf64_Ehdr), SEEK_SET);
 
     // Write phdrs
@@ -81,55 +70,59 @@ void OutputInfo::writeOutputFile(const std::string& fileName)
 
     // Write symtab
     lseek(outFile.fd, sectionTable.outputShdrs[".symtab"].sh_offset, SEEK_SET);
-    locSymTable.writeSymTab(outFile);
-    globSymTable.writeSymTab(outFile);
+    std::string strtab;
+    locSymTable.writeSymTab(outFile, strtab);
+    globSymTable.writeSymTab(outFile, strtab);
 
     // Write strtab
     lseek(outFile.fd, sectionTable.outputShdrs[".strtab"].sh_offset, SEEK_SET);
-    locSymTable.writeStrTab(outFile, 0);
-    globSymTable.writeStrTab(outFile, locSymTable.getStrTabSize());
+    write(outFile.fd, &strtab, strtab.size());
 
     // Write shstrtab
     lseek(outFile.fd, sectionTable.outputShdrs[".shstrtab"].sh_offset, SEEK_SET);
+    write(outFile.fd, &shstrtab, shstrtab.size());
 
+    auto shoff{lseek(outFile.fd, SEEK_CUR, 0)};
     // Write section headers
-    //TODO first null byte
-    std::string nullByte{0};
-    write(outFile.fd, &nullByte, 1);
-    for (auto& name : sectionTable.rOnlySections) {
-        write(outFile.fd, &name, name.size());
-        write(outFile.fd, &nullByte, 1);
-    }
-    for (auto& name : sectionTable.textSections) {
-        write(outFile.fd, &name, name.size());
-        write(outFile.fd, &nullByte, 1);
-    }
-    for (auto& name : sectionTable.tlsSections) {
-        write(outFile.fd, &name, name.size());
-        write(outFile.fd, &nullByte, 1);
-    }
-    for (auto& name : sectionTable.dataSections) {
-        write(outFile.fd, &name, name.size());
-        write(outFile.fd, &nullByte, 1);
-    }
-    for (auto& name : sectionTable.noAllocSections) {
-        write(outFile.fd, &name, name.size());
-        write(outFile.fd, &nullByte, 1);
-    }
-    write(outFile.fd, ".symtab", 7);
-    write(outFile.fd, &nullByte, 1);
-    write(outFile.fd, "strtab", 7);
-    write(outFile.fd, &nullByte, 1);
-    write(outFile.fd, ".shstrtab", 9);
-    write(outFile.fd, &nullByte, 1);
+    writeShdrs(outFile);
 
-    writeOutHdr(outFile);
+    // Write ELF header
+    writeEhdr(outFile, shoff, entry);
 }
 //---------------------------------------------------------------------------
-void OutputInfo::writeOutHdr(FDWrapper& outFile)
+void OutputInfo::writeShdrs(FDWrapper& outFile)
+// Writes the shdrs to the file
+{
+    write(outFile.fd, &sectionTable.outputShdrs[std::string{0}], sizeof(Elf64_Shdr));
+    for (auto& name : sectionTable.rOnlySections) {
+        write(outFile.fd, &sectionTable.outputShdrs[name], sizeof(Elf64_Shdr));
+    }
+    for (auto& name : sectionTable.textSections) {
+        write(outFile.fd, &sectionTable.outputShdrs[name], sizeof(Elf64_Shdr));
+    }
+    for (auto& name : sectionTable.tlsSections) {
+        write(outFile.fd, &sectionTable.outputShdrs[name], sizeof(Elf64_Shdr));
+    }
+    for (auto& name : sectionTable.dataSections) {
+        write(outFile.fd, &sectionTable.outputShdrs[name], sizeof(Elf64_Shdr));
+    }
+    for (auto& name : sectionTable.noAllocSections) {
+        write(outFile.fd, &sectionTable.outputShdrs[name], sizeof(Elf64_Shdr));
+    }
+    write(outFile.fd, &sectionTable.outputShdrs[".symtab"], sizeof(Elf64_Shdr));
+    write(outFile.fd, &sectionTable.outputShdrs[".strtab"], sizeof(Elf64_Shdr));
+    write(outFile.fd, &sectionTable.outputShdrs[".shstrtab"], sizeof(Elf64_Shdr));
+}
+//---------------------------------------------------------------------------
+void OutputInfo::writeEhdr(FDWrapper& outFile, size_t shoff, std::string_view entry)
 // Generates and writes the ELF header of the file
 {
-    //TODO missing entry, and phoff, and shoff
+    auto entrAddr{locSymTable.getEntry(entry)};
+    if (entrAddr == 0) {
+        entrAddr = globSymTable.getEntry(entry);
+    }
+
+    //TODO missing entry and shoff
     Elf64_Ehdr outHdr = Elf64_Ehdr{{ELFMAG0,
                                     ELFMAG1,
                                     ELFMAG2,
@@ -142,9 +135,9 @@ void OutputInfo::writeOutHdr(FDWrapper& outFile)
                                    ET_EXEC,
                                    EM_NONE,
                                    EV_CURRENT,
-                                   0,
-                                   0,
-                                   0,
+                                   entrAddr, //entry
+                                   sizeof(Elf64_Ehdr), //phoff
+                                   shoff, //shoff
                                    0,
                                    sizeof(Elf64_Ehdr),
                                    sizeof(Elf64_Phdr),

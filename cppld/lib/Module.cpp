@@ -132,7 +132,7 @@ bool Module::processLocalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<E
         }
         if (auto length{getStringLength(strTab, symTab[i].st_name)}; length != 0) {
             // ignore symbols without name
-            auto symName = std::string{strTab + symTab[i].st_name, length};
+            auto symName = std::string_view{strTab + symTab[i].st_name, length};
             auto sectPtr{sections.contains(symTab[i].st_shndx) ? sections[symTab[i].st_shndx] : std::shared_ptr<InputSection>()};
             symbolRefs.emplace(symName, outputInfo.locSymTable.addSymbol(symName, symTab[i], sectPtr));
             symbolNames.emplace(i, symName);
@@ -160,7 +160,7 @@ bool Module::processGlobalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<
                 return false;
             }
             // Fetch the symbol name, to be used as identifier in resolution
-            auto symName = std::string{strTab + symTab[i].st_name, length};
+            auto symName = std::string_view{strTab + symTab[i].st_name, length};
 
             // Needs pointer to its section, empty signifies lost section
             auto sectPtr{sections.contains(symTab[i].st_shndx) ? sections[symTab[i].st_shndx] : std::shared_ptr<InputSection>()};

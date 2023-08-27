@@ -114,17 +114,16 @@ int Linker::link(std::vector<std::string_view>& args)
     //TODO do archive search
     archiveSearch();
     //TODO merge sections
-    //TODO allocate synthetcs
-    outputInfo.allocateTables();
     //TODO sort sections
     outputInfo.sectionTable.sortSections();
     //TODO scan relocations
     scanRelocations();
+    outputInfo.generateShdrs();
     outputInfo.sectionTable.generatePhdrs();
 
     outputInfo.sectionTable.assignAddresses();
 
-    outputInfo.writeOutputFile(settings.outputFile);
+    outputInfo.writeOutputFile(settings.outputFile, settings.entrySymbol);
     return 0;
 }
 //---------------------------------------------------------------------------

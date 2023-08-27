@@ -12,6 +12,7 @@ namespace cppld {
 //---------------------------------------------------------------------------
 /// Handles the input sections
 class SectionTable {
+    //TODO seems to lose sections along the way
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
@@ -78,7 +79,7 @@ class SectionTable {
     void sortSections();
     //---------------------------------------------------------------------------
     /// Adds a single output Shdr taking necessary info the corresponding input section
-    void addOutputShdr(std::string_view name, Elf64_Word& strTabIndex);
+    void addOutputShdr(std::string_view name, std::string& shstrtab);
     //---------------------------------------------------------------------------
     /// Generates the needed program headers (missing offset, vaddr, paddr, filesz, memsz)
     void generatePhdrs();
