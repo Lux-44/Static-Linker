@@ -30,7 +30,7 @@ class CommandLineParser {
         /// The name of the output file
         std::string outputFile{"a.out"};
         /// The entry symbol
-        std::string_view entrySymbol{"_start"};
+        std::string entrySymbol{"_start"};
         /// True if linking against shared libraries is enabled
         bool dynamicEnabled{true};
         std::stack<bool> sharedLibsStack;

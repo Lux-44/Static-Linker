@@ -19,7 +19,7 @@ bool checkFlags(Elf64_Xword flags)
 //---------------------------------------------------------------------------
 } // namespace
 //---------------------------------------------------------------------------
-bool SectionTable::addInputSection(InputSection& section, std::string_view sectionName)
+bool SectionTable::addInputSection(InputSection& section, std::string& sectionName)
 // Adds the section, returns false on incompatible flags
 {
     if (!inputSections.contains(sectionName)) {
@@ -38,7 +38,7 @@ bool SectionTable::addInputSection(InputSection& section, std::string_view secti
     }
 }
 //---------------------------------------------------------------------------
-SectionTable::SectSizeAlign SectionTable::iterateInputSections(std::string_view sectionName, size_t index)
+SectionTable::SectSizeAlign SectionTable::iterateInputSections(std::string& sectionName, size_t index)
 // Assigns offset within output section to input sections, returns the size and alignment of the output section
 {
     SectSizeAlign info{0, 0};
@@ -70,11 +70,13 @@ bool SectionTable::sortInputSection(InputSection& section, std::string_view sect
             ".rodata", ".ldata", ".tdata", ".text", ".lbss", ".tbss", ".data", ".bss"};
         for (auto prefix : prefixes) {
             if (sectionName.starts_with(prefix)) {
-                return addInputSection(section, prefix);
+                auto name = std::string{prefix};
+                return addInputSection(section, name);
             }
         }
         // Unrecognized section
-        return addInputSection(section, sectionName);
+        auto name = std::string{sectionName};
+        return addInputSection(section, name);
     } else {
         // Invalid flags
         // TODO here be error
@@ -93,7 +95,7 @@ size_t SectionTable::getShStrTabSize()
     return size;
 }
 //---------------------------------------------------------------------------
-void SectionTable::addOutputShdr(std::string_view name, std::string& shstrtab)
+void SectionTable::addOutputShdr(std::string& name, std::string& shstrtab)
 // Adds a single output Shdr taking necessary info from the corresponding input section
 {
     // Determine size and alignment
@@ -130,7 +132,7 @@ void SectionTable::generatePhdrs()
 // Generates the needed program headers (missing offset, vaddr, paddr, filesz, memsz)
 {
     // R PHDR segment (always needed)
-    pHdrs[0] = OutputSegment{std::vector<std::string_view>{}, Elf64_Phdr{PT_PHDR, PF_R, 0, 0, 0, 0, 0, alignof(Elf64_Phdr)}};
+    pHdrs[0] = OutputSegment{std::vector<std::string>{}, Elf64_Phdr{PT_PHDR, PF_R, 0, 0, 0, 0, 0, alignof(Elf64_Phdr)}};
     // R LOAD segment, includes elf header and program headers (always needed)
     pHdrs[1] = OutputSegment{rOnlySections, Elf64_Phdr{PT_LOAD, PF_R, 0, 0, 0, 0, 0, 0x1000}};
     // RE LOAD segment, text
@@ -148,7 +150,7 @@ void SectionTable::generatePhdrs()
         pHdrs[4] = OutputSegment{tlsSections, Elf64_Phdr{PT_TLS, PF_R, 0, 0, 0, 0, 0, 0}};
     }
     // RW GNU_STACK segment (offset, vaddr, paddr, filesize, memsize  = 0) (always needed)
-    pHdrs[5] = OutputSegment{std::vector<std::string_view>{}, Elf64_Phdr{PT_GNU_STACK, PF_R | PF_W, 0, 0, 0, 0, 0, 0x10}};
+    pHdrs[5] = OutputSegment{std::vector<std::string>{}, Elf64_Phdr{PT_GNU_STACK, PF_R | PF_W, 0, 0, 0, 0, 0, 0x10}};
 }
 //---------------------------------------------------------------------------
 Elf64_Half SectionTable::getNumPhdrs()
@@ -213,7 +215,7 @@ void SectionTable::assignAddresses()
     // Process the sections not covered by any segment
     assignSections(noAllocSections, vaddr, offset);
     // Process symtab and strtabs
-    assignSections(std::vector<std::string_view>{".symtab", ".strtab", ".shstrtab"}, vaddr, offset);
+    assignSections(std::vector<std::string>{".symtab", ".strtab", ".shstrtab"}, vaddr, offset);
 }
 //TODO it seems NOBITS get addr from next not prev, determine if difference
 //---------------------------------------------------------------------------
@@ -237,7 +239,7 @@ void SectionTable::assignLoadSegment(OutputSegment& segment, Elf64_Addr& vaddr, 
     segment.phdr.p_memsz = vaddr - segment.phdr.p_vaddr;
 }
 //---------------------------------------------------------------------------
-void SectionTable::assignSections(const std::vector<std::string_view>& sections, Elf64_Addr& vaddr, Elf64_Addr& offset)
+void SectionTable::assignSections(const std::vector<std::string>& sections, Elf64_Addr& vaddr, Elf64_Addr& offset)
 // Assigns addresses and offsets to a vector of sections
 {
     for (auto& it : sections) {
@@ -263,7 +265,7 @@ void SectionTable::assignSections(const std::vector<std::string_view>& sections,
     }
 }
 //---------------------------------------------------------------------------
-void SectionTable::writeOutputSection(FDWrapper& outFile, std::string_view name)
+void SectionTable::writeOutputSection(FDWrapper& outFile, std::string& name)
 // Writes a single output section to the file
 {
     auto& shdr{outputShdrs[name]};

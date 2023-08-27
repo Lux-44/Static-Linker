@@ -12,7 +12,6 @@ namespace cppld {
 //---------------------------------------------------------------------------
 /// Handles the input sections
 class SectionTable {
-    //TODO seems to lose sections along the way
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
@@ -28,7 +27,7 @@ class SectionTable {
     struct OutputSegment {
         //---------------------------------------------------------------------------
         // Names of all sections that belong to this segment
-        std::vector<std::string_view> sections;
+        std::vector<std::string> sections;
         // Program header for this segment
         Elf64_Phdr phdr;
         //---------------------------------------------------------------------------
@@ -37,30 +36,30 @@ class SectionTable {
     private:
     //---------------------------------------------------------------------------
     /// Mapping of all output section names to their input sections
-    std::unordered_map<std::string_view, std::vector<std::shared_ptr<InputSection>>> inputSections;
+    std::unordered_map<std::string, std::vector<std::shared_ptr<InputSection>>> inputSections;
     //---------------------------------------------------------------------------
     /// Mapping of all output section names to their flags
-    std::unordered_map<std::string_view, Elf64_Xword> sectionFlags;
+    std::unordered_map<std::string, Elf64_Xword> sectionFlags;
     //---------------------------------------------------------------------------
     /// Adds the section, returns false on incompatible flags
-    bool addInputSection(InputSection& section, std::string_view sectionName);
+    bool addInputSection(InputSection& section, std::string& sectionName);
     //---------------------------------------------------------------------------
     /// Assigns offset within output section to input sections, returns the size and alignment of the output section
-    SectSizeAlign iterateInputSections(std::string_view sectionName, size_t index);
+    SectSizeAlign iterateInputSections(std::string& sectionName, size_t index);
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
     /// The names of the section headers grouped by type in the order as they will appear in the output
     /// R segment that will also include elf header
-    std::vector<std::string_view> rOnlySections;
+    std::vector<std::string> rOnlySections;
     /// RE text segment
-    std::vector<std::string_view> textSections;
+    std::vector<std::string> textSections;
     /// R segment of sections with SHF_TLS (.tdata belongs in data segment)
-    std::vector<std::string_view> tlsSections;
+    std::vector<std::string> tlsSections;
     /// RW data segment (hypothetically RWX would also end up in here)
-    std::vector<std::string_view> dataSections;
+    std::vector<std::string> dataSections;
     /// sections without alloc flag, excluding symtab, strtab, shstrtab
-    std::vector<std::string_view> noAllocSections;
+    std::vector<std::string> noAllocSections;
     //---------------------------------------------------------------------------
     /// The final output shdrs mapped by their names
     std::unordered_map<std::string_view, Elf64_Shdr> outputShdrs;
@@ -79,7 +78,7 @@ class SectionTable {
     void sortSections();
     //---------------------------------------------------------------------------
     /// Adds a single output Shdr taking necessary info the corresponding input section
-    void addOutputShdr(std::string_view name, std::string& shstrtab);
+    void addOutputShdr(std::string& name, std::string& shstrtab);
     //---------------------------------------------------------------------------
     /// Generates the needed program headers (missing offset, vaddr, paddr, filesz, memsz)
     void generatePhdrs();
@@ -94,10 +93,10 @@ class SectionTable {
     void assignLoadSegment(OutputSegment& segment, Elf64_Addr& vaddr, Elf64_Addr& offset);
     //---------------------------------------------------------------------------
     /// Assigns addresses and offsets to a vector of sections
-    void assignSections(const std::vector<std::string_view>& sections, Elf64_Addr& vaddr, Elf64_Addr& offset);
+    void assignSections(const std::vector<std::string>& sections, Elf64_Addr& vaddr, Elf64_Addr& offset);
     //---------------------------------------------------------------------------
     /// Writes a single output section to the file
-    void writeOutputSection(FDWrapper& outFile, std::string_view name);
+    void writeOutputSection(FDWrapper& outFile, std::string& name);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

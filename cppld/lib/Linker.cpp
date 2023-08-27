@@ -65,9 +65,11 @@ void Linker::processFile(const std::string& fileName)
 void Linker::processObject(FDWrapper& file) {
     // Attempt to process the file as an ELF object file
     auto module{std::make_shared<Module>(Module{file})};
+
     moduleTable.emplace_back();
     module->processSectionHdrTab(outputInfo);
     module->processSymTab(outputInfo);
+    std::cout << "meow" << std::endl;
 }
 //---------------------------------------------------------------------------
 void Linker::processArchive(FDWrapper& file)
@@ -102,7 +104,7 @@ int Linker::link(std::vector<std::string_view>& args)
         std::cerr << "ERROR: unable to parse arguments" << std::endl;
         return -1;
     }
-
+    std::cout << "parsed args" << std::endl;
     for (const auto& file : settings.inputFiles) {
         try {
             processFile(file);
@@ -111,6 +113,8 @@ int Linker::link(std::vector<std::string_view>& args)
             return -1;
         }
     }
+    std::cout << "files done" << std::endl;
+
     //TODO do archive search
     archiveSearch();
     //TODO merge sections

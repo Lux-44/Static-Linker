@@ -39,7 +39,7 @@ void OutputInfo::generateShdrs()
     shstrtab.append(0);
 }
 //---------------------------------------------------------------------------
-void OutputInfo::writeOutputFile(const std::string& fileName, std::string_view entry)
+void OutputInfo::writeOutputFile(const std::string& fileName, std::string& entry)
 // Open the output file and write individual components
 {
     FDWrapper outFile{fileName, O_CREAT | O_WRONLY};
@@ -47,8 +47,10 @@ void OutputInfo::writeOutputFile(const std::string& fileName, std::string_view e
     lseek(outFile.fd, sizeof(Elf64_Ehdr), SEEK_SET);
 
     // Write phdrs
-    for (auto& phdr : sectionTable.pHdrs) {
-        write(outFile.fd, &phdr, sizeof(Elf64_Phdr));
+    for (auto& outSeg : sectionTable.pHdrs) {
+        if (outSeg.phdr.p_type != PT_NULL) {
+            write(outFile.fd, &outSeg.phdr, sizeof(Elf64_Phdr));
+        }
     }
 
     // Write sections
@@ -114,7 +116,7 @@ void OutputInfo::writeShdrs(FDWrapper& outFile)
     write(outFile.fd, &sectionTable.outputShdrs[".shstrtab"], sizeof(Elf64_Shdr));
 }
 //---------------------------------------------------------------------------
-void OutputInfo::writeEhdr(FDWrapper& outFile, size_t shoff, std::string_view entry)
+void OutputInfo::writeEhdr(FDWrapper& outFile, size_t shoff, std::string& entry)
 // Generates and writes the ELF header of the file
 {
     auto entrAddr{locSymTable.getEntry(entry)};

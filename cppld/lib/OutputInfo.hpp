@@ -25,13 +25,13 @@ struct OutputInfo {
     void generateShdrs();
     //---------------------------------------------------------------------------
     /// Open the output file and write individual components
-    void writeOutputFile(const std::string& fileName, std::string_view entry);
+    void writeOutputFile(const std::string& fileName, std::string& entry);
     //---------------------------------------------------------------------------
     /// Writes the shdrs to the file
     void writeShdrs(FDWrapper& outFile);
     //---------------------------------------------------------------------------
     /// Generates and writes the ELF header of the file
-    void writeEhdr(FDWrapper& outFile, size_t shoff, std::string_view entry);
+    void writeEhdr(FDWrapper& outFile, size_t shoff, std::string& entry);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
