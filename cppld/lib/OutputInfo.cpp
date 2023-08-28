@@ -7,8 +7,9 @@ namespace cppld {
 void OutputInfo::generateShdrs()
 // Generates the output section headers, requires information from the symbol tables
 {
-    shstrtab.append(0);
-    sectionTable.outputShdrs[std::string{0}] = Elf64_Shdr{0, SHT_NULL, 0, 0, 0, 0, 0, 0, 0, 0};
+    shstrtab.push_back('\0');
+    //TODO how about no
+    sectionTable.outputShdrs[""] = Elf64_Shdr{0, SHT_NULL, 0, 0, 0, 0, 0, 0, 0, 0};
 
     for (auto& name : sectionTable.rOnlySections) {
         sectionTable.addOutputShdr(name, shstrtab);
@@ -27,16 +28,22 @@ void OutputInfo::generateShdrs()
     }
     /// Header for .symtab
     sectionTable.outputShdrs[".symtab"] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_SYMTAB, 0, 0, 0, 1 + locSymTable.getSymTabSize() + globSymTable.getSymTabSize(), static_cast<Elf64_Word>(sectionTable.outputShdrs.size() + 1), locSymTable.getSeparatorIndex(), 0, sizeof(Elf64_Sym)};
-    shstrtab.append(".symtab");
-    shstrtab.append(0);
+    for (auto& ch : ".symtab") {
+        shstrtab.push_back(ch);
+    }
+    shstrtab.push_back('\0');
     /// Header for .strtab
     sectionTable.outputShdrs[".strtab"] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_STRTAB, 0, 0, 0, locSymTable.getStrTabSize() + globSymTable.getStrTabSize(), 0, 0, 0, 0};
-    shstrtab.append(".strtab");
-    shstrtab.append(0);
+    for (auto& ch : ".strtab") {
+        shstrtab.push_back(ch);
+    }
+    shstrtab.push_back('\0');
     /// Header for .shstrtab
     sectionTable.outputShdrs[".shstrtab"] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_STRTAB, 0, 0, 0, shstrtab.size() + 10, 0, 0, 0, 0};
-    shstrtab.append(".shstrtab");
-    shstrtab.append(0);
+    for (auto& ch : ".shstrtab") {
+        shstrtab.push_back(ch);
+    }
+    shstrtab.push_back('\0');
 }
 //---------------------------------------------------------------------------
 void OutputInfo::writeOutputFile(const std::string& fileName, std::string& entry)
@@ -72,17 +79,17 @@ void OutputInfo::writeOutputFile(const std::string& fileName, std::string& entry
 
     // Write symtab
     lseek(outFile.fd, sectionTable.outputShdrs[".symtab"].sh_offset, SEEK_SET);
-    std::string strtab;
+    std::vector<unsigned char> strtab;
     locSymTable.writeSymTab(outFile, strtab);
     globSymTable.writeSymTab(outFile, strtab);
 
     // Write strtab
     lseek(outFile.fd, sectionTable.outputShdrs[".strtab"].sh_offset, SEEK_SET);
-    write(outFile.fd, &strtab, strtab.size());
+    write(outFile.fd, &strtab[0], strtab.size());
 
     // Write shstrtab
     lseek(outFile.fd, sectionTable.outputShdrs[".shstrtab"].sh_offset, SEEK_SET);
-    write(outFile.fd, &shstrtab, shstrtab.size());
+    write(outFile.fd, &shstrtab[0], shstrtab.size());
 
     auto shoff{lseek(outFile.fd, SEEK_CUR, 0)};
     // Write section headers
@@ -95,7 +102,8 @@ void OutputInfo::writeOutputFile(const std::string& fileName, std::string& entry
 void OutputInfo::writeShdrs(FDWrapper& outFile)
 // Writes the shdrs to the file
 {
-    write(outFile.fd, &sectionTable.outputShdrs[std::string{0}], sizeof(Elf64_Shdr));
+    Elf64_Shdr nullShdr{0, SHT_NULL, 0, 0, 0, 0, 0, 0, 0, 0};
+    write(outFile.fd, &nullShdr, sizeof(Elf64_Shdr));
     for (auto& name : sectionTable.rOnlySections) {
         write(outFile.fd, &sectionTable.outputShdrs[name], sizeof(Elf64_Shdr));
     }

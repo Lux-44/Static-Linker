@@ -55,7 +55,7 @@ class SymbolTable {
     size_t getStrTabSize();
     //---------------------------------------------------------------------------
     /// Writes the symbol table to the file, constructs the strtab along with it
-    virtual void writeSymTab(FDWrapper& outFile, std::string& strtab);
+    virtual void writeSymTab(FDWrapper& outFile, std::vector<unsigned char>& strtab);
     //---------------------------------------------------------------------------
     Elf64_Addr getEntry(std::string& name);
     //---------------------------------------------------------------------------
@@ -73,7 +73,7 @@ class LocalSymbolTable : public SymbolTable {
     Elf64_Word getSeparatorIndex();
     //---------------------------------------------------------------------------
     /// Writes the symbol table to the file with an additional null entry, constructs the strtab along with it
-    void writeSymTab(FDWrapper& outFile, std::string& strtab) override;
+    void writeSymTab(FDWrapper& outFile, std::vector<unsigned char>& strtab) override;
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

@@ -78,7 +78,7 @@ class SectionTable {
     void sortSections();
     //---------------------------------------------------------------------------
     /// Adds a single output Shdr taking necessary info the corresponding input section
-    void addOutputShdr(std::string& name, std::string& shstrtab);
+    void addOutputShdr(std::string& name, std::vector<unsigned char>& shstrtab);
     //---------------------------------------------------------------------------
     /// Generates the needed program headers (missing offset, vaddr, paddr, filesz, memsz)
     void generatePhdrs();

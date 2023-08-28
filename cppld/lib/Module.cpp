@@ -1,4 +1,5 @@
 #include "lib/Module.hpp"
+#include <cassert>
 #include <cstring>
 #include <iostream>
 #include <stdexcept>
@@ -7,7 +8,7 @@
 namespace cppld {
 //---------------------------------------------------------------------------
 size_t getStringLength(char* strtab, size_t index)
-/// Returns the length of a null-terminated string within the string table
+/// Returns the length of a null-terminated string (wtithout null terminal) within the string table
 {
     size_t length{0};
     while (strtab[index + length] != '\0') {
@@ -18,7 +19,7 @@ size_t getStringLength(char* strtab, size_t index)
 //---------------------------------------------------------------------------
 /// Implementation of Module
 //---------------------------------------------------------------------------
-Module::Module(const FDWrapper& file) : mapSize(file.size)
+Module::Module(const FDWrapper& file) : mapSize(file.size), symTabHdr(Elf64_Shdr{0, SHT_NULL, 0, 0, 0, 0, 0, 0, 0, 0})
 // Performs a mapping of the file content and verifies the validity of header attributes, throws an std::runtime_error if this fails
 {
     // Map the whole file
@@ -28,8 +29,8 @@ Module::Module(const FDWrapper& file) : mapSize(file.size)
     }
     // This cast is okay because map is aligned
     Elf64_Ehdr* header = static_cast<Elf64_Ehdr*>(map);
-    // Check for invalid header attributes
 
+    // Check for invalid header attributes
     if (header->e_type != ET_REL || header->e_shoff == 0 || header->e_shstrndx == SHN_UNDEF) {
         throw std::runtime_error("ERROR: input file has invalid attributes");
     }
@@ -38,6 +39,8 @@ Module::Module(const FDWrapper& file) : mapSize(file.size)
 Module::~Module()
 // Unmaps the mapping
 {
+    std::cout << "haaaii " << std::endl;
+
     if (map != MAP_FAILED) {
         munmap(map, mapSize);
     }
@@ -59,7 +62,8 @@ bool Module::processSectionHdrTab(OutputInfo& outputInfo)
 
     // Get pointers to relevant sections
     for (size_t i{0}; i < header->e_shnum; ++i) {
-        // ignore sections without a name or with type SHT_NULL
+        // ignore sections without a name or with type SHT_NULL or SHT_STRTAB
+
         if (auto length{getStringLength(shStrTab, shdrTable[i].sh_name)}; length != 0 && shdrTable[i].sh_type != SHT_NULL && shdrTable[i].sh_type != SHT_STRTAB) {
             if (supportedTypes.contains(shdrTable[i].sh_type)) {
                 // Give the section a pointer to its module
@@ -68,7 +72,7 @@ bool Module::processSectionHdrTab(OutputInfo& outputInfo)
                     sections.emplace(i, std::make_shared<InputSection>(section));
                 } else {
                     // TODO error state
-                    std::cerr << "ERROR: symbol could not be processed" << std::endl;
+                    std::cerr << "ERROR: section could not be processed" << std::endl;
                     return false;
                 }
             } else if (shdrTable[i].sh_type == SHT_SYMTAB) {
@@ -86,11 +90,12 @@ bool Module::processSectionHdrTab(OutputInfo& outputInfo)
             } else if (shdrTable[i].sh_type == SHT_RELA) {
                 relocSections.emplace_back(shdrTable[i], shared_from_this());
 
-            } else
+            } else {
                 // Invalid or unrecognized type results in an error
                 // TODO error state
                 std::cerr << "ERROR: invalid or unrecognized section type" << std::endl;
-            return false;
+                return false;
+            }
         }
     }
     return true;
@@ -102,6 +107,7 @@ bool Module::processSymTab(OutputInfo& outputInfo)
     if (symTabHdr.sh_type == SHT_NULL) {
         return false;
     }
+
     // Get the string table, no extra memory allocation needed
     auto strTab = static_cast<char*>(map) + strTabHdr.sh_offset;
 
@@ -118,20 +124,23 @@ bool Module::processLocalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<E
 // Processes the local symbols
 {
     for (size_t i{0}; i < symTabHdr.sh_info; ++i) {
-        // Scan local symbols for illegal shndx
-        if (symTab[i].st_shndx == SHN_UNDEF || symTab[i].st_shndx == SHN_COMMON || symTab[i].st_shndx == SHN_XINDEX) {
-            // TODO here be error
-            std::cerr << "ERROR: illegal value for shndx in local symbol" << std::endl;
-            return false;
-        }
-        // Scan for unsupported symbol types
-        if (ELF64_ST_TYPE(symTab[i].st_info) == STT_GNU_IFUNC) {
-            // TODO here be error
-            std::cerr << "ERROR: STT_GNU_IFUNC is unsupported" << std::endl;
-            return false;
-        }
+        assert(ELF64_ST_TYPE(symTab[i].st_info) == STB_LOCAL);
+
+        // Ignore symbols without name
         if (auto length{getStringLength(strTab, symTab[i].st_name)}; length != 0) {
-            // ignore symbols without name
+            // Scan for illegal shndx
+            if (symTab[i].st_shndx == SHN_UNDEF || symTab[i].st_shndx == SHN_COMMON || symTab[i].st_shndx == SHN_XINDEX) {
+                // TODO here be error
+                std::cerr << "ERROR: illegal value " << symTab[i].st_shndx << " for shndx in local symbol" << std::endl;
+                return false;
+            }
+            // Scan for unsupported symbol types
+            if (ELF64_ST_TYPE(symTab[i].st_info) == STT_GNU_IFUNC) {
+                // TODO here be error
+                std::cerr << "ERROR: STT_GNU_IFUNC is unsupported" << std::endl;
+                return false;
+            }
+
             auto symName = std::string{strTab + symTab[i].st_name, length};
             auto sectPtr{sections.contains(symTab[i].st_shndx) ? sections[symTab[i].st_shndx] : std::shared_ptr<InputSection>()};
             symbolRefs.emplace(symName, outputInfo.locSymTable.addSymbol(symName, symTab[i], sectPtr));

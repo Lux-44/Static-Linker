@@ -55,6 +55,8 @@ void Linker::processFile(const std::string& fileName)
 
     if (isValidELfID(ident)) {
         processObject(file);
+        std::cout << "object processed" << std::endl;
+
     } else if (isArchive(ident)) {
         processArchive(file);
     } else {
@@ -62,14 +64,21 @@ void Linker::processFile(const std::string& fileName)
     }
 }
 //---------------------------------------------------------------------------
-void Linker::processObject(FDWrapper& file) {
+bool Linker::processObject(FDWrapper& file) {
     // Attempt to process the file as an ELF object file
-    auto module{std::make_shared<Module>(Module{file})};
+    Module mod{file};
+    auto module{std::make_shared<Module>(std::move(mod))};
+    std::cout << "module made" << std::endl;
 
-    moduleTable.emplace_back();
-    module->processSectionHdrTab(outputInfo);
-    module->processSymTab(outputInfo);
-    std::cout << "meow" << std::endl;
+    moduleTable.push_back(module);
+    if (!module->processSectionHdrTab(outputInfo)) {
+        return false;
+    }
+
+    if (!module->processSymTab(outputInfo)) {
+        return false;
+    }
+    return true;
 }
 //---------------------------------------------------------------------------
 void Linker::processArchive(FDWrapper& file)
@@ -121,7 +130,7 @@ int Linker::link(std::vector<std::string_view>& args)
     //TODO sort sections
     outputInfo.sectionTable.sortSections();
     //TODO scan relocations
-    scanRelocations();
+    // scanRelocations();
     outputInfo.generateShdrs();
     outputInfo.sectionTable.generatePhdrs();
 

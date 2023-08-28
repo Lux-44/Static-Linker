@@ -19,7 +19,7 @@ struct OutputInfo {
     //---------------------------------------------------------------------------
     SectionTable sectionTable;
     //---------------------------------------------------------------------------
-    std::string shstrtab;
+    std::vector<unsigned char> shstrtab;
     //---------------------------------------------------------------------------
     /// Generates the output section headers, requires information from the symbol tables
     void generateShdrs();

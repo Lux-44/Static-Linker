@@ -20,7 +20,7 @@ class Linker {
     /// Attempts to open the file and determine if it is an object or archive, throws std::runtime_error if this fails
     void processFile(const std::string& fileName);
     /// Attempt to process the file as an ELF object file, calls functions that may throw an std::runtime_error
-    void processObject(FDWrapper& file);
+    bool processObject(FDWrapper& file);
     /// Attempt to process the file as an archive file, calls functions that may throw an std::runtime_error
     void processArchive(FDWrapper& file);
     //---------------------------------------------------------------------------

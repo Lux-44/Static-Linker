@@ -44,7 +44,7 @@ SectionTable::SectSizeAlign SectionTable::iterateInputSections(std::string& sect
     SectSizeAlign info{0, 0};
     for (auto& it : inputSections[sectionName]) {
         // Check if padding before input section necessary
-        if ((info.size % it->sectionHdr.sh_addralign) != 0) {
+        if (it->sectionHdr.sh_addralign != 0 && (info.size % it->sectionHdr.sh_addralign) != 0) {
             info.size += it->sectionHdr.sh_addralign - (info.size % it->sectionHdr.sh_addralign);
         }
         // Offset of the input section is current size
@@ -95,16 +95,18 @@ size_t SectionTable::getShStrTabSize()
     return size;
 }
 //---------------------------------------------------------------------------
-void SectionTable::addOutputShdr(std::string& name, std::string& shstrtab)
+void SectionTable::addOutputShdr(std::string& name, std::vector<unsigned char>& shstrtab)
 // Adds a single output Shdr taking necessary info from the corresponding input section
 {
     // Determine size and alignment
     auto info{iterateInputSections(name, outputShdrs.size())};
 
-    outputShdrs["info"] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), inputSections[name][0]->sectionHdr.sh_type,
-                                     sectionFlags[name], 0, 0, info.size, 0, 0, info.align, 0};
-    shstrtab.append(name);
-    shstrtab.append(0);
+    outputShdrs[name] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), inputSections[name][0]->sectionHdr.sh_type,
+                                   sectionFlags[name], 0, 0, info.size, 0, 0, info.align, 0};
+    for (auto& ch : name) {
+        shstrtab.push_back(ch);
+    }
+    shstrtab.push_back('\0');
 }
 //---------------------------------------------------------------------------
 void SectionTable::sortSections()
@@ -223,7 +225,7 @@ void SectionTable::assignLoadSegment(OutputSegment& segment, Elf64_Addr& vaddr, 
 // Assigns addresses, offsets, and sizes to a PT_LOAD segment
 {
     // Incfease to next page border
-    if (vaddr % segment.phdr.p_align != 0) {
+    if (segment.phdr.p_align != 0 && vaddr % segment.phdr.p_align != 0) {
         auto incr{segment.phdr.p_align - (vaddr % segment.phdr.p_align)};
         vaddr += incr;
         offset += incr;
@@ -245,7 +247,7 @@ void SectionTable::assignSections(const std::vector<std::string>& sections, Elf6
     for (auto& it : sections) {
         // Check if vaddr == 0 mod align
         // TODO check if offset aligned
-        if (vaddr % outputShdrs[it].sh_addralign != 0) {
+        if (outputShdrs[it].sh_addralign != 0 && vaddr % outputShdrs[it].sh_addralign != 0) {
             // If not, increase both vaddr and offset
             auto incr{outputShdrs[it].sh_addralign - (vaddr % outputShdrs[it].sh_addralign)};
             vaddr += incr;
