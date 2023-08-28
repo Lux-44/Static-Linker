@@ -134,25 +134,25 @@ void SectionTable::generatePhdrs()
 // Generates the needed program headers (missing offset, vaddr, paddr, filesz, memsz)
 {
     // R PHDR segment (always needed)
-    pHdrs[0] = OutputSegment{std::vector<std::string>{}, Elf64_Phdr{PT_PHDR, PF_R, 0, 0, 0, 0, 0, alignof(Elf64_Phdr)}};
+    pHdrs[0] = OutputSegment{Elf64_Phdr{PT_PHDR, PF_R, 0, 0, 0, 0, 0, alignof(Elf64_Phdr)}};
     // R LOAD segment, includes elf header and program headers (always needed)
-    pHdrs[1] = OutputSegment{rOnlySections, Elf64_Phdr{PT_LOAD, PF_R, 0, 0, 0, 0, 0, 0x1000}};
+    pHdrs[1] = OutputSegment{Elf64_Phdr{PT_LOAD, PF_R, 0, 0, 0, 0, 0, 0x1000}, rOnlySections};
     // RE LOAD segment, text
     if (!textSections.empty()) {
-        pHdrs[2] = OutputSegment{textSections, Elf64_Phdr{PT_LOAD, PF_R | PF_X, 0, 0, 0, 0, 0, 0x1000}};
+        pHdrs[2] = OutputSegment{Elf64_Phdr{PT_LOAD, PF_R | PF_X, 0, 0, 0, 0, 0, 0x1000}, textSections};
     }
     // RW LOAD segment, data, includes tls
     if (!(dataSections.empty() && tlsSections.empty())) {
         auto tlsdata = tlsSections;
         tlsdata.insert(tlsdata.end(), dataSections.begin(), dataSections.end());
-        pHdrs[3] = OutputSegment{tlsdata, Elf64_Phdr{PT_LOAD, PF_R | PF_W, 0, 0, 0, 0, 0, 0x1000}};
+        pHdrs[3] = OutputSegment{Elf64_Phdr{PT_LOAD, PF_R | PF_W, 0, 0, 0, 0, 0, 0x1000}, tlsdata};
     }
     // R TLS segment
     if (!tlsSections.empty()) {
-        pHdrs[4] = OutputSegment{tlsSections, Elf64_Phdr{PT_TLS, PF_R, 0, 0, 0, 0, 0, 0}};
+        pHdrs[4] = OutputSegment{Elf64_Phdr{PT_TLS, PF_R, 0, 0, 0, 0, 0, 0}, tlsSections};
     }
     // RW GNU_STACK segment (offset, vaddr, paddr, filesize, memsize  = 0) (always needed)
-    pHdrs[5] = OutputSegment{std::vector<std::string>{}, Elf64_Phdr{PT_GNU_STACK, PF_R | PF_W, 0, 0, 0, 0, 0, 0x10}};
+    pHdrs[5] = OutputSegment{Elf64_Phdr{PT_GNU_STACK, PF_R | PF_W, 0, 0, 0, 0, 0, 0x10}};
 }
 //---------------------------------------------------------------------------
 Elf64_Half SectionTable::getNumPhdrs()
@@ -189,7 +189,7 @@ void SectionTable::assignAddresses()
 
     // First R LOAD needs to include ehdr and phdrs, correct segment sizes, offset, and vaddr manually
     pHdrs[1].phdr.p_vaddr = 0x400000;
-    pHdrs[0].phdr.p_paddr = 0x400000;
+    pHdrs[1].phdr.p_paddr = 0x400000;
     pHdrs[1].phdr.p_offset = 0;
     pHdrs[1].phdr.p_filesz = sizeof(Elf64_Ehdr) + sizeof(Elf64_Phdr) * getNumPhdrs();
     pHdrs[1].phdr.p_memsz = sizeof(Elf64_Ehdr) + sizeof(Elf64_Phdr) * getNumPhdrs();
