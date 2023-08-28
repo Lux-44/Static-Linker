@@ -32,10 +32,10 @@ struct Module : public std::enable_shared_from_this<Module> {
     std::vector<RelocationSection> relocSections;
     //---------------------------------------------------------------------------
     /// Mapping of symbol index to name, needed for relocations
-    std::unordered_map<Elf64_Xword, std::string_view> symbolNames;
+    std::unordered_map<Elf64_Xword, std::string> symbolNames;
     //---------------------------------------------------------------------------
     /// Stores symbol refs as map name shared_ptrs to symboldefs
-    std::unordered_map<std::string_view, std::shared_ptr<SymbolTable::SymbolDef>> symbolRefs;
+    std::unordered_map<std::string, std::shared_ptr<SymbolTable::SymbolDef>> symbolRefs;
     //---------------------------------------------------------------------------
     /// Performs a mapping of the file content and verifies the validity of header attributes, throws an std::runtime_error if this fails
     Module(const FDWrapper& file);

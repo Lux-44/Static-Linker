@@ -29,7 +29,7 @@ struct InputSection {
     /// The index of the output section that this input section ends up in
     size_t OutSectIndex;
     //---------------------------------------------------------------------------
-    InputSection(Elf64_Shdr& sectionHdr, std::shared_ptr<Module> module) : sectionHdr(sectionHdr), module(std::move(module)), OutSectOffset(0), OutSectIndex(0) {}
+    InputSection(Elf64_Shdr& sectionHdr, const std::shared_ptr<Module>& module) : sectionHdr(sectionHdr), module(module), OutSectOffset(0), OutSectIndex(0) {}
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
@@ -41,7 +41,7 @@ struct RelocationSection : public InputSection {
     std::vector<Elf64_Rela> relocations;
     //---------------------------------------------------------------------------
     /// Extracts the individual relocations
-    void processRelocationSection(OutputInfo& outputInfo, const std::unordered_map<Elf64_Xword, std::string_view>& symbolNames);
+    void processRelocationSection(OutputInfo& outputInfo, const std::unordered_map<Elf64_Xword, std::string>& symbolNames);
     //---------------------------------------------------------------------------
     /// Supported relocation types (without R_X86_64_REX_GOTPCRELX)
     static const std::unordered_set<size_t> supportedRelocs;

@@ -185,7 +185,7 @@ void SectionTable::assignAddresses()
     // Before first section of first segment increase offset and vaddr
     vaddr += sizeof(Elf64_Ehdr) + sizeof(Elf64_Phdr) * getNumPhdrs();
     offset += sizeof(Elf64_Ehdr) + sizeof(Elf64_Phdr) * getNumPhdrs();
-    assignLoadSegment(pHdrs[1], vaddr, offset);
+    assignLoadSegment(vaddr, pHdrs[1], offset);
 
     // First R LOAD needs to include ehdr and phdrs, correct segment sizes, offset, and vaddr manually
     pHdrs[1].phdr.p_vaddr = 0x400000;
@@ -197,7 +197,7 @@ void SectionTable::assignAddresses()
     // The RE and RW segments may be empty but otherwise get processed normally
     for (size_t i{2}; i < 3; ++i) {
         if (pHdrs[i].phdr.p_type == PT_LOAD) {
-            assignLoadSegment(pHdrs[i], vaddr, offset);
+            assignLoadSegment(vaddr, pHdrs[i], offset);
         }
     }
     // If a TLS segment exists, it receives the same vaddr and offset as the RW segment where the TLS sections are placed
@@ -215,13 +215,13 @@ void SectionTable::assignAddresses()
         }
     }
     // Process the sections not covered by any segment
-    assignSections(noAllocSections, vaddr, offset);
+    assignSections(vaddr, noAllocSections, offset);
     // Process symtab and strtabs
-    assignSections(std::vector<std::string>{".symtab", ".strtab", ".shstrtab"}, vaddr, offset);
+    assignSections(vaddr, std::vector<std::string>{".symtab", ".strtab", ".shstrtab"}, offset);
 }
 //TODO it seems NOBITS get addr from next not prev, determine if difference
 //---------------------------------------------------------------------------
-void SectionTable::assignLoadSegment(OutputSegment& segment, Elf64_Addr& vaddr, Elf64_Addr& offset)
+void SectionTable::assignLoadSegment(Elf64_Addr& vaddr, OutputSegment& segment, Elf64_Addr& offset)
 // Assigns addresses, offsets, and sizes to a PT_LOAD segment
 {
     // Incfease to next page border
@@ -234,14 +234,14 @@ void SectionTable::assignLoadSegment(OutputSegment& segment, Elf64_Addr& vaddr, 
     segment.phdr.p_vaddr = vaddr;
     segment.phdr.p_paddr = vaddr;
 
-    assignSections(segment.sections, vaddr, offset);
+    assignSections(vaddr, segment.sections, offset);
     // File size is difference in offsets
     segment.phdr.p_filesz = offset - segment.phdr.p_offset;
     // Mem size is difference in vaddrs
     segment.phdr.p_memsz = vaddr - segment.phdr.p_vaddr;
 }
 //---------------------------------------------------------------------------
-void SectionTable::assignSections(const std::vector<std::string>& sections, Elf64_Addr& vaddr, Elf64_Addr& offset)
+void SectionTable::assignSections(Elf64_Addr& vaddr, const std::vector<std::string>& sections, Elf64_Addr& offset)
 // Assigns addresses and offsets to a vector of sections
 {
     for (auto& it : sections) {

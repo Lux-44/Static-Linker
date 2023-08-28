@@ -90,10 +90,10 @@ class SectionTable {
     void assignAddresses();
     //---------------------------------------------------------------------------
     /// Assigns addresses, offsets, and sizes to a PT_LOAD segment
-    void assignLoadSegment(OutputSegment& segment, Elf64_Addr& vaddr, Elf64_Addr& offset);
+    void assignLoadSegment(Elf64_Addr& vaddr, OutputSegment& segment, Elf64_Addr& offset);
     //---------------------------------------------------------------------------
     /// Assigns addresses and offsets to a vector of sections
-    void assignSections(const std::vector<std::string>& sections, Elf64_Addr& vaddr, Elf64_Addr& offset);
+    void assignSections(Elf64_Addr& vaddr, const std::vector<std::string>& sections, Elf64_Addr& offset);
     //---------------------------------------------------------------------------
     /// Writes a single output section to the file
     void writeOutputSection(FDWrapper& outFile, std::string& name);
