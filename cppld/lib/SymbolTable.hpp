@@ -37,6 +37,7 @@ class SymbolTable {
     //---------------------------------------------------------------------------
     protected:
     //---------------------------------------------------------------------------
+    //TODO change this for local because multimap
     /// Mapping of symbol name to definition
     std::unordered_map<std::string, std::shared_ptr<SymbolDef>> symbolTable;
     //---------------------------------------------------------------------------

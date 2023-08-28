@@ -184,6 +184,8 @@ void Module::scanRelocations(OutputInfo& outputInfo)
 // Scans relocations for undefined symbols and determines needed GOT entries, calls functions which may throw an std::runtime_error
 {
     for (auto& relocSection : relocSections) {
+        //  std::cout << static_cast<unsigned char*>(map) + relocSection.sectionHdr.sh_offset << std::endl;
+
         relocSection.processRelocationSection(outputInfo, symbolNames);
     }
 }

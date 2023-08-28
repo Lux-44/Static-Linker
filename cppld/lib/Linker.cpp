@@ -65,17 +65,15 @@ void Linker::processFile(const std::string& fileName)
 }
 //---------------------------------------------------------------------------
 bool Linker::processObject(FDWrapper& file) {
-    // Attempt to process the file as an ELF object file
-    Module mod{file};
-    auto module{std::make_shared<Module>(std::move(mod))};
+    moduleTable.push_back(std::make_shared<Module>(file));
+
     std::cout << "module made" << std::endl;
 
-    moduleTable.push_back(module);
-    if (!module->processSectionHdrTab(outputInfo)) {
+    if (!moduleTable.back()->processSectionHdrTab(outputInfo)) {
         return false;
     }
 
-    if (!module->processSymTab(outputInfo)) {
+    if (!moduleTable.back()->processSymTab(outputInfo)) {
         return false;
     }
     return true;
@@ -101,6 +99,7 @@ void Linker::scanRelocations()
 // Scans relocations of all modules for undefined symbols and determines needed GOT entries
 {
     for (auto& module : moduleTable) {
+        // module.scanRelocations(outputInfo);
         module->scanRelocations(outputInfo);
     }
 }
@@ -130,7 +129,7 @@ int Linker::link(std::vector<std::string_view>& args)
     //TODO sort sections
     outputInfo.sectionTable.sortSections();
     //TODO scan relocations
-    // scanRelocations();
+    scanRelocations();
     outputInfo.generateShdrs();
     outputInfo.sectionTable.generatePhdrs();
 

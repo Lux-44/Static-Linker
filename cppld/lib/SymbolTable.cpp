@@ -65,7 +65,7 @@ std::shared_ptr<SymbolTable::SymbolDef> LocalSymbolTable::addSymbol(std::string&
 // Adds a symbol, returns a shared pointer to the SymbolDef
 {
     // TODO maybe check if name already in use
-    auto symbolRef{std::make_shared<SymbolDef>(SymbolDef{symbol, section})};
+    auto symbolRef{std::make_shared<SymbolDef>(symbol, section)};
     symbolTable.emplace(std::string_view{name}, symbolRef);
     return symbolRef;
 }

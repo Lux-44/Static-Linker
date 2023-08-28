@@ -43,9 +43,9 @@ struct Module : public std::enable_shared_from_this<Module> {
     /// Unmaps the mapping
     ~Module();
     //---------------------------------------------------------------------------
-    Module(Module&&) noexcept = default;
+    Module(Module&&) noexcept = delete;
     //---------------------------------------------------------------------------
-    Module& operator=(Module&& other) noexcept = default;
+    Module& operator=(Module&& other) noexcept = delete;
     //---------------------------------------------------------------------------
     Module(const Module&) = delete;
     //---------------------------------------------------------------------------

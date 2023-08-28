@@ -13,6 +13,7 @@ class Linker {
     //---------------------------------------------------------------------------
     /// Stores all Modules
     std::vector<std::shared_ptr<Module>> moduleTable;
+    //std::vector<Module> moduleTable;
     //---------------------------------------------------------------------------
     /// Wraps information needed to create the output file
     OutputInfo outputInfo;
