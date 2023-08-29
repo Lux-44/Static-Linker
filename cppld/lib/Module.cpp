@@ -87,7 +87,7 @@ bool Module::processSectionHdrTab(OutputInfo& outputInfo)
                 }
                 // SHT_REL should not be included
             } else if (shdrTable[i].sh_type == SHT_RELA) {
-                relocSections.emplace_back(shdrTable[i], shared_from_this());
+                relocSections.emplace_back(shdrTable[i]);
 
             } else {
                 // Invalid or unrecognized type results in an error
@@ -182,12 +182,39 @@ bool Module::processGlobalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<
 void Module::scanRelocations(OutputInfo& outputInfo)
 // Scans relocations for undefined symbols and determines needed GOT entries, calls functions which may throw an std::runtime_error
 {
-    for (auto& relocSection : relocSections) {
-        //  std::cout << static_cast<unsigned char*>(map) + relocSection.sectionHdr.sh_offset << std::endl;
-
-        relocSection.processRelocationSection(outputInfo, symbolNames);
+    for (auto& sectionHdr : relocSections) {
+        processRelocationSection(outputInfo, sectionHdr);
     }
 }
+//---------------------------------------------------------------------------
+void Module::processRelocationSection(OutputInfo& outputInfo, Elf64_Shdr& sectionHdr)
+// Extracts the individual relocations
+{
+    // Allocate memory
+    TempMemory<Elf64_Rela> relocMemory{sectionHdr.sh_size};
+    relocMemory.copyInto(static_cast<unsigned char*>(map) + sectionHdr.sh_offset, sectionHdr.sh_size);
+
+    for (size_t i{0}; i < (sectionHdr.sh_size / sectionHdr.sh_entsize); ++i) {
+        if (ELF64_R_TYPE(relocMemory[i].r_info) == R_X86_64_REX_GOTPCRELX) {
+            // TODO needs got entry
+        } else if (supportedRelocs.contains(ELF64_R_TYPE(relocMemory[i].r_info))) {
+            std::string symName{symbolNames[ELF64_R_SYM(relocMemory[i].r_info)]};
+            if (outputInfo.globSymTable.contains(symName)) {
+                if (outputInfo.globSymTable[symName]->definition.st_shndx == SHN_UNDEF) {
+                    // TODO here be error, undef but ref global sym
+                }
+            }
+        } else {
+            // TODO here be error
+            // unsupported type
+            return;
+        }
+        // Determine appropriate section
+        sections[sectionHdr.sh_info]->relocations.push_back(relocMemory[i]);
+    }
+}
+//---------------------------------------------------------------------------
+const std::unordered_set<size_t> Module::supportedRelocs{R_X86_64_64, R_X86_64_PC32, R_X86_64_PLT32, R_X86_64_32, R_X86_64_32S};
 //---------------------------------------------------------------------------
 const std::unordered_set<size_t> Module::supportedTypes{SHT_PROGBITS, SHT_NOTE, SHT_NOBITS, SHT_INIT_ARRAY, SHT_FINI_ARRAY, SHT_PREINIT_ARRAY};
 //---------------------------------------------------------------------------

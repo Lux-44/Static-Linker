@@ -11,54 +11,6 @@ namespace cppld {
     return std::vector<std::string_view>{};
 }*/
 //---------------------------------------------------------------------------
-size_t SymbolTable::getSymTabSize()
-// Returns the size of the symbol table in byte
-{
-    // Size of ELF64_Sym is 24 byte
-    return symbolTable.size() * sizeof(Elf64_Sym);
-}
-//---------------------------------------------------------------------------
-size_t SymbolTable::getStrTabSize()
-// Returns the size of the string table needed for this symbol table in byte (missing first null byte)
-{
-    // Number of names for null bytes + sum over name bytes
-    size_t size{symbolTable.size()};
-    for (auto& it : symbolTable) {
-        size += it.first.size();
-    }
-    return size;
-}
-//---------------------------------------------------------------------------
-void SymbolTable::writeSymTab(FDWrapper& outFile, std::vector<unsigned char>& strtab)
-// Writes the symbol table to the file, constructs the strtab along with it
-{
-    for (auto& it : symbolTable) {
-        auto& symDef{it.second};
-        symDef->definition.st_name = strtab.size();
-
-        for (auto& ch : it.first) {
-            strtab.push_back(ch);
-        }
-        strtab.push_back('\0');
-
-        if (symDef->section) {
-            // TODO is this a place for relocation?
-            symDef->definition.st_shndx = symDef->section->OutSectIndex;
-            symDef->definition.st_value += symDef->section->OutSectOffset;
-        } else {
-            // Section the symbol used to refer to does not appear in output
-        }
-        write(outFile.fd, &symDef->definition, sizeof(Elf64_Sym));
-    }
-}
-//---------------------------------------------------------------------------
-Elf64_Addr SymbolTable::getEntry(std::string& name) {
-    if (symbolTable.contains(name)) {
-        return symbolTable[name]->definition.st_value;
-    }
-    return 0;
-}
-//---------------------------------------------------------------------------
 /// Implementation of LocalSymbolTable
 //---------------------------------------------------------------------------
 std::shared_ptr<SymbolTable::SymbolDef> LocalSymbolTable::addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section)
@@ -66,15 +18,25 @@ std::shared_ptr<SymbolTable::SymbolDef> LocalSymbolTable::addSymbol(std::string&
 {
     // TODO maybe check if name already in use
     auto symbolRef{std::make_shared<SymbolDef>(symbol, section)};
-    symbolTable.emplace(std::string_view{name}, symbolRef);
+    symbolTable.emplace_back(std::string_view{name}, symbolRef);
     return symbolRef;
 }
 //---------------------------------------------------------------------------
-Elf64_Word LocalSymbolTable::getSeparatorIndex()
-// Returns the first index of a non-local symbol
+size_t LocalSymbolTable::getSymTabSize()
+/// Returns the size of the symbol table in byte
 {
-    // Returns the number of local symbols + 1 for the first symbol table entry
-    return symbolTable.size() + 1;
+    return symbolTable.size();
+}
+//---------------------------------------------------------------------------
+size_t LocalSymbolTable::getStrTabSize()
+/// Returns the size of the string table needed for this symbol table in byte (missing first null byte)
+{
+    // Number of names for null bytes + sum over name bytes
+    size_t size{symbolTable.size()};
+    for (auto& it : symbolTable) {
+        size += it.first.size();
+    }
+    return size;
 }
 //---------------------------------------------------------------------------
 void LocalSymbolTable::writeSymTab(FDWrapper& outFile, std::vector<unsigned char>& strtab)
@@ -135,7 +97,6 @@ std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addGlobalSymbol(std::
             // If the symbol is weakly defined, or globally undefined, overwrite definition
             symbolDef->definition = symbol;
             symbolDef->section = section;
-            std::cout << "status " << symbolDef->section << std::endl;
         }
     }
     return symbolDef;
@@ -174,6 +135,67 @@ std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addSymbol(std::string
             return std::make_shared<SymbolDef>();
             break;
     }
+}
+//---------------------------------------------------------------------------
+size_t GlobalSymbolTable::getSymTabSize()
+// Returns the size of the symbol table in byte
+{
+    return symbolTable.size() * sizeof(Elf64_Sym);
+}
+//---------------------------------------------------------------------------
+size_t GlobalSymbolTable::getStrTabSize()
+// Returns the size of the string table needed for this symbol table in byte (missing first null byte)
+{
+    // Number of names for null bytes + sum over name bytes
+    size_t size{symbolTable.size()};
+    for (auto& it : symbolTable) {
+        size += it.first.size();
+    }
+    return size;
+}
+//---------------------------------------------------------------------------
+void GlobalSymbolTable::writeSymTab(FDWrapper& outFile, std::vector<unsigned char>& strtab)
+// Writes the symbol table to the file, constructs the strtab along with it
+{
+    for (auto& it : symbolTable) {
+        auto& symDef{it.second};
+        symDef->definition.st_name = strtab.size();
+
+        for (auto& ch : it.first) {
+            strtab.push_back(ch);
+        }
+        strtab.push_back('\0');
+
+        if (symDef->section) {
+            // TODO is this a place for relocation?
+            symDef->definition.st_shndx = symDef->section->OutSectIndex;
+            symDef->definition.st_value += symDef->section->OutSectOffset;
+        } else {
+            // Section the symbol used to refer to does not appear in output
+        }
+        write(outFile.fd, &symDef->definition, sizeof(Elf64_Sym));
+    }
+}
+//---------------------------------------------------------------------------
+bool GlobalSymbolTable::contains(std::string& name)
+// Wraps a contains() call into the symbol table
+{
+    return symbolTable.contains(name);
+}
+//---------------------------------------------------------------------------
+std::shared_ptr<SymbolTable::SymbolDef>& GlobalSymbolTable::operator[](std::string& name)
+// Wraps a [] access into the symbol table
+{
+    return symbolTable[name];
+}
+//---------------------------------------------------------------------------
+Elf64_Addr GlobalSymbolTable::getEntryAddr(std::string& name)
+// Return the address of the entry symbol if it is in the table, else 0
+{
+    if (symbolTable.contains(name)) {
+        return symbolTable[name]->definition.st_value;
+    }
+    return 0;
 }
 //---------------------------------------------------------------------------
 } // namespace cppld

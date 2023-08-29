@@ -29,7 +29,7 @@ struct Module : public std::enable_shared_from_this<Module> {
     Elf64_Shdr strTabHdr;
     //---------------------------------------------------------------------------
     /// The file's relocation sections
-    std::vector<RelocationSection> relocSections;
+    std::vector<Elf64_Shdr> relocSections;
     //---------------------------------------------------------------------------
     /// Mapping of symbol index to name, needed for relocations
     std::unordered_map<Elf64_Xword, std::string> symbolNames;
@@ -63,6 +63,10 @@ struct Module : public std::enable_shared_from_this<Module> {
     //---------------------------------------------------------------------------
     /// Scans relocations for undefined symbols and determines needed GOT entries, calls functions which may throw an std::runtime_error
     void scanRelocations(OutputInfo& outputInfo);
+    void processRelocationSection(OutputInfo& outputInfo, Elf64_Shdr& relocHdr);
+    //---------------------------------------------------------------------------
+    /// Supported relocation types (without R_X86_64_REX_GOTPCRELX)
+    static const std::unordered_set<size_t> supportedRelocs;
     //---------------------------------------------------------------------------
     /// All the section types which indicate that the section will end up in the output
     static const std::unordered_set<size_t> supportedTypes;

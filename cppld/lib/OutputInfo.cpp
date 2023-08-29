@@ -28,7 +28,7 @@ void OutputInfo::generateShdrs()
     }
     /// Header for .symtab
     Elf64_Word strtabInd{static_cast<Elf64_Word>(sectionTable.outputShdrs.size() + 1)};
-    sectionTable.outputShdrs[".symtab"] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_SYMTAB, 0, 0, 0, sizeof(Elf64_Sym) + locSymTable.getSymTabSize() + globSymTable.getSymTabSize(), strtabInd, locSymTable.getSeparatorIndex(), alignof(Elf64_Sym), sizeof(Elf64_Sym)};
+    sectionTable.outputShdrs[".symtab"] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_SYMTAB, 0, 0, 0, sizeof(Elf64_Sym) + locSymTable.getSymTabSize() + globSymTable.getSymTabSize(), strtabInd, static_cast<Elf64_Word>(locSymTable.getSymTabSize() + 1), alignof(Elf64_Sym), sizeof(Elf64_Sym)};
     for (auto& ch : ".symtab") {
         shstrtab.push_back(ch);
     }
@@ -128,10 +128,7 @@ void OutputInfo::writeShdrs(FDWrapper& outFile)
 void OutputInfo::writeEhdr(FDWrapper& outFile, size_t shoff, std::string& entry)
 // Generates and writes the ELF header of the file
 {
-    auto entrAddr{locSymTable.getEntry(entry)};
-    if (entrAddr == 0) {
-        entrAddr = globSymTable.getEntry(entry);
-    }
+    auto entrAddr{globSymTable.getEntryAddr(entry)};
 
     //TODO missing entry and shoff
     Elf64_Ehdr outHdr = Elf64_Ehdr{{ELFMAG0,
