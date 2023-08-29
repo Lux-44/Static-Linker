@@ -1,6 +1,7 @@
 #ifndef H_lib_InputSection
 #define H_lib_InputSection
 //---------------------------------------------------------------------------
+#include "lib/FDWrapper.hpp"
 #include <cstdlib>
 #include <memory>
 #include <unordered_map>
@@ -22,15 +23,19 @@ struct InputSection {
     /// Needs weak_ptr to module for access to mapped memory
     std::weak_ptr<Module> module;
     //---------------------------------------------------------------------------
-    /// The offset of this input section within the ouput section
-    size_t OutSectOffset;
-    //---------------------------------------------------------------------------
     std::vector<Elf64_Rela> relocations;
     //---------------------------------------------------------------------------
-    /// The index of the output section that this input section ends up in
-    size_t OutSectIndex;
+    std::string_view outSectName;
     //---------------------------------------------------------------------------
-    InputSection(Elf64_Shdr& sectionHdr, const std::shared_ptr<Module>& module) : sectionHdr(sectionHdr), module(module), OutSectOffset(0), OutSectIndex(0) {}
+    /// The offset of this input section within the ouput section
+    size_t outSectOffset;
+    //---------------------------------------------------------------------------
+    /// The index of the output section that this input section ends up in
+    size_t outSectIndex;
+    //---------------------------------------------------------------------------
+    InputSection(Elf64_Shdr& sectionHdr, const std::shared_ptr<Module>& module) : sectionHdr(sectionHdr), module(module), outSectOffset(0), outSectIndex(0) {}
+    //---------------------------------------------------------------------------
+    void writeAndRelocate(FDWrapper& outFile);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

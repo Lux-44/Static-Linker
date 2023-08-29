@@ -39,6 +39,20 @@ size_t LocalSymbolTable::getStrTabSize()
     return size;
 }
 //---------------------------------------------------------------------------
+void LocalSymbolTable::adjustSymbols(std::unordered_map<std::string_view, Elf64_Shdr>& outputShdrs) {
+    for (auto& it : symbolTable) {
+        auto& symDef{it.second};
+
+        if (symDef->section) {
+            //TODO add section offset as well, do this before writing
+            symDef->definition.st_shndx = symDef->section->outSectIndex;
+            symDef->definition.st_value += symDef->section->outSectOffset + outputShdrs[symDef->section->outSectName].sh_addr;
+        } else {
+            // Section the symbol used to refer to does not appear in output
+        }
+    }
+}
+//---------------------------------------------------------------------------
 void LocalSymbolTable::writeSymTab(FDWrapper& outFile, std::vector<unsigned char>& strtab)
 // Writes the symbol table to the file with an additional null entry, constructs the strtab along with it
 {
@@ -54,13 +68,6 @@ void LocalSymbolTable::writeSymTab(FDWrapper& outFile, std::vector<unsigned char
             strtab.push_back(ch);
         }
         strtab.push_back('\0');
-        if (symDef->section) {
-            // TODO is this a place for relocation?
-            symDef->definition.st_shndx = symDef->section->OutSectIndex;
-            symDef->definition.st_value += symDef->section->OutSectOffset;
-        } else {
-            // Section the symbol used to refer to does not appear in output
-        }
         write(outFile.fd, &symDef->definition, sizeof(Elf64_Sym));
     }
 }
@@ -153,6 +160,21 @@ size_t GlobalSymbolTable::getStrTabSize()
     }
     return size;
 }
+
+//---------------------------------------------------------------------------
+void GlobalSymbolTable::adjustSymbols(std::unordered_map<std::string_view, Elf64_Shdr>& outputShdrs) {
+    for (auto& it : symbolTable) {
+        auto& symDef{it.second};
+
+        if (symDef->section) {
+            //TODO add section offset as well, do this before writing
+            symDef->definition.st_shndx = symDef->section->outSectIndex;
+            symDef->definition.st_value += symDef->section->outSectOffset + outputShdrs[symDef->section->outSectName].sh_addr;
+        } else {
+            // Section the symbol used to refer to does not appear in output
+        }
+    }
+}
 //---------------------------------------------------------------------------
 void GlobalSymbolTable::writeSymTab(FDWrapper& outFile, std::vector<unsigned char>& strtab)
 // Writes the symbol table to the file, constructs the strtab along with it
@@ -165,14 +187,6 @@ void GlobalSymbolTable::writeSymTab(FDWrapper& outFile, std::vector<unsigned cha
             strtab.push_back(ch);
         }
         strtab.push_back('\0');
-
-        if (symDef->section) {
-            // TODO is this a place for relocation?
-            symDef->definition.st_shndx = symDef->section->OutSectIndex;
-            symDef->definition.st_value += symDef->section->OutSectOffset;
-        } else {
-            // Section the symbol used to refer to does not appear in output
-        }
         write(outFile.fd, &symDef->definition, sizeof(Elf64_Sym));
     }
 }

@@ -188,7 +188,7 @@ void Module::scanRelocations(OutputInfo& outputInfo)
 }
 //---------------------------------------------------------------------------
 void Module::processRelocationSection(OutputInfo& outputInfo, Elf64_Shdr& sectionHdr)
-// Extracts the individual relocations
+// Extracts the individual relocations from memory and stores them in the corresponding input section
 {
     // Allocate memory
     TempMemory<Elf64_Rela> relocMemory{sectionHdr.sh_size};

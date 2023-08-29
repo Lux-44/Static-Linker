@@ -47,6 +47,11 @@ void OutputInfo::generateShdrs()
     shstrtab.push_back('\0');
 }
 //---------------------------------------------------------------------------
+void OutputInfo::adjustSymbols() {
+    locSymTable.adjustSymbols(sectionTable.outputShdrs);
+    globSymTable.adjustSymbols(sectionTable.outputShdrs);
+}
+//---------------------------------------------------------------------------
 void OutputInfo::writeOutputFile(const std::string& fileName, std::string& entry)
 // Open the output file and write individual components
 {

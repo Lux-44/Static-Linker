@@ -24,6 +24,8 @@ struct OutputInfo {
     /// Generates the output section headers, requires information from the symbol tables
     void generateShdrs();
     //---------------------------------------------------------------------------
+    void adjustSymbols();
+    //---------------------------------------------------------------------------
     /// Open the output file and write individual components
     void writeOutputFile(const std::string& fileName, std::string& entry);
     //---------------------------------------------------------------------------

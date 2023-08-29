@@ -1,15 +1,15 @@
 #include "lib/SectionTable.hpp"
-#include "lib/Module.hpp"
+#include <iostream>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-namespace {
+namespace { // Helper functions
 //---------------------------------------------------------------------------
 bool checkFlags(Elf64_Xword flags)
 // Checks if the flags contain any invalid flags and returns false if that is the case
 {
     std::vector<size_t> invFlags{SHF_GROUP, SHF_OS_NONCONFORMING, SHF_COMPRESSED};
-    for (auto flag : invFlags) {
+    for (auto& flag : invFlags) {
         if ((flags & flag) != 0) {
             return false;
         }
@@ -48,8 +48,9 @@ SectionTable::SectSizeAlign SectionTable::iterateInputSections(std::string& sect
             info.size += it->sectionHdr.sh_addralign - (info.size % it->sectionHdr.sh_addralign);
         }
         // Offset of the input section is current size
-        it->OutSectOffset = info.size;
-        it->OutSectIndex = index;
+        it->outSectOffset = info.size;
+        it->outSectIndex = index;
+        it->outSectName = sectionName;
 
         info.size += it->sectionHdr.sh_size;
 
@@ -68,7 +69,7 @@ bool SectionTable::sortInputSection(std::shared_ptr<InputSection>& section, std:
         std::vector<std::string_view> prefixes{
             ".data.rel.ro", ".bss.rel.ro", ".init_array", ".fini_array", ".lrodata",
             ".rodata", ".ldata", ".tdata", ".text", ".lbss", ".tbss", ".data", ".bss"};
-        for (auto prefix : prefixes) {
+        for (auto& prefix : prefixes) {
             if (sectionName.starts_with(prefix)) {
                 auto name = std::string{prefix};
                 return addInputSection(section, name);
@@ -99,7 +100,7 @@ void SectionTable::addOutputShdr(std::string& name, std::vector<unsigned char>& 
 // Adds a single output Shdr taking necessary info from the corresponding input section
 {
     // Determine size and alignment
-    auto info{iterateInputSections(name, outputShdrs.size())};
+    SectSizeAlign info{iterateInputSections(name, outputShdrs.size())};
 
     outputShdrs[name] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), inputSections[name][0]->sectionHdr.sh_type,
                                    sectionFlags[name], 0, 0, info.size, 0, 0, info.align, 0};
@@ -145,7 +146,7 @@ void SectionTable::generatePhdrs()
     }
     // RW LOAD segment, data, includes tls
     if (!(dataSections.empty() && tlsSections.empty())) {
-        auto tlsdata = tlsSections;
+        std::vector<std::string> tlsdata = tlsSections;
         tlsdata.insert(tlsdata.end(), dataSections.begin(), dataSections.end());
         pHdrs[3] = OutputSegment{Elf64_Phdr{PT_LOAD, PF_R | PF_W, 0, 0, 0, 0, 0, 0x1000}, tlsdata};
         ++phdrNum;
@@ -276,7 +277,7 @@ void SectionTable::assignSectionsLoad(Elf64_Addr& vaddr, const std::vector<std::
 void SectionTable::writeOutputSection(FDWrapper& outFile, std::string& name)
 // Writes a single output section to the file
 {
-    auto& shdr{outputShdrs[name]};
+    Elf64_Shdr& shdr{outputShdrs[name]};
     // If NOBITS, do not write
     if (shdr.sh_type == SHT_NOBITS) {
         return;
@@ -286,9 +287,8 @@ void SectionTable::writeOutputSection(FDWrapper& outFile, std::string& name)
     // Iterate over input sections
     for (auto& inSect : inputSections[name]) {
         // Set the file offset according to the inout section's internal offset
-        lseek(outFile.fd, shdr.sh_offset + inSect->OutSectOffset, SEEK_SET);
-        // Access the mapped memory through the module
-        write(outFile.fd, static_cast<unsigned char*>(inSect->module.lock()->map) + inSect->sectionHdr.sh_offset, inSect->sectionHdr.sh_size);
+        lseek(outFile.fd, shdr.sh_offset + inSect->outSectOffset, SEEK_SET);
+        inSect->writeAndRelocate(outFile);
     }
 }
 //---------------------------------------------------------------------------

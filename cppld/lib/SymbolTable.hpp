@@ -66,6 +66,8 @@ class LocalSymbolTable : public SymbolTable {
     /// Returns the size of the string table needed for this symbol table in byte (missing first null byte)
     size_t getStrTabSize() override;
     //---------------------------------------------------------------------------
+    void adjustSymbols(std::unordered_map<std::string_view, Elf64_Shdr>& outputShdrs);
+    //---------------------------------------------------------------------------
     /// Writes the symbol table to the file with an additional null entry, constructs the strtab along with it
     void writeSymTab(FDWrapper& outFile, std::vector<unsigned char>& strtab) override;
     //---------------------------------------------------------------------------
@@ -93,6 +95,8 @@ class GlobalSymbolTable : public SymbolTable {
     //---------------------------------------------------------------------------
     /// Returns the size of the string table needed for this symbol table in byte (missing first null byte)
     size_t getStrTabSize() override;
+    //---------------------------------------------------------------------------
+    void adjustSymbols(std::unordered_map<std::string_view, Elf64_Shdr>& outputShdrs);
     //---------------------------------------------------------------------------
     /// Writes the symbol table to the file, constructs the strtab along with it
     void writeSymTab(FDWrapper& outFile, std::vector<unsigned char>& strtab) override;

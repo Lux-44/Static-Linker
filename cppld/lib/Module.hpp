@@ -43,12 +43,10 @@ struct Module : public std::enable_shared_from_this<Module> {
     /// Unmaps the mapping
     ~Module();
     //---------------------------------------------------------------------------
+    /// A Module cannot be moved or copied
     Module(Module&&) noexcept = delete;
-    //---------------------------------------------------------------------------
     Module& operator=(Module&& other) noexcept = delete;
-    //---------------------------------------------------------------------------
     Module(const Module&) = delete;
-    //---------------------------------------------------------------------------
     Module& operator=(const Module&) = delete;
     //---------------------------------------------------------------------------
     /// Processes the section header table and extracts individual sections, calls functions which may throw an std::runtime_error
@@ -63,6 +61,8 @@ struct Module : public std::enable_shared_from_this<Module> {
     //---------------------------------------------------------------------------
     /// Scans relocations for undefined symbols and determines needed GOT entries, calls functions which may throw an std::runtime_error
     void scanRelocations(OutputInfo& outputInfo);
+    //---------------------------------------------------------------------------
+    /// Extracts the individual relocations from memory and stores them in the corresponding input section
     void processRelocationSection(OutputInfo& outputInfo, Elf64_Shdr& relocHdr);
     //---------------------------------------------------------------------------
     /// Supported relocation types (without R_X86_64_REX_GOTPCRELX)
