@@ -92,7 +92,6 @@ void LocalSymbolTable::writeSymTab(FDWrapper& outFile, std::vector<unsigned char
             strtab.push_back(ch);
         }
         strtab.push_back('\0');
-
         if (symDef->section) {
             // TODO is this a place for relocation?
             symDef->definition.st_shndx = symDef->section->OutSectIndex;
@@ -109,26 +108,34 @@ void LocalSymbolTable::writeSymTab(FDWrapper& outFile, std::vector<unsigned char
 std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addGlobalSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section)
 // Adds a global symbol, returns a shared pointer to the SymbolDef, throws an std::runtime_error in case of definition conflicts
 {
+    std::cout << "adding " << name << std::endl;
+
     if (!symbolTable.contains(name)) {
-        // If the symbol does not exists in the table, put a new default constructed definition in
+        std::cout << "new " << name << std::endl;
+        // If the symbol does not exist in the table, put a new default constructed definition in
         symbolTable[name] = std::make_shared<SymbolDef>(SymbolDef{});
     }
     auto& symbolDef = symbolTable[name];
 
     if (symbol.st_shndx == SHN_UNDEF) {
+        std::cout << "want to get " << name << std::endl;
+
         if (ELF64_ST_BIND(symbolDef->definition.st_info) == STB_WEAK) {
             //If SymbolDef weak, update binding
             symbolDef->definition.st_info = ELF64_ST_INFO(STB_GLOBAL, ELF64_ST_TYPE(symbolDef->definition.st_info));
         }
         //Else nothing happens
     } else {
+        std::cout << "want to provide " << name << std::endl;
+
         if (ELF64_ST_BIND(symbolDef->definition.st_info) == STB_GLOBAL && symbolDef->definition.st_shndx != SHN_UNDEF) {
             // If the symbol is already globally defined, error
             throw std::runtime_error("ERROR: multiple global definitions of symbol " + std::string{name});
         } else {
             // If the symbol is weakly defined, or globally undefined, overwrite definition
             symbolDef->definition = symbol;
-            symbolDef->section = std::move(section);
+            symbolDef->section = section;
+            std::cout << "status " << symbolDef->section << std::endl;
         }
     }
     return symbolDef;
@@ -138,7 +145,7 @@ std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addWeakSymbol(std::st
 // Adds a weak symbol, returns a shared pointer to the SymbolDef
 {
     if (!symbolTable.contains(name)) {
-        // If the symbol does not exists in the table, put a new default constructed definition in
+        // If the symbol does not exist in the table, put a new default constructed definition in
         symbolTable[name] = std::make_shared<SymbolDef>(SymbolDef{});
     }
     auto& symbolDef = symbolTable[name];
@@ -148,7 +155,7 @@ std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addWeakSymbol(std::st
         // Do not overwrite the binding
         auto temp = ELF64_ST_BIND(symbolDef->definition.st_info);
         symbolDef->definition = symbol;
-        symbolDef->section = std::move(section);
+        symbolDef->section = section;
         symbolDef->definition.st_info = ELF64_ST_INFO(temp, ELF64_ST_TYPE(symbolDef->definition.st_info));
     }
     return symbolDef;

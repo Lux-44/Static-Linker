@@ -19,17 +19,17 @@ bool checkFlags(Elf64_Xword flags)
 //---------------------------------------------------------------------------
 } // namespace
 //---------------------------------------------------------------------------
-bool SectionTable::addInputSection(InputSection& section, std::string& sectionName)
+bool SectionTable::addInputSection(std::shared_ptr<InputSection>& section, std::string& sectionName)
 // Adds the section, returns false on incompatible flags
 {
     if (!inputSections.contains(sectionName)) {
         // If section is not yet in output
-        sectionFlags[sectionName] = section.sectionHdr.sh_flags;
-        inputSections[sectionName].emplace_back(std::make_shared<InputSection>(section));
+        sectionFlags[sectionName] = section->sectionHdr.sh_flags;
+        inputSections[sectionName].emplace_back(section);
         return true;
-    } else if (section.sectionHdr.sh_flags == sectionFlags[sectionName]) {
+    } else if (section->sectionHdr.sh_flags == sectionFlags[sectionName]) {
         // If section is in output and flags match
-        inputSections[sectionName].emplace_back(std::make_shared<InputSection>(section));
+        inputSections[sectionName].emplace_back(section);
         return true;
     } else {
         // Incompatible flags
@@ -49,7 +49,7 @@ SectionTable::SectSizeAlign SectionTable::iterateInputSections(std::string& sect
         }
         // Offset of the input section is current size
         it->OutSectOffset = info.size;
-        it->OutSectOffset = index;
+        it->OutSectIndex = index;
 
         info.size += it->sectionHdr.sh_size;
 
@@ -61,10 +61,10 @@ SectionTable::SectSizeAlign SectionTable::iterateInputSections(std::string& sect
     return info;
 }
 //---------------------------------------------------------------------------
-bool SectionTable::sortInputSection(InputSection& section, std::string_view sectionName)
+bool SectionTable::sortInputSection(std::shared_ptr<InputSection>& section, std::string_view sectionName)
 // Adds the section, returns false in case of incompatible or invalid flags
 {
-    if (checkFlags(section.sectionHdr.sh_flags)) {
+    if (checkFlags(section->sectionHdr.sh_flags)) {
         std::vector<std::string_view> prefixes{
             ".data.rel.ro", ".bss.rel.ro", ".init_array", ".fini_array", ".lrodata",
             ".rodata", ".ldata", ".tdata", ".text", ".lbss", ".tbss", ".data", ".bss"};
@@ -133,6 +133,7 @@ void SectionTable::sortSections()
 void SectionTable::generatePhdrs()
 // Generates the needed program headers (missing offset, vaddr, paddr, filesz, memsz)
 {
+    phdrNum = 3;
     // R PHDR segment (always needed)
     pHdrs[0] = OutputSegment{Elf64_Phdr{PT_PHDR, PF_R, 0, 0, 0, 0, 0, alignof(Elf64_Phdr)}};
     // R LOAD segment, includes elf header and program headers (always needed)
@@ -140,31 +141,22 @@ void SectionTable::generatePhdrs()
     // RE LOAD segment, text
     if (!textSections.empty()) {
         pHdrs[2] = OutputSegment{Elf64_Phdr{PT_LOAD, PF_R | PF_X, 0, 0, 0, 0, 0, 0x1000}, textSections};
+        ++phdrNum;
     }
     // RW LOAD segment, data, includes tls
     if (!(dataSections.empty() && tlsSections.empty())) {
         auto tlsdata = tlsSections;
         tlsdata.insert(tlsdata.end(), dataSections.begin(), dataSections.end());
         pHdrs[3] = OutputSegment{Elf64_Phdr{PT_LOAD, PF_R | PF_W, 0, 0, 0, 0, 0, 0x1000}, tlsdata};
+        ++phdrNum;
     }
     // R TLS segment
     if (!tlsSections.empty()) {
         pHdrs[4] = OutputSegment{Elf64_Phdr{PT_TLS, PF_R, 0, 0, 0, 0, 0, 0}, tlsSections};
+        ++phdrNum;
     }
     // RW GNU_STACK segment (offset, vaddr, paddr, filesize, memsize  = 0) (always needed)
     pHdrs[5] = OutputSegment{Elf64_Phdr{PT_GNU_STACK, PF_R | PF_W, 0, 0, 0, 0, 0, 0x10}};
-}
-//---------------------------------------------------------------------------
-Elf64_Half SectionTable::getNumPhdrs()
-// Returns the number of actually generated program headers
-{
-    Elf64_Half size{0};
-    for (auto& it : pHdrs) {
-        if (it.phdr.p_type != PT_NULL) {
-            ++size;
-        }
-    }
-    return size;
 }
 //---------------------------------------------------------------------------
 void SectionTable::assignAddresses()
@@ -179,20 +171,20 @@ void SectionTable::assignAddresses()
     pHdrs[0].phdr.p_offset = sizeof(Elf64_Ehdr);
     pHdrs[0].phdr.p_vaddr = vaddr + sizeof(Elf64_Ehdr);
     pHdrs[0].phdr.p_paddr = pHdrs[0].phdr.p_vaddr;
-    pHdrs[0].phdr.p_filesz = pHdrs.size() * sizeof(Elf64_Phdr);
+    pHdrs[0].phdr.p_filesz = phdrNum * sizeof(Elf64_Phdr);
     pHdrs[0].phdr.p_memsz = pHdrs[0].phdr.p_filesz;
 
     // Before first section of first segment increase offset and vaddr
-    vaddr += sizeof(Elf64_Ehdr) + sizeof(Elf64_Phdr) * getNumPhdrs();
-    offset += sizeof(Elf64_Ehdr) + sizeof(Elf64_Phdr) * getNumPhdrs();
+    vaddr += sizeof(Elf64_Ehdr) + sizeof(Elf64_Phdr) * phdrNum;
+    offset += sizeof(Elf64_Ehdr) + sizeof(Elf64_Phdr) * phdrNum;
     assignLoadSegment(vaddr, pHdrs[1], offset);
 
     // First R LOAD needs to include ehdr and phdrs, correct segment sizes, offset, and vaddr manually
     pHdrs[1].phdr.p_vaddr = 0x400000;
     pHdrs[1].phdr.p_paddr = 0x400000;
     pHdrs[1].phdr.p_offset = 0;
-    pHdrs[1].phdr.p_filesz = sizeof(Elf64_Ehdr) + sizeof(Elf64_Phdr) * getNumPhdrs();
-    pHdrs[1].phdr.p_memsz = sizeof(Elf64_Ehdr) + sizeof(Elf64_Phdr) * getNumPhdrs();
+    pHdrs[1].phdr.p_filesz += sizeof(Elf64_Ehdr) + sizeof(Elf64_Phdr) * phdrNum;
+    pHdrs[1].phdr.p_memsz += sizeof(Elf64_Ehdr) + sizeof(Elf64_Phdr) * phdrNum;
 
     // The RE and RW segments may be empty but otherwise get processed normally
     for (size_t i{2}; i < 3; ++i) {
@@ -202,6 +194,7 @@ void SectionTable::assignAddresses()
     }
     // If a TLS segment exists, it receives the same vaddr and offset as the RW segment where the TLS sections are placed
     if (pHdrs[4].phdr.p_type == PT_TLS) {
+        std::cout << "generating TLS" << std::endl;
         pHdrs[4].phdr.p_offset = pHdrs[3].phdr.p_offset;
         pHdrs[4].phdr.p_vaddr = pHdrs[3].phdr.p_vaddr;
         pHdrs[4].phdr.p_paddr = pHdrs[3].phdr.p_paddr;
@@ -215,9 +208,9 @@ void SectionTable::assignAddresses()
         }
     }
     // Process the sections not covered by any segment
-    assignSections(vaddr, noAllocSections, offset);
+    assignSectionsNoLoad(noAllocSections, offset);
     // Process symtab and strtabs
-    assignSections(vaddr, std::vector<std::string>{".symtab", ".strtab", ".shstrtab"}, offset);
+    assignSectionsNoLoad(std::vector<std::string>{".symtab", ".strtab", ".shstrtab"}, offset);
 }
 //TODO it seems NOBITS get addr from next not prev, determine if difference
 //---------------------------------------------------------------------------
@@ -234,14 +227,27 @@ void SectionTable::assignLoadSegment(Elf64_Addr& vaddr, OutputSegment& segment, 
     segment.phdr.p_vaddr = vaddr;
     segment.phdr.p_paddr = vaddr;
 
-    assignSections(vaddr, segment.sections, offset);
+    assignSectionsLoad(vaddr, segment.sections, offset);
     // File size is difference in offsets
     segment.phdr.p_filesz = offset - segment.phdr.p_offset;
     // Mem size is difference in vaddrs
     segment.phdr.p_memsz = vaddr - segment.phdr.p_vaddr;
 }
 //---------------------------------------------------------------------------
-void SectionTable::assignSections(Elf64_Addr& vaddr, const std::vector<std::string>& sections, Elf64_Addr& offset)
+void SectionTable::assignSectionsNoLoad(const std::vector<std::string>& sections, Elf64_Addr& offset)
+// Assigns offsets to a vector of sections
+{
+    for (auto& it : sections) {
+        // TODO check if offset aligned
+        outputShdrs[it].sh_offset = offset;
+        // NOBITS do not occupy space in file
+        if (outputShdrs[it].sh_type != SHT_NOBITS) {
+            offset += outputShdrs[it].sh_size;
+        }
+    }
+}
+//---------------------------------------------------------------------------
+void SectionTable::assignSectionsLoad(Elf64_Addr& vaddr, const std::vector<std::string>& sections, Elf64_Addr& offset)
 // Assigns addresses and offsets to a vector of sections
 {
     for (auto& it : sections) {

@@ -27,7 +27,8 @@ void OutputInfo::generateShdrs()
         sectionTable.addOutputShdr(name, shstrtab);
     }
     /// Header for .symtab
-    sectionTable.outputShdrs[".symtab"] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_SYMTAB, 0, 0, 0, 1 + locSymTable.getSymTabSize() + globSymTable.getSymTabSize(), static_cast<Elf64_Word>(sectionTable.outputShdrs.size() + 1), locSymTable.getSeparatorIndex(), alignof(Elf64_Sym), sizeof(Elf64_Sym)};
+    Elf64_Word strtabInd{static_cast<Elf64_Word>(sectionTable.outputShdrs.size() + 1)};
+    sectionTable.outputShdrs[".symtab"] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_SYMTAB, 0, 0, 0, sizeof(Elf64_Sym) + locSymTable.getSymTabSize() + globSymTable.getSymTabSize(), strtabInd, locSymTable.getSeparatorIndex(), alignof(Elf64_Sym), sizeof(Elf64_Sym)};
     for (auto& ch : ".symtab") {
         shstrtab.push_back(ch);
     }
@@ -92,7 +93,6 @@ void OutputInfo::writeOutputFile(const std::string& fileName, std::string& entry
     write(outFile.fd, &shstrtab[0], shstrtab.size());
 
     auto shoff{lseek(outFile.fd, 0, SEEK_CUR)};
-    std::cout << shoff << std::endl;
     // Write section headers
     writeShdrs(outFile);
 
@@ -152,7 +152,7 @@ void OutputInfo::writeEhdr(FDWrapper& outFile, size_t shoff, std::string& entry)
                                    0,
                                    sizeof(Elf64_Ehdr),
                                    sizeof(Elf64_Phdr),
-                                   static_cast<Elf64_Half>(sectionTable.getNumPhdrs()),
+                                   static_cast<Elf64_Half>(sectionTable.phdrNum),
                                    sizeof(Elf64_Shdr),
                                    static_cast<Elf64_Half>(sectionTable.outputShdrs.size()),
                                    static_cast<Elf64_Half>(sectionTable.outputShdrs.size() - 1)};

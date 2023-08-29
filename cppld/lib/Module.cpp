@@ -67,10 +67,9 @@ bool Module::processSectionHdrTab(OutputInfo& outputInfo)
         if (auto length{getStringLength(shStrTab, shdrTable[i].sh_name)}; length != 0 && shdrTable[i].sh_type != SHT_NULL && shdrTable[i].sh_type != SHT_STRTAB) {
             if (supportedTypes.contains(shdrTable[i].sh_type)) {
                 // Give the section a pointer to its module
-                InputSection section{shdrTable[i], shared_from_this()};
-                if (outputInfo.sectionTable.sortInputSection(section, std::string_view{shStrTab + shdrTable[i].sh_name, length})) {
-                    sections.emplace(i, std::make_shared<InputSection>(section));
-                } else {
+                auto section{std::make_shared<InputSection>(shdrTable[i], shared_from_this())};
+                sections.emplace(i, section);
+                if (!outputInfo.sectionTable.sortInputSection(section, std::string_view{shStrTab + shdrTable[i].sh_name, length})) {
                     // TODO error state
                     std::cerr << "ERROR: section could not be processed" << std::endl;
                     return false;

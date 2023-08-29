@@ -112,7 +112,6 @@ int Linker::link(std::vector<std::string_view>& args)
         std::cerr << "ERROR: unable to parse arguments" << std::endl;
         return -1;
     }
-    std::cout << "parsed args" << std::endl;
     for (const auto& file : settings.inputFiles) {
         try {
             processFile(file);

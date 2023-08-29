@@ -49,7 +49,7 @@ class SectionTable {
     std::unordered_map<std::string, Elf64_Xword> sectionFlags;
     //---------------------------------------------------------------------------
     /// Adds the section, returns false on incompatible flags
-    bool addInputSection(InputSection& section, std::string& sectionName);
+    bool addInputSection(std::shared_ptr<InputSection>& section, std::string& sectionName);
     //---------------------------------------------------------------------------
     /// Assigns offset within output section to input sections, returns the size and alignment of the output section
     SectSizeAlign iterateInputSections(std::string& sectionName, size_t index);
@@ -74,9 +74,11 @@ class SectionTable {
     /// A maximum of 6 program headers will be generated and their order is fixed
     /// Unnecessary headers are indicated by being left default
     std::array<SectionTable::OutputSegment, 6> pHdrs;
+    /// The number of actually generated program headers
+    size_t phdrNum;
     //---------------------------------------------------------------------------
     /// Adds the section, returns false in case of incompatible or invalid flags
-    bool sortInputSection(InputSection& section, std::string_view sectionName);
+    bool sortInputSection(std::shared_ptr<InputSection>& section, std::string_view sectionName);
     //---------------------------------------------------------------------------
     /// Returns the size of the string table needed for this section header table in byte (missing first null byte)
     size_t getShStrTabSize();
@@ -90,17 +92,17 @@ class SectionTable {
     /// Generates the needed program headers (missing offset, vaddr, paddr, filesz, memsz)
     void generatePhdrs();
     //---------------------------------------------------------------------------
-    /// Returns the number of actually generated program headers
-    Elf64_Half getNumPhdrs();
-    //---------------------------------------------------------------------------
     /// Assigns addresses, offsets, and sizes to already sorted program and section headers
     void assignAddresses();
     //---------------------------------------------------------------------------
     /// Assigns addresses, offsets, and sizes to a PT_LOAD segment
     void assignLoadSegment(Elf64_Addr& vaddr, OutputSegment& segment, Elf64_Addr& offset);
     //---------------------------------------------------------------------------
+    /// Assigns offsets to a vector of sections
+    void assignSectionsNoLoad(const std::vector<std::string>& sections, Elf64_Addr& offset);
+    //---------------------------------------------------------------------------
     /// Assigns addresses and offsets to a vector of sections
-    void assignSections(Elf64_Addr& vaddr, const std::vector<std::string>& sections, Elf64_Addr& offset);
+    void assignSectionsLoad(Elf64_Addr& vaddr, const std::vector<std::string>& sections, Elf64_Addr& offset);
     //---------------------------------------------------------------------------
     /// Writes a single output section to the file
     void writeOutputSection(FDWrapper& outFile, std::string& name);
