@@ -28,14 +28,14 @@ struct InputSection {
     std::string_view outSectName;
     //---------------------------------------------------------------------------
     /// The offset of this input section within the ouput section
-    size_t outSectOffset;
+    size_t inSectOffset;
     //---------------------------------------------------------------------------
     /// The index of the output section that this input section ends up in
     size_t outSectIndex;
     //---------------------------------------------------------------------------
-    InputSection(Elf64_Shdr& sectionHdr, const std::shared_ptr<Module>& module) : sectionHdr(sectionHdr), module(module), outSectOffset(0), outSectIndex(0) {}
+    InputSection(Elf64_Shdr& sectionHdr, const std::shared_ptr<Module>& module) : sectionHdr(sectionHdr), module(module), inSectOffset(0), outSectIndex(0) {}
     //---------------------------------------------------------------------------
-    void writeAndRelocate(FDWrapper& outFile);
+    void writeAndRelocate(FDWrapper& outFile, Elf64_Off shOffset);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

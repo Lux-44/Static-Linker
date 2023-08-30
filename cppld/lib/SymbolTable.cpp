@@ -46,7 +46,7 @@ void LocalSymbolTable::adjustSymbols(std::unordered_map<std::string_view, Elf64_
         if (symDef->section) {
             //TODO add section offset as well, do this before writing
             symDef->definition.st_shndx = symDef->section->outSectIndex;
-            symDef->definition.st_value += symDef->section->outSectOffset + outputShdrs[symDef->section->outSectName].sh_addr;
+            symDef->definition.st_value += symDef->section->inSectOffset + outputShdrs[symDef->section->outSectName].sh_addr;
         } else {
             // Section the symbol used to refer to does not appear in output
         }
@@ -169,7 +169,7 @@ void GlobalSymbolTable::adjustSymbols(std::unordered_map<std::string_view, Elf64
         if (symDef->section) {
             //TODO add section offset as well, do this before writing
             symDef->definition.st_shndx = symDef->section->outSectIndex;
-            symDef->definition.st_value += symDef->section->outSectOffset + outputShdrs[symDef->section->outSectName].sh_addr;
+            symDef->definition.st_value += symDef->section->inSectOffset + outputShdrs[symDef->section->outSectName].sh_addr;
         } else {
             // Section the symbol used to refer to does not appear in output
         }

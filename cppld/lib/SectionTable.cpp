@@ -48,7 +48,7 @@ SectionTable::SectSizeAlign SectionTable::iterateInputSections(std::string& sect
             info.size += it->sectionHdr.sh_addralign - (info.size % it->sectionHdr.sh_addralign);
         }
         // Offset of the input section is current size
-        it->outSectOffset = info.size;
+        it->inSectOffset = info.size;
         it->outSectIndex = index;
         it->outSectName = sectionName;
 
@@ -286,9 +286,7 @@ void SectionTable::writeOutputSection(FDWrapper& outFile, std::string& name)
     lseek(outFile.fd, shdr.sh_offset, SEEK_SET);
     // Iterate over input sections
     for (auto& inSect : inputSections[name]) {
-        // Set the file offset according to the inout section's internal offset
-        lseek(outFile.fd, shdr.sh_offset + inSect->outSectOffset, SEEK_SET);
-        inSect->writeAndRelocate(outFile);
+        inSect->writeAndRelocate(outFile, shdr.sh_offset);
     }
 }
 //---------------------------------------------------------------------------

@@ -198,7 +198,7 @@ void Module::processRelocationSection(OutputInfo& outputInfo, Elf64_Shdr& sectio
         if (ELF64_R_TYPE(relocMemory[i].r_info) == R_X86_64_REX_GOTPCRELX) {
             // TODO needs got entry
         } else if (supportedRelocs.contains(ELF64_R_TYPE(relocMemory[i].r_info))) {
-            std::string symName{symbolNames[ELF64_R_SYM(relocMemory[i].r_info)]};
+            std::string& symName{symbolNames[ELF64_R_SYM(relocMemory[i].r_info)]};
             if (outputInfo.globSymTable.contains(symName)) {
                 if (outputInfo.globSymTable[symName]->definition.st_shndx == SHN_UNDEF) {
                     // TODO here be error, undef but ref global sym
