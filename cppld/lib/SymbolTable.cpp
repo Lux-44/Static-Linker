@@ -68,6 +68,7 @@ void LocalSymbolTable::writeSymTab(FDWrapper& outFile, std::vector<unsigned char
             strtab.push_back(ch);
         }
         strtab.push_back('\0');
+
         write(outFile.fd, &symDef->definition, sizeof(Elf64_Sym));
     }
 }
