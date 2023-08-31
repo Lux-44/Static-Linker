@@ -144,10 +144,14 @@ void SectionTable::generatePhdrs()
         pHdrs[2] = OutputSegment{Elf64_Phdr{PT_LOAD, PF_R | PF_X, 0, 0, 0, 0, 0, 0x1000}, textSections};
         ++phdrNum;
     }
-    // RW LOAD segment, data, includes tls
-    if (!(dataSections.empty() && tlsSections.empty())) {
+    // RW LOAD segment, data, includes tls and .got
+    if (!(dataSections.empty() && tlsSections.empty() && globOffTable.gotIndex.empty())) {
+        // GOT section needs separate writing and is thus handled independently
         std::vector<std::string> tlsdata = tlsSections;
         tlsdata.insert(tlsdata.end(), dataSections.begin(), dataSections.end());
+        /*for (auto& it : tlsdata) {
+            std::cout << "tlsdata " << it << std::endl;
+        }*/
         pHdrs[3] = OutputSegment{Elf64_Phdr{PT_LOAD, PF_R | PF_W, 0, 0, 0, 0, 0, 0x1000}, tlsdata};
         ++phdrNum;
     }
@@ -188,11 +192,20 @@ void SectionTable::assignAddresses()
     pHdrs[1].phdr.p_memsz += sizeof(Elf64_Ehdr) + sizeof(Elf64_Phdr) * phdrNum;
 
     // The RE and RW segments may be empty but otherwise get processed normally
-    for (size_t i{2}; i < 3; ++i) {
+    for (size_t i{2}; i < 4; ++i) {
         if (pHdrs[i].phdr.p_type == PT_LOAD) {
             assignLoadSegment(vaddr, pHdrs[i], offset);
         }
     }
+    // Check if there is a .got section to process
+    if (!globOffTable.gotIndex.empty()) {
+        std::cout << "hi I assign offsets" << std::endl;
+        assignSectionsLoad(vaddr, std::vector<std::string>{".got"}, offset);
+        //Adjust sizes of the segment
+        pHdrs[3].phdr.p_filesz = offset - pHdrs[3].phdr.p_offset;
+        pHdrs[3].phdr.p_memsz = vaddr - pHdrs[3].phdr.p_vaddr;
+    }
+
     // If a TLS segment exists, it receives the same vaddr and offset as the RW segment where the TLS sections are placed
     if (pHdrs[4].phdr.p_type == PT_TLS) {
         std::cout << "generating TLS" << std::endl;
@@ -218,7 +231,10 @@ void SectionTable::assignAddresses()
 void SectionTable::assignLoadSegment(Elf64_Addr& vaddr, OutputSegment& segment, Elf64_Addr& offset)
 // Assigns addresses, offsets, and sizes to a PT_LOAD segment
 {
-    // Incfease to next page border
+    /*if (segment.sections.empty()) {
+        return;
+    }*/
+    // Increase to next page border
     if (segment.phdr.p_align != 0 && vaddr % segment.phdr.p_align != 0) {
         auto incr{segment.phdr.p_align - (vaddr % segment.phdr.p_align)};
         vaddr += incr;
@@ -286,7 +302,11 @@ void SectionTable::writeOutputSection(FDWrapper& outFile, std::string& name)
     lseek(outFile.fd, shdr.sh_offset, SEEK_SET);
     // Iterate over input sections
     for (auto& inSect : inputSections[name]) {
-        inSect->writeAndRelocate(outFile, shdr.sh_offset);
+        if (globOffTable.gotIndex.empty()) {
+            inSect->writeAndRelocate(outFile, shdr.sh_offset, globOffTable, 0);
+        } else {
+            inSect->writeAndRelocate(outFile, shdr.sh_offset, globOffTable, outputShdrs[".got"].sh_offset);
+        }
     }
 }
 //---------------------------------------------------------------------------

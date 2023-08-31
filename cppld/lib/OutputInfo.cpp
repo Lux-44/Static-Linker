@@ -3,12 +3,24 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-// TODO when is this called
+namespace {
+//---------------------------------------------------------------------------
+void concatVectorString(std::vector<unsigned char>& vec, std::string& str)
+// Concatenates string chars + terminating null byte onto vector of unsigned chars
+{
+    for (auto& ch : str) {
+        vec.push_back(ch);
+    }
+    vec.push_back('\0');
+}
+//---------------------------------------------------------------------------
+} // namespace
+//---------------------------------------------------------------------------
 void OutputInfo::generateShdrs()
 // Generates the output section headers, requires information from the symbol tables
 {
+    // Generate shdrs in order
     shstrtab.push_back('\0');
-    //TODO how about no
     sectionTable.outputShdrs[""] = Elf64_Shdr{0, SHT_NULL, 0, 0, 0, 0, 0, 0, 0, 0};
 
     for (auto& name : sectionTable.rOnlySections) {
@@ -23,28 +35,38 @@ void OutputInfo::generateShdrs()
     for (auto& name : sectionTable.dataSections) {
         sectionTable.addOutputShdr(name, shstrtab);
     }
+
+    // Header for GOT only if at least one relocation requires it
+    if (!sectionTable.globOffTable.gotIndex.empty()) {
+        std::cout << "haiii we need a got" << std::endl;
+        // Add a symbol that points to the .got
+        std::string gotSymName{"_GLOBAL_OFFSET_TABLE"};
+        Elf64_Sym gotSym{0, ELF64_ST_INFO(STB_LOCAL, STT_OBJECT), STV_DEFAULT, static_cast<Elf64_Half>(sectionTable.outputShdrs.size()), 0, sectionTable.globOffTable.got.size()};
+        std::shared_ptr<InputSection> sectPtr;
+        locSymTable.addSymbol(gotSymName, gotSym, sectPtr);
+
+        // Add a .got shdr
+        std::string gotName{".got"};
+        sectionTable.outputShdrs[gotName] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_PROGBITS, 0, 0, 0, sectionTable.globOffTable.got.size() * sizeof(Elf64_Addr), 0, 0, alignof(Elf64_Addr), sizeof(Elf64_Addr)};
+        concatVectorString(shstrtab, gotName);
+    }
+
     for (auto& name : sectionTable.noAllocSections) {
         sectionTable.addOutputShdr(name, shstrtab);
     }
-    /// Header for .symtab
+    // Header for .symtab
     Elf64_Word strtabInd{static_cast<Elf64_Word>(sectionTable.outputShdrs.size() + 1)};
-    sectionTable.outputShdrs[".symtab"] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_SYMTAB, 0, 0, 0, sizeof(Elf64_Sym) + locSymTable.getSymTabSize() + globSymTable.getSymTabSize(), strtabInd, static_cast<Elf64_Word>(locSymTable.getSymTabSize() + 1), alignof(Elf64_Sym), sizeof(Elf64_Sym)};
-    for (auto& ch : ".symtab") {
-        shstrtab.push_back(ch);
-    }
-    shstrtab.push_back('\0');
-    /// Header for .strtab
-    sectionTable.outputShdrs[".strtab"] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_STRTAB, 0, 0, 0, locSymTable.getStrTabSize() + globSymTable.getStrTabSize(), 0, 0, 1, 0};
-    for (auto& ch : ".strtab") {
-        shstrtab.push_back(ch);
-    }
-    shstrtab.push_back('\0');
-    /// Header for .shstrtab
-    sectionTable.outputShdrs[".shstrtab"] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_STRTAB, 0, 0, 0, shstrtab.size() + 10, 0, 0, 1, 0};
-    for (auto& ch : ".shstrtab") {
-        shstrtab.push_back(ch);
-    }
-    shstrtab.push_back('\0');
+    std::string symtabName{".symtab"};
+    sectionTable.outputShdrs[symtabName] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_SYMTAB, 0, 0, 0, sizeof(Elf64_Sym) + locSymTable.getSymTabSize() + globSymTable.getSymTabSize(), strtabInd, static_cast<Elf64_Word>(locSymTable.getSymTabSize() + 1), alignof(Elf64_Sym), sizeof(Elf64_Sym)};
+    concatVectorString(shstrtab, symtabName);
+    // Header for .strtab
+    std::string strtabName{".strtab"};
+    sectionTable.outputShdrs[strtabName] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_STRTAB, 0, 0, 0, locSymTable.getStrTabSize() + globSymTable.getStrTabSize(), 0, 0, 1, 0};
+    concatVectorString(shstrtab, strtabName);
+    // Header for .shstrtab
+    std::string shstrtabName{".shstrtab"};
+    sectionTable.outputShdrs[shstrtabName] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_STRTAB, 0, 0, 0, shstrtab.size() + 10, 0, 0, 1, 0};
+    concatVectorString(shstrtab, shstrtabName);
 }
 //---------------------------------------------------------------------------
 void OutputInfo::adjustSymbols() {
@@ -79,8 +101,16 @@ void OutputInfo::writeOutputFile(const std::string& fileName, std::string& entry
     for (auto& name : sectionTable.dataSections) {
         sectionTable.writeOutputSection(outFile, name);
     }
+
     for (auto& name : sectionTable.noAllocSections) {
         sectionTable.writeOutputSection(outFile, name);
+    }
+
+    if (sectionTable.outputShdrs.contains(".got")) {
+        // Write got
+        std::cout << "tryna write got" << std::endl;
+        lseek(outFile.fd, sectionTable.outputShdrs[".got"].sh_offset, SEEK_SET);
+        write(outFile.fd, &sectionTable.globOffTable.got[0], sectionTable.globOffTable.got.size());
     }
 
     // Write symtab
@@ -122,6 +152,9 @@ void OutputInfo::writeShdrs(FDWrapper& outFile)
     for (auto& name : sectionTable.dataSections) {
         write(outFile.fd, &sectionTable.outputShdrs[name], sizeof(Elf64_Shdr));
     }
+    if (sectionTable.outputShdrs.contains(".got")) {
+        write(outFile.fd, &sectionTable.outputShdrs[".got"], sizeof(Elf64_Shdr));
+    }
     for (auto& name : sectionTable.noAllocSections) {
         write(outFile.fd, &sectionTable.outputShdrs[name], sizeof(Elf64_Shdr));
     }
@@ -133,8 +166,6 @@ void OutputInfo::writeShdrs(FDWrapper& outFile)
 void OutputInfo::writeEhdr(FDWrapper& outFile, size_t shoff, std::string& entry)
 // Generates and writes the ELF header of the file
 {
-    auto entrAddr{globSymTable.getEntryAddr(entry)};
-
     //TODO missing entry and shoff
     Elf64_Ehdr outHdr = Elf64_Ehdr{{ELFMAG0,
                                     ELFMAG1,
@@ -148,7 +179,7 @@ void OutputInfo::writeEhdr(FDWrapper& outFile, size_t shoff, std::string& entry)
                                    ET_EXEC,
                                    EM_NONE,
                                    EV_CURRENT,
-                                   entrAddr, //entry
+                                   globSymTable.getEntryAddr(entry), //entry
                                    sectionTable.pHdrs[0].phdr.p_offset, //phoff
                                    shoff, //shoff
                                    0,

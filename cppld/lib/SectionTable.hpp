@@ -2,6 +2,7 @@
 #define H_lib_SectionTable
 //---------------------------------------------------------------------------
 #include "lib/FDWrapper.hpp"
+#include "lib/GlobalOffsetTable.hpp"
 #include "lib/InputSection.hpp"
 #include <array>
 #include <memory>
@@ -69,13 +70,15 @@ class SectionTable {
     std::vector<std::string> noAllocSections;
     //---------------------------------------------------------------------------
     /// The final output shdrs mapped by their names
-    std::unordered_map<std::string_view, Elf64_Shdr> outputShdrs;
+    std::unordered_map<std::string, Elf64_Shdr> outputShdrs;
     //---------------------------------------------------------------------------
     /// A maximum of 6 program headers will be generated and their order is fixed
     /// Unnecessary headers are indicated by being left default
     std::array<SectionTable::OutputSegment, 6> pHdrs;
     /// The number of actually generated program headers
     size_t phdrNum;
+    //---------------------------------------------------------------------------
+    GlobalOffsetTable globOffTable;
     //---------------------------------------------------------------------------
     /// Adds the section, returns false in case of incompatible or invalid flags
     bool sortInputSection(std::shared_ptr<InputSection>& section, std::string_view sectionName);

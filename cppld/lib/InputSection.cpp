@@ -3,9 +3,11 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-namespace {
+namespace { // Helper functions
 //---------------------------------------------------------------------------
-Elf64_Addr performComputation(Elf64_Addr symVal, Elf64_Addr location, bool signedAdd, Elf64_Addr addend, int type) {
+Elf64_Addr performComputation(Elf64_Addr symVal, Elf64_Addr location, bool signedAdd, Elf64_Addr addend, int type)
+// Apply the computation indicated by the type of relocation and return the result
+{
     // Truncation according to type happens later
     if (type == R_X86_64_64 || type == R_X86_64_32 || type == R_X86_64_32S) {
         if (signedAdd) {
@@ -21,14 +23,22 @@ Elf64_Addr performComputation(Elf64_Addr symVal, Elf64_Addr location, bool signe
     }
     // Shouldn't be reachable, TODO error
     return 0;
-    //---------------------------------------------------------------------------
 }
 //---------------------------------------------------------------------------
-void writeRelocation(int type, FDWrapper& outFile, Elf64_Addr addend) {
+Elf64_Addr performGotComputation(Elf64_Addr location, bool signedAdd, Elf64_Addr addend, size_t gotInd, Elf64_Off gotOffset) {
+    if (signedAdd) {
+        return gotInd + gotOffset - addend - location;
+    }
+    return gotInd + gotOffset + addend - location;
+}
+//---------------------------------------------------------------------------
+void writeRelocation(int type, FDWrapper& outFile, Elf64_Addr addend)
+// Truncate and reinterpret the value according to type of last relocation of the chain
+{
     if (type == R_X86_64_64) {
         write(outFile.fd, &addend, sizeof(Elf64_Addr));
     }
-    if (type == R_X86_64_32 || type == R_X86_64_PC32 || type == R_X86_64_PLT32) {
+    if (type == R_X86_64_32 || type == R_X86_64_PC32 || type == R_X86_64_PLT32 || type == R_X86_64_REX_GOTPCRELX || type == R_X86_64_GOTPCRELX) {
         uint32_t value{0};
         std::memcpy(&value, &addend, sizeof(uint32_t));
         write(outFile.fd, &value, 4);
@@ -41,9 +51,15 @@ void writeRelocation(int type, FDWrapper& outFile, Elf64_Addr addend) {
     }
 }
 //---------------------------------------------------------------------------
+bool compRelas(Elf64_Rela& rela, Elf64_Rela& relb) {
+    return rela.r_addend == relb.r_addend && rela.r_info == relb.r_info && rela.r_offset == relb.r_offset;
+}
+//---------------------------------------------------------------------------
 } // namespace
 //---------------------------------------------------------------------------
-void InputSection::writeAndRelocate(FDWrapper& outFile, Elf64_Off shOffset) {
+void InputSection::writeAndRelocate(FDWrapper& outFile, Elf64_Off shOffset, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset)
+// Write this input section into the output and perform its relocations
+{
     if (module.expired()) {
         //TODO error
     }
@@ -71,21 +87,32 @@ void InputSection::writeAndRelocate(FDWrapper& outFile, Elf64_Off shOffset) {
             if (relocations[i].r_offset == offset) {
                 std::string& symName{module.lock()->symbolNames[ELF64_R_SYM(relocations[i].r_info)]};
                 Elf64_Addr symVal{module.lock()->symbolRefs[symName]->definition.st_value};
-                // Perform computation
-                addend = performComputation(symVal, shOffset + inSectOffset + offset, signedAdd, addend, ELF64_R_TYPE(relocations[i].r_info));
-
+                if (ELF64_R_TYPE(relocations[i].r_info) == R_X86_64_REX_GOTPCRELX || ELF64_R_TYPE(relocations[i].r_info) == R_X86_64_GOTPCRELX) {
+                    std::cout << "haiiii I shouldn't be here" << std::endl;
+                    // Perform computation for GOT relocations
+                    size_t gotInd{0};
+                    for (auto& it : globOffTable.gotIndex) {
+                        if (compRelas(relocations[i], it.second)) {
+                            gotInd = it.first;
+                        }
+                    }
+                    addend = performGotComputation(shOffset + inSectOffset + offset, signedAdd, addend, gotInd, gotOffset);
+                    // Write adress of symbol into the global offset table
+                    globOffTable.got[gotInd] = symVal;
+                } else {
+                    // Perform computation
+                    addend = performComputation(symVal, shOffset + inSectOffset + offset, signedAdd, addend, ELF64_R_TYPE(relocations[i].r_info));
+                }
             } else {
                 // Different offset, needs to be applied by itself
-                // Go back to last relocation of chain and write the relocation
                 --i;
+                // Go back to last relocation of chain and write the relocation
                 lseek(outFile.fd, shOffset + inSectOffset + offset, SEEK_SET);
                 writeRelocation(ELF64_R_TYPE(relocations[i].r_info), outFile, addend);
                 break;
             }
             ++i;
         }
-
-        // Truncate and reinterpret the value according to type of last relocation of the chain
     }
 }
 //---------------------------------------------------------------------------

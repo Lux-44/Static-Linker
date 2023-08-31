@@ -195,8 +195,13 @@ void Module::processRelocationSection(OutputInfo& outputInfo, Elf64_Shdr& sectio
     relocMemory.copyInto(static_cast<unsigned char*>(map) + sectionHdr.sh_offset, sectionHdr.sh_size);
 
     for (size_t i{0}; i < (sectionHdr.sh_size / sectionHdr.sh_entsize); ++i) {
-        if (ELF64_R_TYPE(relocMemory[i].r_info) == R_X86_64_REX_GOTPCRELX) {
-            // TODO needs got entry
+        if (ELF64_R_TYPE(relocMemory[i].r_info) == R_X86_64_REX_GOTPCRELX || ELF64_R_TYPE(relocMemory[i].r_info) == R_X86_64_GOTPCRELX) {
+            // Push back mapping of relocation to got index
+            std::cout << "hi I found a got reloc" << std::endl;
+
+            outputInfo.sectionTable.globOffTable.gotIndex[outputInfo.sectionTable.globOffTable.got.size()] = relocMemory[i];
+            // Increase got size
+            outputInfo.sectionTable.globOffTable.got.push_back(0);
         } else if (supportedRelocs.contains(ELF64_R_TYPE(relocMemory[i].r_info))) {
             std::string& symName{symbolNames[ELF64_R_SYM(relocMemory[i].r_info)]};
             if (outputInfo.globSymTable.contains(symName)) {

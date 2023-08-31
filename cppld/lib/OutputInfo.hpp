@@ -9,7 +9,9 @@
 namespace cppld {
 //---------------------------------------------------------------------------
 /// Stores and handles the information needed to construct the output file
-struct OutputInfo {
+class OutputInfo {
+    //---------------------------------------------------------------------------
+    public:
     //---------------------------------------------------------------------------
     /// Local symbols from all files
     LocalSymbolTable locSymTable;

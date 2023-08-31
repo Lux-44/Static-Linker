@@ -125,13 +125,10 @@ int Linker::link(std::vector<std::string_view>& args)
     //TODO do archive search
     archiveSearch();
     outputInfo.sectionTable.sortSections();
-    //TODO scan relocations
     scanRelocations();
     outputInfo.generateShdrs();
     outputInfo.sectionTable.generatePhdrs();
-
     outputInfo.sectionTable.assignAddresses();
-    //TODO correct symbol info
     outputInfo.adjustSymbols();
     outputInfo.writeOutputFile(settings.outputFile, settings.entrySymbol);
     return 0;

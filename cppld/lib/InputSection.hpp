@@ -2,6 +2,7 @@
 #define H_lib_InputSection
 //---------------------------------------------------------------------------
 #include "lib/FDWrapper.hpp"
+#include "lib/GlobalOffsetTable.hpp"
 #include <cstdlib>
 #include <memory>
 #include <unordered_map>
@@ -25,7 +26,7 @@ struct InputSection {
     //---------------------------------------------------------------------------
     std::vector<Elf64_Rela> relocations;
     //---------------------------------------------------------------------------
-    std::string_view outSectName;
+    std::string outSectName;
     //---------------------------------------------------------------------------
     /// The offset of this input section within the ouput section
     size_t inSectOffset;
@@ -35,7 +36,8 @@ struct InputSection {
     //---------------------------------------------------------------------------
     InputSection(Elf64_Shdr& sectionHdr, const std::shared_ptr<Module>& module) : sectionHdr(sectionHdr), module(module), inSectOffset(0), outSectIndex(0) {}
     //---------------------------------------------------------------------------
-    void writeAndRelocate(FDWrapper& outFile, Elf64_Off shOffset);
+    /// Write this input section into the output and perform its relocations
+    void writeAndRelocate(FDWrapper& outFile, Elf64_Off shOffset, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
