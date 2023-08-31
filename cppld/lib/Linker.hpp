@@ -18,12 +18,12 @@ class Linker {
     /// Wraps information needed to create the output file
     OutputInfo outputInfo;
     //---------------------------------------------------------------------------
-    /// Attempts to open the file and determine if it is an object or archive, throws std::runtime_error if this fails
-    void processFile(const std::string& fileName);
+    /// Attempts to open the file and determine if it is an object or archive
+    bool processFile(const std::string& fileName);
     /// Attempt to process the file as an ELF object file, calls functions that may throw an std::runtime_error
     bool processObject(FDWrapper& file);
     /// Attempt to process the file as an archive file, calls functions that may throw an std::runtime_error
-    void processArchive(FDWrapper& file);
+    bool processArchive(FDWrapper& file);
     //---------------------------------------------------------------------------
     bool archiveSearch();
     //---------------------------------------------------------------------------

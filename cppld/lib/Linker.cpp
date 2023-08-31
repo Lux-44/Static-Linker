@@ -34,33 +34,35 @@ bool isArchive(const std::array<unsigned char, 8>& ident)
 //---------------------------------------------------------------------------
 /// Implementation of Linker
 //---------------------------------------------------------------------------
-void Linker::processFile(const std::string& fileName)
-// Attempts to open the file and determine if it is an object or archive, throws std::runtime_error if this fails
+bool Linker::processFile(const std::string& fileName)
+// Attempts to open the file and determine if it is an object or archive
 {
     // Open file
     FDWrapper file{fileName, O_RDONLY};
 
     if (file.size < 8) {
-        throw std::runtime_error("ERROR: size of file " + fileName + " is less than 8 byte");
+        std::cerr << "ERROR: size of file " + fileName + " is less than 8 byte" << std::endl;
+        return false;
     }
     // Check first 8 bytes if archive or elf
     std::array<unsigned char, 8> ident;
     if (read(file.fd, &ident, 8) == -1) {
-        throw std::runtime_error("ERROR: file " + fileName + " could not be read");
+        std::cerr << "ERROR: file " + fileName + " could not be read" << std::endl;
+        return false;
     }
     // Reset the file offset
     if (lseek(file.fd, 0, SEEK_SET) != 0) {
-        throw std::runtime_error("ERROR: offset of file " + fileName + " could not be reset");
+        std::cerr << "ERROR: offset of file " + fileName + " could not be reset" << std::endl;
+        return false;
     }
 
     if (isValidELfID(ident)) {
-        processObject(file);
-        std::cout << "object processed" << std::endl;
-
+        return processObject(file);
     } else if (isArchive(ident)) {
-        processArchive(file);
+        return processArchive(file);
     } else {
-        throw std::runtime_error("ERROR: file " + fileName + " is not a valid ELF object or archive file");
+        std::cerr << "ERROR: file " + fileName + " is not a valid ELF object or archive file" << std::endl;
+        return false;
     }
 }
 //---------------------------------------------------------------------------
@@ -79,13 +81,14 @@ bool Linker::processObject(FDWrapper& file) {
     return true;
 }
 //---------------------------------------------------------------------------
-void Linker::processArchive(FDWrapper& file)
+bool Linker::processArchive(FDWrapper& file)
 // Attempt to process the file as an archive file, calls functions that may throw an std::runtime_error
 {
     (void) file;
     // Open archive
     // foreach member, make a module, do section header table
     // need new member for archive symres
+    return true;
 }
 //---------------------------------------------------------------------------
 bool Linker::archiveSearch() {
@@ -114,7 +117,9 @@ int Linker::link(std::vector<std::string_view>& args)
     }
     for (const auto& file : settings.inputFiles) {
         try {
-            processFile(file);
+            if (!processFile(file)) {
+                return -1;
+            }
         } catch (std::runtime_error& e) {
             std::cerr << e.what() << std::endl;
             return -1;
@@ -124,7 +129,7 @@ int Linker::link(std::vector<std::string_view>& args)
 
     //TODO do archive search
     archiveSearch();
-    outputInfo.sectionTable.sortSections();
+    outputInfo.sectionTable.groupSections();
     scanRelocations();
     outputInfo.generateShdrs();
     outputInfo.sectionTable.generatePhdrs();

@@ -45,7 +45,7 @@ CommandLineParser::Settings CommandLineParser::parseArguments(std::vector<std::s
                 } else {
                     // Missing argument
                     errno = EINVAL;
-                    std::cerr << "ERROR: option argument missing" << std::endl;
+                    std::cerr << "ERROR: argument of option " << args[i - 1] << " missing" << std::endl;
                     return settings;
                 }
             }
@@ -60,7 +60,7 @@ CommandLineParser::Settings CommandLineParser::parseArguments(std::vector<std::s
                 } else {
                     // Missing argument
                     errno = EINVAL;
-                    std::cerr << "ERROR: option argument missing" << std::endl;
+                    std::cerr << "ERROR: argument of option " << args[i - 1] << " missing" << std::endl;
                     return settings;
                 }
             }

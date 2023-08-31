@@ -11,6 +11,12 @@ namespace cppld {
 /// Stores and handles the information needed to construct the output file
 class OutputInfo {
     //---------------------------------------------------------------------------
+    /// Writes the shdrs to the file
+    void writeShdrs(FDWrapper& outFile);
+    //---------------------------------------------------------------------------
+    /// Generates and writes the ELF header of the file
+    void writeEhdr(FDWrapper& outFile, size_t shoff, std::string& entry);
+    //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
     /// Local symbols from all files
@@ -19,23 +25,20 @@ class OutputInfo {
     /// Stores all global or weak symbols that appear in any input files
     GlobalSymbolTable globSymTable;
     //---------------------------------------------------------------------------
+    /// Handles the input and output sections
     SectionTable sectionTable;
     //---------------------------------------------------------------------------
+    /// Storage for the .shstrtab
     std::vector<unsigned char> shstrtab;
     //---------------------------------------------------------------------------
     /// Generates the output section headers, requires information from the symbol tables
     void generateShdrs();
     //---------------------------------------------------------------------------
+    /// Adjusts the symbols in the symbol tables after address assignment
     void adjustSymbols();
     //---------------------------------------------------------------------------
     /// Open the output file and write individual components
     void writeOutputFile(const std::string& fileName, std::string& entry);
-    //---------------------------------------------------------------------------
-    /// Writes the shdrs to the file
-    void writeShdrs(FDWrapper& outFile);
-    //---------------------------------------------------------------------------
-    /// Generates and writes the ELF header of the file
-    void writeEhdr(FDWrapper& outFile, size_t shoff, std::string& entry);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

@@ -1,25 +1,18 @@
 #include "lib/SymbolTable.hpp"
+#include <cassert>
 #include <iostream>
 #include <stdexcept>
-//#include <elf.h>
 //---------------------------------------------------------------------------
 namespace cppld {
-//---------------------------------------------------------------------------
-/*std::vector<std::string_view> SymbolTable::getGlobalUndef()
-// Returns the names of all symbols which remain globally undefined and require archive search
-{
-    return std::vector<std::string_view>{};
-}*/
 //---------------------------------------------------------------------------
 /// Implementation of LocalSymbolTable
 //---------------------------------------------------------------------------
 std::shared_ptr<SymbolTable::SymbolDef> LocalSymbolTable::addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section)
 // Adds a symbol, returns a shared pointer to the SymbolDef
 {
-    // TODO maybe check if name already in use
-    auto symbolRef{std::make_shared<SymbolDef>(symbol, section)};
-    symbolTable.emplace_back(std::string_view{name}, symbolRef);
-    return symbolRef;
+    auto symbolDef{std::make_shared<SymbolDef>(symbol, section)};
+    symbolTable.emplace_back(std::string_view{name}, symbolDef);
+    return symbolDef;
 }
 //---------------------------------------------------------------------------
 size_t LocalSymbolTable::getSymTabSize()
@@ -39,24 +32,26 @@ size_t LocalSymbolTable::getStrTabSize()
     return size;
 }
 //---------------------------------------------------------------------------
-void LocalSymbolTable::adjustSymbols(std::unordered_map<std::string, Elf64_Shdr>& outputShdrs) {
+void LocalSymbolTable::adjustSymbols(std::unordered_map<std::string, Elf64_Shdr>& outputShdrs)
+// Iterate over the symbol table and adjust values and shndxs
+{
     for (auto& it : symbolTable) {
         auto& symDef{it.second};
 
         if (symDef->section) {
             //TODO add section offset as well, do this before writing
             symDef->definition.st_shndx = symDef->section->outSectIndex;
-            if (!outputShdrs.contains(symDef->section->outSectName)) {
-                std::cout << " oopsiee woopsiee sym" << std::endl;
-            }
+            assert((outputShdrs.contains(symDef->section->outSectName)) && "ERROR: A section referenced by a symbol is missing in output");
             symDef->definition.st_value += symDef->section->inSectOffset + outputShdrs[symDef->section->outSectName].sh_addr;
         } else {
-            // Section the symbol used to refer to does not appear in output, becomes abs
-            // If the symbol is supposed to be linked to the .got
-            if (it.first == "_GLOBAL_OFFSET_TABLE") {
-                //TODO assert it is contained
+            if (it.first == "_GLOBAL_OFFSET_TABLE_") {
+                // The symbol is supposed to be linked to the .got
+                assert((outputShdrs.contains(".got")) && "ERROR: A symbol _GLOBAL_OFFSET_TABLE_ exists, but no .got section has been generated");
                 std::cout << "Adjusting got sym" << std::endl;
                 symDef->definition.st_value = outputShdrs[".got"].sh_addr;
+            } else {
+                // Section the symbol used to refer to does not appear in output, becomes abs
+                symDef->definition.st_shndx = SHN_ABS;
             }
         }
     }
@@ -100,10 +95,10 @@ std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addGlobalSymbol(std::
         std::cout << "want to get " << name << std::endl;
 
         if (ELF64_ST_BIND(symbolDef->definition.st_info) == STB_WEAK) {
-            //If SymbolDef weak, update binding
+            // If SymbolDef weak, update binding
             symbolDef->definition.st_info = ELF64_ST_INFO(STB_GLOBAL, ELF64_ST_TYPE(symbolDef->definition.st_info));
         }
-        //Else nothing happens
+        // Else nothing happens
     } else {
         std::cout << "want to provide " << name << std::endl;
 
@@ -170,21 +165,20 @@ size_t GlobalSymbolTable::getStrTabSize()
     }
     return size;
 }
-
 //---------------------------------------------------------------------------
-void GlobalSymbolTable::adjustSymbols(std::unordered_map<std::string, Elf64_Shdr>& outputShdrs) {
+void GlobalSymbolTable::adjustSymbols(std::unordered_map<std::string, Elf64_Shdr>& outputShdrs)
+// Iterate over the symbol table and adjust values and shndxs
+{
     for (auto& it : symbolTable) {
         auto& symDef{it.second};
 
         if (symDef->section) {
-            //TODO add section offset as well, do this before writing
             symDef->definition.st_shndx = symDef->section->outSectIndex;
-            if (!outputShdrs.contains(symDef->section->outSectName)) {
-                std::cout << " oopsiee woopsiee sym" << std::endl;
-            }
+            assert((outputShdrs.contains(symDef->section->outSectName)) && "ERROR: A section referenced by a symbol is missing in output");
             symDef->definition.st_value += symDef->section->inSectOffset + outputShdrs[symDef->section->outSectName].sh_addr;
         } else {
-            // Section the symbol used to refer to does not appear in output
+            // Section the symbol used to refer to does not appear in output, becomes abs
+            symDef->definition.st_shndx = SHN_ABS;
         }
     }
 }

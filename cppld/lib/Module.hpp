@@ -11,7 +11,18 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-struct Module : public std::enable_shared_from_this<Module> {
+class Module : public std::enable_shared_from_this<Module> {
+    //---------------------------------------------------------------------------
+    /// Processes the local symbols
+    bool processLocalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<Elf64_Sym>& symTab);
+    //---------------------------------------------------------------------------
+    /// Processes the weak and global symbols
+    bool processGlobalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<Elf64_Sym>& symTab);
+    //---------------------------------------------------------------------------
+    /// Extracts the individual relocations from memory and stores them in the corresponding input section
+    void processRelocationSection(OutputInfo& outputInfo, Elf64_Shdr& relocHdr);
+    //---------------------------------------------------------------------------
+    public:
     //---------------------------------------------------------------------------
     /// The mapped memory of the file
     void* map;
@@ -54,22 +65,9 @@ struct Module : public std::enable_shared_from_this<Module> {
     //---------------------------------------------------------------------------
     /// Attempts to process the symbol table, calls functions calls functions which may throw an std::runtime_error
     bool processSymTab(OutputInfo& outputInfo);
-    /// Processes the local symbols
-    bool processLocalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<Elf64_Sym>& symTab);
-    /// Processes the weak and global symbols
-    bool processGlobalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<Elf64_Sym>& symTab);
     //---------------------------------------------------------------------------
     /// Scans relocations for undefined symbols and determines needed GOT entries, calls functions which may throw an std::runtime_error
     void scanRelocations(OutputInfo& outputInfo);
-    //---------------------------------------------------------------------------
-    /// Extracts the individual relocations from memory and stores them in the corresponding input section
-    void processRelocationSection(OutputInfo& outputInfo, Elf64_Shdr& relocHdr);
-    //---------------------------------------------------------------------------
-    /// Supported relocation types (without R_X86_64_REX_GOTPCRELX)
-    static const std::unordered_set<size_t> supportedRelocs;
-    //---------------------------------------------------------------------------
-    /// All the section types which indicate that the section will end up in the output
-    static const std::unordered_set<size_t> supportedTypes;
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

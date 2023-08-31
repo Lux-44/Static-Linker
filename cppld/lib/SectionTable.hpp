@@ -4,6 +4,7 @@
 #include "lib/FDWrapper.hpp"
 #include "lib/GlobalOffsetTable.hpp"
 #include "lib/InputSection.hpp"
+#include "lib/OutputSegment.hpp"
 #include <array>
 #include <memory>
 #include <unordered_map>
@@ -11,7 +12,7 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-/// Handles the input sections
+/// Handles the input and output sections
 class SectionTable {
     //---------------------------------------------------------------------------
     public:
@@ -22,22 +23,6 @@ class SectionTable {
         /// sum of sizes according to the input section headers
         Elf64_Xword size;
         Elf64_Xword align;
-        //---------------------------------------------------------------------------
-    };
-    //---------------------------------------------------------------------------
-    struct OutputSegment {
-        //---------------------------------------------------------------------------
-        // Program header for this segment
-        Elf64_Phdr phdr;
-        // Names of all sections that belong to this segment
-        std::vector<std::string> sections;
-        //---------------------------------------------------------------------------
-        /// Default construction
-        OutputSegment() : phdr(Elf64_Phdr{PT_NULL, 0, 0, 0, 0, 0, 0, 0}) {}
-        /// Construction with empty sections
-        OutputSegment(Elf64_Phdr phdr) : phdr(phdr) {}
-        /// Construction with existing sections
-        OutputSegment(Elf64_Phdr phdr, std::vector<std::string>& sections) : phdr(phdr), sections(sections) {}
         //---------------------------------------------------------------------------
     };
     //---------------------------------------------------------------------------
@@ -54,6 +39,15 @@ class SectionTable {
     //---------------------------------------------------------------------------
     /// Assigns offset within output section to input sections, returns the size and alignment of the output section
     SectSizeAlign iterateInputSections(std::string& sectionName, size_t index);
+    //---------------------------------------------------------------------------
+    /// Assigns addresses, offsets, and sizes to a PT_LOAD segment
+    void assignLoadSegment(Elf64_Addr& vaddr, OutputSegment& segment, Elf64_Addr& offset);
+    //---------------------------------------------------------------------------
+    /// Assigns offsets to a vector of sections
+    void assignSectionsNoLoad(const std::vector<std::string>& sections, Elf64_Addr& offset);
+    //---------------------------------------------------------------------------
+    /// Assigns addresses and offsets to a vector of sections
+    void assignSectionsLoad(Elf64_Addr& vaddr, const std::vector<std::string>& sections, Elf64_Addr& offset);
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
@@ -74,7 +68,8 @@ class SectionTable {
     //---------------------------------------------------------------------------
     /// A maximum of 6 program headers will be generated and their order is fixed
     /// Unnecessary headers are indicated by being left default
-    std::array<SectionTable::OutputSegment, 6> pHdrs;
+    std::array<OutputSegment, 6> pHdrs;
+    //---------------------------------------------------------------------------
     /// The number of actually generated program headers
     size_t phdrNum;
     //---------------------------------------------------------------------------
@@ -86,8 +81,8 @@ class SectionTable {
     /// Returns the size of the string table needed for this section header table in byte (missing first null byte)
     size_t getShStrTabSize();
     //---------------------------------------------------------------------------
-    /// Sorts and groups the sections depending on their flags
-    void sortSections();
+    /// Sorts and groups the input sections depending on their flags
+    void groupSections();
     //---------------------------------------------------------------------------
     /// Adds a single output Shdr taking necessary info the corresponding input section
     void addOutputShdr(std::string& name, std::vector<unsigned char>& shstrtab);
@@ -97,15 +92,6 @@ class SectionTable {
     //---------------------------------------------------------------------------
     /// Assigns addresses, offsets, and sizes to already sorted program and section headers
     void assignAddresses();
-    //---------------------------------------------------------------------------
-    /// Assigns addresses, offsets, and sizes to a PT_LOAD segment
-    void assignLoadSegment(Elf64_Addr& vaddr, OutputSegment& segment, Elf64_Addr& offset);
-    //---------------------------------------------------------------------------
-    /// Assigns offsets to a vector of sections
-    void assignSectionsNoLoad(const std::vector<std::string>& sections, Elf64_Addr& offset);
-    //---------------------------------------------------------------------------
-    /// Assigns addresses and offsets to a vector of sections
-    void assignSectionsLoad(Elf64_Addr& vaddr, const std::vector<std::string>& sections, Elf64_Addr& offset);
     //---------------------------------------------------------------------------
     /// Writes a single output section to the file
     void writeOutputSection(FDWrapper& outFile, std::string& name);

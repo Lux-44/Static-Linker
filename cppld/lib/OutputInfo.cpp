@@ -1,9 +1,10 @@
 #include "lib/OutputInfo.hpp"
+#include <cassert>
 #include <fcntl.h>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-namespace {
+namespace { // Helper functions
 //---------------------------------------------------------------------------
 void concatVectorString(std::vector<unsigned char>& vec, std::string& str)
 // Concatenates string chars + terminating null byte onto vector of unsigned chars
@@ -15,6 +16,59 @@ void concatVectorString(std::vector<unsigned char>& vec, std::string& str)
 }
 //---------------------------------------------------------------------------
 } // namespace
+//---------------------------------------------------------------------------
+void OutputInfo::writeShdrs(FDWrapper& outFile)
+// Writes the shdrs to the file
+{
+    Elf64_Shdr nullShdr{0, SHT_NULL, 0, 0, 0, 0, 0, 0, 0, 0};
+    write(outFile.fd, &nullShdr, sizeof(Elf64_Shdr));
+    for (auto& name : sectionTable.rOnlySections) {
+        write(outFile.fd, &sectionTable.outputShdrs[name], sizeof(Elf64_Shdr));
+    }
+    for (auto& name : sectionTable.textSections) {
+        write(outFile.fd, &sectionTable.outputShdrs[name], sizeof(Elf64_Shdr));
+    }
+    for (auto& name : sectionTable.tlsSections) {
+        write(outFile.fd, &sectionTable.outputShdrs[name], sizeof(Elf64_Shdr));
+    }
+    for (auto& name : sectionTable.dataSections) {
+        write(outFile.fd, &sectionTable.outputShdrs[name], sizeof(Elf64_Shdr));
+    }
+    if (sectionTable.outputShdrs.contains(".got")) {
+        write(outFile.fd, &sectionTable.outputShdrs[".got"], sizeof(Elf64_Shdr));
+    }
+    for (auto& name : sectionTable.noAllocSections) {
+        write(outFile.fd, &sectionTable.outputShdrs[name], sizeof(Elf64_Shdr));
+    }
+    assert((sectionTable.outputShdrs.contains(".symtab")) && "No shdr .symtab found");
+    write(outFile.fd, &sectionTable.outputShdrs[".symtab"], sizeof(Elf64_Shdr));
+    assert((sectionTable.outputShdrs.contains(".strtab")) && "No shdr .strtab found");
+    write(outFile.fd, &sectionTable.outputShdrs[".strtab"], sizeof(Elf64_Shdr));
+    assert((sectionTable.outputShdrs.contains(".shstrtab")) && "No shdr .shstrtab found");
+    write(outFile.fd, &sectionTable.outputShdrs[".shstrtab"], sizeof(Elf64_Shdr));
+}
+//---------------------------------------------------------------------------
+void OutputInfo::writeEhdr(FDWrapper& outFile, size_t shoff, std::string& entry)
+// Generates and writes the ELF header of the file
+{
+    Elf64_Ehdr outHdr = Elf64_Ehdr{{ELFMAG0, ELFMAG1, ELFMAG2, ELFMAG3, ELFCLASS64, ELFDATA2LSB, EV_CURRENT, ELFOSABI_NONE, 0, 0, 0, 0, 0, 0, 0, 0},
+                                   ET_EXEC,
+                                   EM_X86_64,
+                                   EV_CURRENT,
+                                   globSymTable.getEntryAddr(entry), //entry
+                                   sectionTable.pHdrs[0].phdr.p_offset, //phoff
+                                   shoff, //shoff
+                                   0,
+                                   sizeof(Elf64_Ehdr),
+                                   sizeof(Elf64_Phdr),
+                                   static_cast<Elf64_Half>(sectionTable.phdrNum),
+                                   sizeof(Elf64_Shdr),
+                                   static_cast<Elf64_Half>(sectionTable.outputShdrs.size()),
+                                   static_cast<Elf64_Half>(sectionTable.outputShdrs.size() - 1)};
+    // Write ehdr
+    lseek(outFile.fd, 0, SEEK_SET);
+    write(outFile.fd, &outHdr, sizeof(Elf64_Ehdr));
+}
 //---------------------------------------------------------------------------
 void OutputInfo::generateShdrs()
 // Generates the output section headers, requires information from the symbol tables
@@ -69,7 +123,9 @@ void OutputInfo::generateShdrs()
     concatVectorString(shstrtab, shstrtabName);
 }
 //---------------------------------------------------------------------------
-void OutputInfo::adjustSymbols() {
+void OutputInfo::adjustSymbols()
+// Adjusts the symbols in the symbol tables after address assignment
+{
     locSymTable.adjustSymbols(sectionTable.outputShdrs);
     globSymTable.adjustSymbols(sectionTable.outputShdrs);
 }
@@ -133,65 +189,6 @@ void OutputInfo::writeOutputFile(const std::string& fileName, std::string& entry
 
     // Write ELF header
     writeEhdr(outFile, shoff, entry);
-}
-//---------------------------------------------------------------------------
-void OutputInfo::writeShdrs(FDWrapper& outFile)
-// Writes the shdrs to the file
-{
-    Elf64_Shdr nullShdr{0, SHT_NULL, 0, 0, 0, 0, 0, 0, 0, 0};
-    write(outFile.fd, &nullShdr, sizeof(Elf64_Shdr));
-    for (auto& name : sectionTable.rOnlySections) {
-        write(outFile.fd, &sectionTable.outputShdrs[name], sizeof(Elf64_Shdr));
-    }
-    for (auto& name : sectionTable.textSections) {
-        write(outFile.fd, &sectionTable.outputShdrs[name], sizeof(Elf64_Shdr));
-    }
-    for (auto& name : sectionTable.tlsSections) {
-        write(outFile.fd, &sectionTable.outputShdrs[name], sizeof(Elf64_Shdr));
-    }
-    for (auto& name : sectionTable.dataSections) {
-        write(outFile.fd, &sectionTable.outputShdrs[name], sizeof(Elf64_Shdr));
-    }
-    if (sectionTable.outputShdrs.contains(".got")) {
-        write(outFile.fd, &sectionTable.outputShdrs[".got"], sizeof(Elf64_Shdr));
-    }
-    for (auto& name : sectionTable.noAllocSections) {
-        write(outFile.fd, &sectionTable.outputShdrs[name], sizeof(Elf64_Shdr));
-    }
-    write(outFile.fd, &sectionTable.outputShdrs[".symtab"], sizeof(Elf64_Shdr));
-    write(outFile.fd, &sectionTable.outputShdrs[".strtab"], sizeof(Elf64_Shdr));
-    write(outFile.fd, &sectionTable.outputShdrs[".shstrtab"], sizeof(Elf64_Shdr));
-}
-//---------------------------------------------------------------------------
-void OutputInfo::writeEhdr(FDWrapper& outFile, size_t shoff, std::string& entry)
-// Generates and writes the ELF header of the file
-{
-    //TODO missing entry and shoff
-    Elf64_Ehdr outHdr = Elf64_Ehdr{{ELFMAG0,
-                                    ELFMAG1,
-                                    ELFMAG2,
-                                    ELFMAG3,
-                                    ELFCLASS64,
-                                    ELFDATA2LSB,
-                                    EV_CURRENT,
-                                    ELFOSABI_NONE,
-                                    0, 9, 0, 0, 0, 0, 0, 16},
-                                   ET_EXEC,
-                                   EM_NONE,
-                                   EV_CURRENT,
-                                   globSymTable.getEntryAddr(entry), //entry
-                                   sectionTable.pHdrs[0].phdr.p_offset, //phoff
-                                   shoff, //shoff
-                                   0,
-                                   sizeof(Elf64_Ehdr),
-                                   sizeof(Elf64_Phdr),
-                                   static_cast<Elf64_Half>(sectionTable.phdrNum),
-                                   sizeof(Elf64_Shdr),
-                                   static_cast<Elf64_Half>(sectionTable.outputShdrs.size()),
-                                   static_cast<Elf64_Half>(sectionTable.outputShdrs.size() - 1)};
-    // Write ehdr
-    lseek(outFile.fd, 0, SEEK_SET);
-    write(outFile.fd, &outHdr, sizeof(Elf64_Ehdr));
 }
 //---------------------------------------------------------------------------
 } // namespace cppld

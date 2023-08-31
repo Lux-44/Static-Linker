@@ -110,8 +110,8 @@ void SectionTable::addOutputShdr(std::string& name, std::vector<unsigned char>& 
     shstrtab.push_back('\0');
 }
 //---------------------------------------------------------------------------
-void SectionTable::sortSections()
-// Sorts and groups the sections depending on their flags
+void SectionTable::groupSections()
+// Sorts and groups the input sections depending on their flags
 {
     for (auto& it : sectionFlags) {
         if ((sectionFlags[it.first] & SHF_TLS) != 0) {
@@ -128,7 +128,6 @@ void SectionTable::sortSections()
             noAllocSections.push_back(it.first);
         }
     }
-    // TODO first this and then generate shdrs
 }
 //---------------------------------------------------------------------------
 void SectionTable::generatePhdrs()
@@ -231,9 +230,6 @@ void SectionTable::assignAddresses()
 void SectionTable::assignLoadSegment(Elf64_Addr& vaddr, OutputSegment& segment, Elf64_Addr& offset)
 // Assigns addresses, offsets, and sizes to a PT_LOAD segment
 {
-    /*if (segment.sections.empty()) {
-        return;
-    }*/
     // Increase to next page border
     if (segment.phdr.p_align != 0 && vaddr % segment.phdr.p_align != 0) {
         auto incr{segment.phdr.p_align - (vaddr % segment.phdr.p_align)};

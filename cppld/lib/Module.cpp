@@ -49,6 +49,8 @@ Module::~Module()
 bool Module::processSectionHdrTab(OutputInfo& outputInfo)
 // Processes the section header table and extracts individual sections
 {
+    std::unordered_set<size_t> supportedTypes{SHT_PROGBITS, SHT_NOTE, SHT_NOBITS, SHT_INIT_ARRAY, SHT_FINI_ARRAY, SHT_PREINIT_ARRAY};
+
     Elf64_Ehdr* header = static_cast<Elf64_Ehdr*>(map);
 
     // Allocate memory for the section header table since it may not be aligned correctly
@@ -190,6 +192,9 @@ void Module::scanRelocations(OutputInfo& outputInfo)
 void Module::processRelocationSection(OutputInfo& outputInfo, Elf64_Shdr& sectionHdr)
 // Extracts the individual relocations from memory and stores them in the corresponding input section
 {
+    /// Supported relocation types (without GOT relocations)
+    std::unordered_set<size_t> supportedRelocs{R_X86_64_64, R_X86_64_PC32, R_X86_64_PLT32, R_X86_64_32, R_X86_64_32S};
+
     // Allocate memory
     TempMemory<Elf64_Rela> relocMemory{sectionHdr.sh_size};
     relocMemory.copyInto(static_cast<unsigned char*>(map) + sectionHdr.sh_offset, sectionHdr.sh_size);
@@ -218,9 +223,5 @@ void Module::processRelocationSection(OutputInfo& outputInfo, Elf64_Shdr& sectio
         sections[sectionHdr.sh_info]->relocations.push_back(relocMemory[i]);
     }
 }
-//---------------------------------------------------------------------------
-const std::unordered_set<size_t> Module::supportedRelocs{R_X86_64_64, R_X86_64_PC32, R_X86_64_PLT32, R_X86_64_32, R_X86_64_32S};
-//---------------------------------------------------------------------------
-const std::unordered_set<size_t> Module::supportedTypes{SHT_PROGBITS, SHT_NOTE, SHT_NOBITS, SHT_INIT_ARRAY, SHT_FINI_ARRAY, SHT_PREINIT_ARRAY};
 //---------------------------------------------------------------------------
 } // namespace cppld
