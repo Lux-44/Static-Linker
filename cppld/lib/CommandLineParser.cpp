@@ -1,145 +1,138 @@
 #include "lib/CommandLineParser.hpp"
 #include <cerrno>
 #include <iostream>
+#include <getopt.h>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-CommandLineParser::Settings CommandLineParser::parseArguments(std::vector<std::string_view>& args) {
+CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** argv) {
     Settings settings;
-    for (size_t i{0}; i < args.size(); ++i) {
-        // If the option is to be ignored and has no argument, continue looping
-        if (ignoreWithoutArg.find(args[i]) != ignoreWithoutArg.end()) {
-            continue;
-        }
-        // If the option is implemented but has no argument
-        if (auto findOpt{optsWithoutArg.find(args[i])}; findOpt != optsWithoutArg.end()) {
-            findOpt->second(settings);
-            if (errno == EINVAL) {
+    int c;
+    while (1) {
+        int option_index = 0;
+        static struct option long_options[] =
+            {
+                {"output", required_argument, NULL, 'o'},
+                {"entry", required_argument, NULL, 'e'},
+                {"library", required_argument, NULL, 'l'},
+                {"library-path", required_argument, NULL, 'L'},
+
+                {"Bstatic", no_argument, &settings.dynamicEnabled, 0},
+                {"dn", no_argument, &settings.dynamicEnabled, 0},
+                {"non_shared", no_argument, &settings.dynamicEnabled, 0},
+                {"static", no_argument, &settings.dynamicEnabled, 0},
+
+                {"Bdynamic", no_argument, &settings.dynamicEnabled, 1},
+                {"dy", no_argument, &settings.dynamicEnabled, 1},
+                {"call_shared", no_argument, &settings.dynamicEnabled, 1},
+
+                {"push-state", no_argument, NULL, 0},
+                {"pop-state", no_argument, NULL, 0},
+                {"eh-frame-hdr", no_argument, NULL, 0},
+
+                {"build-id", optional_argument, NULL, 0},
+
+                // Ignore
+                {"no-eh-frame-hdr", no_argument, NULL, 0},
+
+                {"start-group", no_argument, NULL, 0},
+                {"end-group", no_argument, NULL, 0},
+
+                {"plugin", no_argument, NULL, 0},
+                {"plugin-opt", no_argument, NULL, 0},
+
+                {"add-needed", no_argument, NULL, 0},
+                {"no-as-needed", no_argument, NULL, 0},
+
+                {"as-needed", no_argument, NULL, 0},
+                {"plugin-opt", no_argument, NULL, 0},
+
+                {"dynamic-linker", required_argument, NULL, 0},
+                {"no-dynamic-linker", no_argument, NULL, 0},
+
+                {"nostdlib", no_argument, NULL, 0},
+                {"m", no_argument, NULL, 0},
+                {"hash-style", no_argument, NULL, 0},
+
+                {NULL, 0, NULL, 0}};
+
+        c = getopt_long_only(argc, argv, "-:a:pd:vc:f::", long_options, &option_index);
+        if (c == -1)
+            break;
+
+        switch (c) {
+            case 0:
+                if (std::string_view(long_options[option_index].name) == "push-state") {
+                    settings.sharedLibsStack.push(settings.dynamicEnabled);
+                } else if (std::string_view(long_options[option_index].name) == "pop-state") {
+                    if (!settings.sharedLibsStack.empty()) {
+                        settings.dynamicEnabled = settings.sharedLibsStack.top();
+                        settings.sharedLibsStack.pop();
+                    }
+                } else if (std::string_view(long_options[option_index].name) == "eh-frame-hdr") {
+                    std::cerr << "ERROR: --eh-frame-hdr is unsupported" << std::endl;
+                    errno = EINVAL;
+                    return settings;
+                } else if (std::string_view(long_options[option_index].name) == "build-id") {
+                    if (optarg && std::string_view{optarg} != "none") {
+                        std::cerr << "ERROR: unsupported argument " << optarg << " for --build-id" << std::endl;
+                        errno = EINVAL;
+                        return settings;
+                    }
+                }
+                break;
+
+            case 'o':
+                settings.outputFile = optarg;
+                break;
+
+            case 'e':
+                settings.entrySymbol = optarg;
+                break;
+
+            case 'l':
+                settings.libraries.emplace_back(optarg, settings.dynamicEnabled);
+                break;
+
+            case 'L':
+                settings.searchdirs.emplace_back(optarg);
+                break;
+
+            case 'z':
+                if (std::string_view{optarg} != "now" && std::string_view{optarg} != "noexecstack") {
+                    std::cerr << "ERROR: unsupported argument " << optarg << " for -z" << std::endl;
+                    errno = EINVAL;
+                    return settings;
+                }
+                break;
+
+            case '?':
+
+                std::cerr << "ERROR: unknown option " << c << std::endl;
+                errno = EINVAL;
                 return settings;
-            }
-            continue;
+                break;
+
+            case ':':
+                std::cerr << "ERROR: missing option for " << optopt << std::endl;
+                errno = EINVAL;
+                return settings;
+                break;
+
+            case 1:
+                // File?
+                settings.inputFiles.emplace_back(optarg);
+                std::cout << "emplacing " << optarg << std::endl;
+                break;
+
+            default:
+                std::cerr << "ERROR: getopt returned character code 0" << std::endl;
+                errno = EINVAL;
+                return settings;
         }
-        // Else the option has an argument, either separated by '=' or in argv
-        auto pos{args[i].find('=')};
-        // Check if there is a '=' in the option
-        if (pos != std::string_view::npos) {
-            // If the option is to be ignored, continue looping
-            if (ignoreWithArg.find(args[i].substr(0, pos)) != ignoreWithArg.end()) {
-                continue;
-            }
-            // Check for options with an arg
-            if (auto findOpt{optsWithArg.find(args[i].substr(0, pos))}; findOpt != optsWithArg.end()) {
-                if (auto arg{args[i].substr(pos + 1)}; !arg.empty()) {
-                    findOpt->second(settings, arg);
-                    if (errno == EINVAL) {
-                        return settings;
-                    }
-                    continue;
-                }
-            }
-        } else {
-            // If the option is to be ignored, continue looping
-            if (auto findOpt{ignoreWithArg.find(args[i])}; findOpt != ignoreWithArg.end()) {
-                if (++i < args.size()) {
-                    continue;
-                } else {
-                    // Missing argument
-                    errno = EINVAL;
-                    std::cerr << "ERROR: argument of option " << args[i - 1] << " missing" << std::endl;
-                    return settings;
-                }
-            }
-            // Check for options with an arg
-            else if (auto findOpt{optsWithArg.find(args[i])}; findOpt != optsWithArg.end()) {
-                if (++i < args.size()) {
-                    findOpt->second(settings, args[i]);
-                    if (errno == EINVAL) {
-                        return settings;
-                    }
-                    continue;
-                } else {
-                    // Missing argument
-                    errno = EINVAL;
-                    std::cerr << "ERROR: argument of option " << args[i - 1] << " missing" << std::endl;
-                    return settings;
-                }
-            }
-        }
-        // add unrecognized arguments as potential files
-        settings.inputFiles.emplace_back(args[i]);
     }
+
     return settings;
 }
-//---------------------------------------------------------------------------
-const std::unordered_set<std::string_view> CommandLineParser::ignoreWithoutArg{
-    "--start-group", "--end-group", "--add-needed", "--no-add-needed", "--as-needed",
-    "--no-as-needed", "--no-dynamic-linker", "-nostdlib", "--dynamic-linker", "--build-id", "--no-eh-frame-hdr"};
-//---------------------------------------------------------------------------
-const std::unordered_set<std::string_view> CommandLineParser::ignoreWithArg{
-    "--hash-style", "-hash-style", "-m", "--dynamic-linker", "-dynamic-linker", "--plugin", "-plugin", "-plugin-opt", "--plugin-opt"};
-//---------------------------------------------------------------------------
-const std::unordered_map<std::string_view, CommandLineParser::noArgHandle>
-    CommandLineParser::optsWithoutArg = {
-        {"-Bstatic", [](Settings& s) { s.dynamicEnabled = false; }},
-        {"-dn", [](Settings& s) { s.dynamicEnabled = false; }},
-        {"-non_shared", [](Settings& s) { s.dynamicEnabled = false; }},
-        {"-static", [](Settings& s) { s.dynamicEnabled = false; }},
-        {"-Bdynamic", [](Settings& s) { s.dynamicEnabled = true; }},
-        {"-dy", [](Settings& s) { s.dynamicEnabled = true; }},
-        {"-call_shared", [](Settings& s) { s.dynamicEnabled = true; }},
-        {"--push-state", [](Settings& s) {
-             s.sharedLibsStack.push(s.dynamicEnabled);
-         }},
-        {"--pop-state", [](Settings& s) {
-             if (!s.sharedLibsStack.empty()) {
-                 s.dynamicEnabled = s.sharedLibsStack.top();
-                 s.sharedLibsStack.pop();
-             }
-         }},
-        {"--eh-frame-hdr", []([[maybe_unused]] Settings& s) {
-             // here be error
-             errno = EINVAL;
-             std::cerr << "ERROR: --eh-frame-hdr is unsupported" << std::endl;
-         }}};
-//---------------------------------------------------------------------------
-const std::unordered_map<std::string_view, CommandLineParser::argHandle> CommandLineParser::optsWithArg = {
-    {"-o", [](Settings& s, std::string_view arg) {
-         s.outputFile = arg;
-     }},
-    {"--output", [](Settings& s, std::string_view arg) {
-         s.outputFile = arg;
-     }},
-    {"-e", [](Settings& s, std::string_view arg) {
-         s.entrySymbol = arg;
-     }},
-    {"--entry", [](Settings& s, std::string_view arg) {
-         s.entrySymbol = arg;
-     }},
-    {"-l", [](Settings& s, std::string_view arg) {
-         s.libraries.emplace_back(std::string{arg}, s.dynamicEnabled);
-     }},
-    {"--library", [](Settings& s, std::string_view arg) {
-         s.libraries.emplace_back(std::string{arg}, s.dynamicEnabled);
-     }},
-    {"-L", [](Settings& s, std::string_view arg) {
-         s.searchdirs.emplace_back(arg);
-     }},
-    {"--library-path", [](Settings& s, std::string_view arg) {
-         s.searchdirs.emplace_back(arg);
-     }},
-    {"-z", []([[maybe_unused]] Settings& s, std::string_view arg) {
-         if (arg != "now" && arg != "noexecstack") {
-             //TODO error
-             errno = EINVAL;
-             std::cerr << "ERROR: unsupported argument " << arg << " for -z" << std::endl;
-         }
-     }},
-    {"--build-id", []([[maybe_unused]] Settings& s, std::string_view arg) {
-         if (arg != "none") {
-             //TODO error
-             errno = EINVAL;
-             std::cerr << "ERROR: unsupported argument " << arg << " for --build-id" << std::endl;
-         }
-     }}};
 //---------------------------------------------------------------------------
 } // namespace cppld

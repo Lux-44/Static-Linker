@@ -35,7 +35,7 @@ class Linker {
     public:
     //---------------------------------------------------------------------------
     /// Handles the process of linking, catches exceptions and returns -1 in case of an error
-    int link(std::vector<std::string_view>&);
+    int link(int argc, char** argv);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

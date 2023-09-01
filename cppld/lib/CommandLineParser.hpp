@@ -19,54 +19,35 @@ class CommandLineParser {
     //---------------------------------------------------------------------------
     /// Stores both the name of the library as well as if dynamic linking is enabled for it
     struct LibSpecs {
+        //---------------------------------------------------------------------------
         std::string libName;
         bool dynamicEnabled{true};
         LibSpecs(std::string&& libName, bool dynamicEnabled) : libName(libName), dynamicEnabled(dynamicEnabled) {}
         bool operator==(const LibSpecs& other) const { return libName == other.libName && dynamicEnabled == other.dynamicEnabled; }
+        //---------------------------------------------------------------------------
     };
     //---------------------------------------------------------------------------
     /// Represents the effects of the command line args
     struct Settings {
+        //---------------------------------------------------------------------------
         /// The name of the output file
         std::string outputFile{"a.out"};
         /// The entry symbol
         std::string entrySymbol{"_start"};
-        /// True if linking against shared libraries is enabled
-        bool dynamicEnabled{true};
-        std::stack<bool> sharedLibsStack;
+        /// 1 if linking against shared libraries is enabled
+        int dynamicEnabled{true};
+        std::stack<int> sharedLibsStack;
         /// Stores the names of all passed files, both libraries and objects
         std::vector<LibSpecs> libraries;
         /// The input file names
         std::vector<std::string> inputFiles;
         /// Stores the library search path
         std::vector<std::string> searchdirs;
+        //---------------------------------------------------------------------------
     };
     //---------------------------------------------------------------------------
-    /// Stores the parsed command line arguments
-    // Settings settings;
-    //---------------------------------------------------------------------------
-    private:
-    //---------------------------------------------------------------------------
-    using noArgHandle = std::function<void(Settings&)>;
-    //---------------------------------------------------------------------------
-    using argHandle = std::function<void(Settings&, std::string_view)>;
-    //---------------------------------------------------------------------------
-    /// Options to be ignored that have no arguments
-    static const std::unordered_set<std::string_view> ignoreWithoutArg;
-    //---------------------------------------------------------------------------
-    /// Options to be ignored that have an argument
-    static const std::unordered_set<std::string_view> ignoreWithArg;
-    //---------------------------------------------------------------------------
-    /// Options that have no arguments, missing <file>
-    static const std::unordered_map<std::string_view, noArgHandle> optsWithoutArg;
-    //---------------------------------------------------------------------------
-    /// Options that have one argument
-    static const std::unordered_map<std::string_view, argHandle> optsWithArg;
-    //---------------------------------------------------------------------------
-    public:
-    //---------------------------------------------------------------------------
     /// Parses the command line arguments
-    Settings static parseArguments(std::vector<std::string_view>&);
+    Settings static parseArguments(int argc, char** argv);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

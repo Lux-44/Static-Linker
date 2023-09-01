@@ -110,10 +110,10 @@ bool Linker::scanRelocations()
     return true;
 }
 //---------------------------------------------------------------------------
-int Linker::link(std::vector<std::string_view>& args)
+int Linker::link(int argc, char** argv)
 // Handles the process of linking, catches exceptions and returns -1 in case of an error
 {
-    settings = CommandLineParser::parseArguments(args);
+    settings = CommandLineParser::parseArguments(argc, argv);
     if (errno == EINVAL) {
         std::cerr << "ERROR: unable to parse arguments" << std::endl;
         return -1;
