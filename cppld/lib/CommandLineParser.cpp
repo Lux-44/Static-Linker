@@ -13,9 +13,16 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
         static struct option long_options[] =
             {
                 {"output", required_argument, NULL, 'o'},
+                {"o", required_argument, NULL, 'o'},
+
                 {"entry", required_argument, NULL, 'e'},
+                {"e", required_argument, NULL, 'e'},
+
                 {"library", required_argument, NULL, 'l'},
+                {"l", required_argument, NULL, 'l'},
+
                 {"library-path", required_argument, NULL, 'L'},
+                {"L", required_argument, NULL, 'L'},
 
                 {"Bstatic", no_argument, &settings.dynamicEnabled, 0},
                 {"dn", no_argument, &settings.dynamicEnabled, 0},
@@ -91,10 +98,13 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
                 break;
 
             case 'l':
+                std::cout << "lib " << optarg << std::endl;
+
                 settings.libraries.emplace_back(optarg, settings.dynamicEnabled);
                 break;
 
             case 'L':
+                std::cout << "libpath " << optarg << std::endl;
                 settings.searchdirs.emplace_back(optarg);
                 break;
 
@@ -107,8 +117,7 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
                 break;
 
             case '?':
-
-                std::cerr << "ERROR: unknown option " << c << std::endl;
+                std::cerr << "ERROR: unknown option " << optopt << std::endl;
                 errno = EINVAL;
                 return settings;
                 break;

@@ -4,7 +4,14 @@
 using namespace cppld;
 //---------------------------------------------------------------------------
 TEST(TestCommandLineParser, InputAndLibs) {
-    /*char* args[11] = {"ld", "--start-group", "-dy", "test.o", "test.a", "-l", "namespec", "-dn", "--library=namespec2", "-L", "libpath"};
+    /* std::vector<std::string> argstrings{"ld", "--start-group", "-dy", "test.o", "test.a", "-l", "namespec", "-dn", "--library=namespec2", "-L", "libpath"};
+    char* args[11];
+    for (size_t i{0}; i < argstrings.size(); ++i) {
+        char arr[50] = {'\0'};
+        args[i] = arr;
+        argstrings[i].copy(args[i], argstrings[i].size());
+        std::cout << args[i] << std::endl;
+    }
     auto settings{CommandLineParser::parseArguments(11, args)};
     ASSERT_EQ(settings.outputFile, "a.out");
     ASSERT_EQ(settings.entrySymbol, "_start");
