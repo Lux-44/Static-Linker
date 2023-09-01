@@ -178,17 +178,17 @@ void SectionTable::assignAddresses()
     pHdrs[0].phdr.p_filesz = phdrNum * sizeof(Elf64_Phdr);
     pHdrs[0].phdr.p_memsz = pHdrs[0].phdr.p_filesz;
 
-    // Before first section of first segment increase offset and vaddr
+    // Before first section of first LOAD segment increase offset and vaddr
     vaddr += sizeof(Elf64_Ehdr) + sizeof(Elf64_Phdr) * phdrNum;
     offset += sizeof(Elf64_Ehdr) + sizeof(Elf64_Phdr) * phdrNum;
     assignLoadSegment(vaddr, pHdrs[1], offset);
 
     // First R LOAD needs to include ehdr and phdrs, correct segment sizes, offset, and vaddr manually
+    pHdrs[1].phdr.p_filesz += pHdrs[1].phdr.p_offset;
+    pHdrs[1].phdr.p_memsz += pHdrs[1].phdr.p_vaddr - 0x400000;
     pHdrs[1].phdr.p_vaddr = 0x400000;
     pHdrs[1].phdr.p_paddr = 0x400000;
     pHdrs[1].phdr.p_offset = 0;
-    pHdrs[1].phdr.p_filesz += sizeof(Elf64_Ehdr) + sizeof(Elf64_Phdr) * phdrNum;
-    pHdrs[1].phdr.p_memsz += sizeof(Elf64_Ehdr) + sizeof(Elf64_Phdr) * phdrNum;
 
     // The RE and RW segments may be empty but otherwise get processed normally
     for (size_t i{2}; i < 4; ++i) {
@@ -230,6 +230,9 @@ void SectionTable::assignAddresses()
 void SectionTable::assignLoadSegment(Elf64_Addr& vaddr, OutputSegment& segment, Elf64_Addr& offset)
 // Assigns addresses, offsets, and sizes to a PT_LOAD segment
 {
+    Elf64_Addr tmpVaddr{vaddr};
+    Elf64_Addr tmpOffset{offset};
+
     // Increase to next page border
     if (segment.phdr.p_align != 0 && vaddr % segment.phdr.p_align != 0) {
         auto incr{segment.phdr.p_align - (vaddr % segment.phdr.p_align)};
@@ -245,12 +248,24 @@ void SectionTable::assignLoadSegment(Elf64_Addr& vaddr, OutputSegment& segment, 
     segment.phdr.p_filesz = offset - segment.phdr.p_offset;
     // Mem size is difference in vaddrs
     segment.phdr.p_memsz = vaddr - segment.phdr.p_vaddr;
+    // Empty segments are ignored for adressing
+    if (segment.phdr.p_memsz == 0) {
+        vaddr = tmpVaddr;
+        offset = tmpOffset;
+        segment.phdr.p_offset = 0;
+        segment.phdr.p_vaddr = 0;
+        segment.phdr.p_paddr = 0;
+    }
 }
 //---------------------------------------------------------------------------
 void SectionTable::assignSectionsNoLoad(const std::vector<std::string>& sections, Elf64_Addr& offset)
 // Assigns offsets to a vector of sections
 {
     for (auto& it : sections) {
+        // Empty sections are ignored for adressing
+        if (outputShdrs[it].sh_size == 0) {
+            continue;
+        }
         // TODO check if offset aligned
         outputShdrs[it].sh_offset = offset;
         // NOBITS do not occupy space in file
@@ -264,6 +279,10 @@ void SectionTable::assignSectionsLoad(Elf64_Addr& vaddr, const std::vector<std::
 // Assigns addresses and offsets to a vector of sections
 {
     for (auto& it : sections) {
+        // Empty sections are ignored for adressing
+        if (outputShdrs[it].sh_size == 0) {
+            continue;
+        }
         // Check if vaddr == 0 mod align
         // TODO check if offset aligned
         if (outputShdrs[it].sh_addralign != 0 && vaddr % outputShdrs[it].sh_addralign != 0) {

@@ -98,13 +98,16 @@ bool Linker::archiveSearch() {
     return true;
 }
 //---------------------------------------------------------------------------
-void Linker::scanRelocations()
+bool Linker::scanRelocations()
 // Scans relocations of all modules for undefined symbols and determines needed GOT entries
 {
     for (auto& module : moduleTable) {
         // module.scanRelocations(outputInfo);
-        module->scanRelocations(outputInfo);
+        if (!module->scanRelocations(outputInfo)) {
+            return false;
+        }
     }
+    return true;
 }
 //---------------------------------------------------------------------------
 int Linker::link(std::vector<std::string_view>& args)
@@ -130,7 +133,10 @@ int Linker::link(std::vector<std::string_view>& args)
     //TODO do archive search
     archiveSearch();
     outputInfo.sectionTable.groupSections();
-    scanRelocations();
+    if (!scanRelocations()) {
+        std::cerr << "ERROR: fatal error detected while scanning relocations" << std::endl;
+        return -1;
+    }
     outputInfo.generateShdrs();
     outputInfo.sectionTable.generatePhdrs();
     outputInfo.sectionTable.assignAddresses();

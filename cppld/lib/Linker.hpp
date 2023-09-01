@@ -20,15 +20,17 @@ class Linker {
     //---------------------------------------------------------------------------
     /// Attempts to open the file and determine if it is an object or archive
     bool processFile(const std::string& fileName);
+    //---------------------------------------------------------------------------
     /// Attempt to process the file as an ELF object file, calls functions that may throw an std::runtime_error
     bool processObject(FDWrapper& file);
+    //---------------------------------------------------------------------------
     /// Attempt to process the file as an archive file, calls functions that may throw an std::runtime_error
     bool processArchive(FDWrapper& file);
     //---------------------------------------------------------------------------
     bool archiveSearch();
     //---------------------------------------------------------------------------
     /// Scans relocations of all modules for undefined symbols and determines needed GOT entries
-    void scanRelocations();
+    bool scanRelocations();
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------

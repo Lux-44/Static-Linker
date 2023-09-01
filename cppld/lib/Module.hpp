@@ -20,7 +20,7 @@ class Module : public std::enable_shared_from_this<Module> {
     bool processGlobalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<Elf64_Sym>& symTab);
     //---------------------------------------------------------------------------
     /// Extracts the individual relocations from memory and stores them in the corresponding input section
-    void processRelocationSection(OutputInfo& outputInfo, Elf64_Shdr& relocHdr);
+    bool processRelocationSection(OutputInfo& outputInfo, Elf64_Shdr& relocHdr);
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
@@ -67,7 +67,7 @@ class Module : public std::enable_shared_from_this<Module> {
     bool processSymTab(OutputInfo& outputInfo);
     //---------------------------------------------------------------------------
     /// Scans relocations for undefined symbols and determines needed GOT entries, calls functions which may throw an std::runtime_error
-    void scanRelocations(OutputInfo& outputInfo);
+    bool scanRelocations(OutputInfo& outputInfo);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

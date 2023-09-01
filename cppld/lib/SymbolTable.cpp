@@ -130,6 +130,7 @@ std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addWeakSymbol(std::st
         symbolDef->definition = symbol;
         symbolDef->section = section;
         symbolDef->definition.st_info = ELF64_ST_INFO(temp, ELF64_ST_TYPE(symbolDef->definition.st_info));
+        std::cout << "defining weak " << name << std::endl;
     }
     return symbolDef;
 }

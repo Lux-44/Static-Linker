@@ -125,7 +125,7 @@ bool Module::processLocalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<E
 // Processes the local symbols
 {
     for (size_t i{0}; i < symTabHdr.sh_info; ++i) {
-        assert(ELF64_ST_TYPE(symTab[i].st_info) == STB_LOCAL);
+        assert(ELF64_ST_BIND(symTab[i].st_info) == STB_LOCAL);
 
         // Ignore symbols without name
         if (auto length{getStringLength(strTab, symTab[i].st_name)}; length != 0) {
@@ -181,15 +181,18 @@ bool Module::processGlobalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<
     return true;
 }
 //---------------------------------------------------------------------------
-void Module::scanRelocations(OutputInfo& outputInfo)
+bool Module::scanRelocations(OutputInfo& outputInfo)
 // Scans relocations for undefined symbols and determines needed GOT entries, calls functions which may throw an std::runtime_error
 {
     for (auto& sectionHdr : relocSections) {
-        processRelocationSection(outputInfo, sectionHdr);
+        if (!processRelocationSection(outputInfo, sectionHdr)) {
+            return false;
+        }
     }
+    return true;
 }
 //---------------------------------------------------------------------------
-void Module::processRelocationSection(OutputInfo& outputInfo, Elf64_Shdr& sectionHdr)
+bool Module::processRelocationSection(OutputInfo& outputInfo, Elf64_Shdr& sectionHdr)
 // Extracts the individual relocations from memory and stores them in the corresponding input section
 {
     /// Supported relocation types (without GOT relocations)
@@ -210,18 +213,20 @@ void Module::processRelocationSection(OutputInfo& outputInfo, Elf64_Shdr& sectio
         } else if (supportedRelocs.contains(ELF64_R_TYPE(relocMemory[i].r_info))) {
             std::string& symName{symbolNames[ELF64_R_SYM(relocMemory[i].r_info)]};
             if (outputInfo.globSymTable.contains(symName)) {
-                if (outputInfo.globSymTable[symName]->definition.st_shndx == SHN_UNDEF) {
+                if (ELF64_ST_BIND(outputInfo.globSymTable[symName]->definition.st_info) == STB_GLOBAL && outputInfo.globSymTable[symName]->definition.st_shndx == SHN_UNDEF) {
                     // TODO here be error, undef but ref global sym
+                    std::cerr << "ERROR: undefined but referenced global symbol " << symName << std::endl;
+                    return false;
                 }
             }
         } else {
-            // TODO here be error
-            // unsupported type
-            return;
+            std::cerr << "ERROR: unsupported relocation type " << ELF64_R_TYPE(relocMemory[i].r_info) << std::endl;
+            return false;
         }
         // Determine appropriate section
         sections[sectionHdr.sh_info]->relocations.push_back(relocMemory[i]);
     }
+    return true;
 }
 //---------------------------------------------------------------------------
 } // namespace cppld

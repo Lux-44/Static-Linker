@@ -76,7 +76,7 @@ const std::unordered_set<std::string_view> CommandLineParser::ignoreWithoutArg{
     "--no-as-needed", "--no-dynamic-linker", "-nostdlib", "--dynamic-linker", "--build-id", "--no-eh-frame-hdr"};
 //---------------------------------------------------------------------------
 const std::unordered_set<std::string_view> CommandLineParser::ignoreWithArg{
-    "--hash-style", "-m", "--dynamic-linker", "--plugin", "--plugin-opt"};
+    "--hash-style", "-hash-style", "-m", "--dynamic-linker", "-dynamic-linker", "--plugin", "-plugin", "-plugin-opt", "--plugin-opt"};
 //---------------------------------------------------------------------------
 const std::unordered_map<std::string_view, CommandLineParser::noArgHandle>
     CommandLineParser::optsWithoutArg = {
@@ -131,14 +131,14 @@ const std::unordered_map<std::string_view, CommandLineParser::argHandle> Command
          if (arg != "now" && arg != "noexecstack") {
              //TODO error
              errno = EINVAL;
-             std::cerr << "ERROR: unsupported argument for -z" << std::endl;
+             std::cerr << "ERROR: unsupported argument " << arg << " for -z" << std::endl;
          }
      }},
     {"--build-id", []([[maybe_unused]] Settings& s, std::string_view arg) {
          if (arg != "none") {
              //TODO error
              errno = EINVAL;
-             std::cerr << "ERROR: unsupported argument for --build-id" << std::endl;
+             std::cerr << "ERROR: unsupported argument " << arg << " for --build-id" << std::endl;
          }
      }}};
 //---------------------------------------------------------------------------
