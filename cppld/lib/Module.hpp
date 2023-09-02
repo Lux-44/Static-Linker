@@ -3,7 +3,7 @@
 //---------------------------------------------------------------------------
 #include "lib/FDWrapper.hpp"
 #include "lib/InputSection.hpp"
-#include "lib/OutputInfo.hpp"
+#include "lib/OutputManager.hpp"
 #include "lib/SymbolTable.hpp"
 #include "lib/TempMemory.hpp"
 #include <unordered_set>
@@ -14,13 +14,13 @@ namespace cppld {
 class Module : public std::enable_shared_from_this<Module> {
     //---------------------------------------------------------------------------
     /// Processes the local symbols
-    bool processLocalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<Elf64_Sym>& symTab);
+    bool processLocalSyms(OutputManager& outputManager, char* strTab, TempMemory<Elf64_Sym>& symTab);
     //---------------------------------------------------------------------------
     /// Processes the weak and global symbols
-    bool processGlobalSyms(OutputInfo& outputInfo, char* strTab, TempMemory<Elf64_Sym>& symTab);
+    bool processGlobalSyms(OutputManager& outputManager, char* strTab, TempMemory<Elf64_Sym>& symTab);
     //---------------------------------------------------------------------------
     /// Extracts the individual relocations from memory and stores them in the corresponding input section
-    bool processRelocationSection(OutputInfo& outputInfo, Elf64_Shdr& relocHdr);
+    bool processRelocationSection(OutputManager& outputManager, Elf64_Shdr& relocHdr);
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
@@ -61,13 +61,13 @@ class Module : public std::enable_shared_from_this<Module> {
     Module& operator=(const Module&) = delete;
     //---------------------------------------------------------------------------
     /// Processes the section header table and extracts individual sections, calls functions which may throw an std::runtime_error
-    bool processSectionHdrTab(OutputInfo& outputInfo);
+    bool processSectionHdrTab(OutputManager& outputManager);
     //---------------------------------------------------------------------------
     /// Attempts to process the symbol table, calls functions calls functions which may throw an std::runtime_error
-    bool processSymTab(OutputInfo& outputInfo);
+    bool processSymTab(OutputManager& outputManager);
     //---------------------------------------------------------------------------
     /// Scans relocations for undefined symbols and determines needed GOT entries, calls functions which may throw an std::runtime_error
-    bool scanRelocations(OutputInfo& outputInfo);
+    bool scanRelocations(OutputManager& outputManager);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

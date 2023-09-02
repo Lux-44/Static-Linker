@@ -48,7 +48,7 @@ template <typename T>
 TempMemory<T>::~TempMemory()
 // Frees up memory
 {
-    free(memory);
+    std::free(memory);
 }
 //---------------------------------------------------------------------------
 template <typename T>

@@ -16,7 +16,7 @@ class Linker {
     //std::vector<Module> moduleTable;
     //---------------------------------------------------------------------------
     /// Wraps information needed to create the output file
-    OutputInfo outputInfo;
+    OutputManager outputManager;
     //---------------------------------------------------------------------------
     /// Attempts to open the file and determine if it is an object or archive
     bool processFile(const std::string& fileName);

@@ -71,11 +71,11 @@ bool Linker::processObject(FDWrapper& file) {
 
     std::cout << "module made" << std::endl;
 
-    if (!moduleTable.back()->processSectionHdrTab(outputInfo)) {
+    if (!moduleTable.back()->processSectionHdrTab(outputManager)) {
         return false;
     }
 
-    if (!moduleTable.back()->processSymTab(outputInfo)) {
+    if (!moduleTable.back()->processSymTab(outputManager)) {
         return false;
     }
     return true;
@@ -92,7 +92,7 @@ bool Linker::processArchive(FDWrapper& file)
 }
 //---------------------------------------------------------------------------
 bool Linker::archiveSearch() {
-    /*auto globUndef{outputInfo.globSymTable.getGlobalUndef()};
+    /*auto globUndef{outputManager.globSymTable.getGlobalUndef()};
     while (!globUndef.empty()) {
     }*/
     return true;
@@ -102,8 +102,8 @@ bool Linker::scanRelocations()
 // Scans relocations of all modules for undefined symbols and determines needed GOT entries
 {
     for (auto& module : moduleTable) {
-        // module.scanRelocations(outputInfo);
-        if (!module->scanRelocations(outputInfo)) {
+        // module.scanRelocations(outputManager);
+        if (!module->scanRelocations(outputManager)) {
             return false;
         }
     }
@@ -132,16 +132,16 @@ int Linker::link(int argc, char** argv)
 
     //TODO do archive search
     archiveSearch();
-    outputInfo.sectionTable.groupSections();
+    outputManager.sectionTable.groupSections();
     if (!scanRelocations()) {
         std::cerr << "ERROR: fatal error detected while scanning relocations" << std::endl;
         return -1;
     }
-    outputInfo.generateShdrs();
-    outputInfo.sectionTable.generatePhdrs();
-    outputInfo.sectionTable.assignAddresses();
-    outputInfo.adjustSymbols();
-    outputInfo.writeOutputFile(settings.outputFile, settings.entrySymbol);
+    outputManager.generateShdrs();
+    outputManager.sectionTable.generatePhdrs();
+    outputManager.sectionTable.assignAddresses();
+    outputManager.adjustSymbols();
+    outputManager.writeOutputFile(settings.outputFile, settings.entrySymbol);
     return 0;
 }
 //---------------------------------------------------------------------------

@@ -1,5 +1,5 @@
-#ifndef H_lib_OutputInfo
-#define H_lib_OutputInfo
+#ifndef H_lib_OutputManager
+#define H_lib_OutputManager
 //---------------------------------------------------------------------------
 #include "lib/FDWrapper.hpp"
 #include "lib/SectionTable.hpp"
@@ -9,7 +9,7 @@
 namespace cppld {
 //---------------------------------------------------------------------------
 /// Stores and handles the information needed to construct the output file
-class OutputInfo {
+class OutputManager {
     //---------------------------------------------------------------------------
     /// Writes the shdrs to the file
     void writeShdrs(FDWrapper& outFile);

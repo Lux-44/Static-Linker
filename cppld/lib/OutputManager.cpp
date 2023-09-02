@@ -1,4 +1,4 @@
-#include "lib/OutputInfo.hpp"
+#include "lib/OutputManager.hpp"
 #include <cassert>
 #include <fcntl.h>
 //---------------------------------------------------------------------------
@@ -17,7 +17,7 @@ void concatVectorString(std::vector<unsigned char>& vec, std::string& str)
 //---------------------------------------------------------------------------
 } // namespace
 //---------------------------------------------------------------------------
-void OutputInfo::writeShdrs(FDWrapper& outFile)
+void OutputManager::writeShdrs(FDWrapper& outFile)
 // Writes the shdrs to the file
 {
     Elf64_Shdr nullShdr{0, SHT_NULL, 0, 0, 0, 0, 0, 0, 0, 0};
@@ -48,7 +48,7 @@ void OutputInfo::writeShdrs(FDWrapper& outFile)
     write(outFile.fd, &sectionTable.outputShdrs[".shstrtab"], sizeof(Elf64_Shdr));
 }
 //---------------------------------------------------------------------------
-void OutputInfo::writeEhdr(FDWrapper& outFile, size_t shoff, std::string& entry)
+void OutputManager::writeEhdr(FDWrapper& outFile, size_t shoff, std::string& entry)
 // Generates and writes the ELF header of the file
 {
     Elf64_Ehdr outHdr = Elf64_Ehdr{{ELFMAG0, ELFMAG1, ELFMAG2, ELFMAG3, ELFCLASS64, ELFDATA2LSB, EV_CURRENT, ELFOSABI_NONE, 0, 0, 0, 0, 0, 0, 0, 0},
@@ -70,7 +70,7 @@ void OutputInfo::writeEhdr(FDWrapper& outFile, size_t shoff, std::string& entry)
     write(outFile.fd, &outHdr, sizeof(Elf64_Ehdr));
 }
 //---------------------------------------------------------------------------
-void OutputInfo::generateShdrs()
+void OutputManager::generateShdrs()
 // Generates the output section headers, requires information from the symbol tables
 {
     // Generate shdrs in order
@@ -123,14 +123,14 @@ void OutputInfo::generateShdrs()
     concatVectorString(shstrtab, shstrtabName);
 }
 //---------------------------------------------------------------------------
-void OutputInfo::adjustSymbols()
+void OutputManager::adjustSymbols()
 // Adjusts the symbols in the symbol tables after address assignment
 {
     locSymTable.adjustSymbols(sectionTable.outputShdrs);
     globSymTable.adjustSymbols(sectionTable.outputShdrs);
 }
 //---------------------------------------------------------------------------
-void OutputInfo::writeOutputFile(const std::string& fileName, std::string& entry)
+void OutputManager::writeOutputFile(const std::string& fileName, std::string& entry)
 // Open the output file and write individual components
 {
     FDWrapper outFile{fileName, O_CREAT | O_WRONLY};
