@@ -9,31 +9,6 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-/// Namespace for helper functions
-//---------------------------------------------------------------------------
-namespace {
-//---------------------------------------------------------------------------
-bool isValidELfID(const std::array<unsigned char, 8>& ident)
-// Checks if the first 8 byte of an elf header provide the correct magic, class, lsbf encoding, version
-{
-    return ident[EI_MAG0] == ELFMAG0 && ident[EI_MAG1] == ELFMAG1 && ident[EI_MAG2] == ELFMAG2 && ident[EI_MAG3] == ELFMAG3 && ident[EI_CLASS] == ELFCLASS64 && ident[EI_DATA] == ELFDATA2LSB && ident[EI_VERSION] == EV_CURRENT;
-}
-//---------------------------------------------------------------------------
-bool isArchive(const std::array<unsigned char, 8>& ident)
-// Checks if the file is an archive
-{
-    for (size_t i{0}; i < 8; ++i) {
-        if (ident[i] != ARMAG[i]) {
-            return false;
-        }
-    }
-    return true;
-}
-//---------------------------------------------------------------------------
-} // namespace
-//---------------------------------------------------------------------------
-/// Implementation of Linker
-//---------------------------------------------------------------------------
 bool Linker::processFile(const std::string& fileName)
 // Attempts to open the file and determine if it is an object or archive
 {
@@ -44,21 +19,13 @@ bool Linker::processFile(const std::string& fileName)
         std::cerr << "ERROR: size of file " + fileName + " is less than 8 byte" << std::endl;
         return false;
     }
-    // Check first 8 bytes if archive or elf
-    std::array<unsigned char, 8> ident;
-    if (read(file.fd, &ident, 8) == -1) {
-        std::cerr << "ERROR: file " + fileName + " could not be read" << std::endl;
-        return false;
-    }
-    // Reset the file offset
-    if (lseek(file.fd, 0, SEEK_SET) != 0) {
-        std::cerr << "ERROR: offset of file " + fileName + " could not be reset" << std::endl;
-        return false;
-    }
 
-    if (isValidELfID(ident)) {
-        return processObject(file);
-    } else if (isArchive(ident)) {
+    // Create a file mapping and store it
+    fileMappings.push_back(std::make_shared<FileMapping>(file));
+
+    if (fileMappings.back()->isValidELF()) {
+        return processObject();
+    } else if (fileMappings.back()->isArchive()) {
         return processArchive(file);
     } else {
         std::cerr << "ERROR: file " + fileName + " is not a valid ELF object or archive file" << std::endl;
@@ -66,8 +33,8 @@ bool Linker::processFile(const std::string& fileName)
     }
 }
 //---------------------------------------------------------------------------
-bool Linker::processObject(FDWrapper& file) {
-    moduleTable.push_back(std::make_shared<Module>(file));
+bool Linker::processObject() {
+    moduleTable.push_back(std::make_shared<ObjectModule>(fileMappings.back()));
 
     std::cout << "module made" << std::endl;
 

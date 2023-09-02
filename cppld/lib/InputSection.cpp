@@ -70,7 +70,7 @@ void InputSection::writeAndRelocate(FDWrapper& outFile, Elf64_Off shOffset, Glob
     // Set the file offset according to the inout section's internal offset
     lseek(outFile.fd, shOffset + inSectOffset, SEEK_SET);
     // Access the mapped memory through the module
-    write(outFile.fd, static_cast<unsigned char*>(module.lock()->map) + sectionHdr.sh_offset, sectionHdr.sh_size);
+    write(outFile.fd, module.lock()->accessMap() + sectionHdr.sh_offset, sectionHdr.sh_size);
     for (size_t i{0}; i < relocations.size(); ++i) {
         // Set initial offset and addend
         // Addend initially is a 64 signed value but later in the chain is overwritten with a 64 unsigned value

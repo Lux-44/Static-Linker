@@ -11,9 +11,10 @@ class Linker {
     //---------------------------------------------------------------------------
     CommandLineParser::Settings settings;
     //---------------------------------------------------------------------------
+    std::vector<std::shared_ptr<FileMapping>> fileMappings;
+
     /// Stores all Modules
     std::vector<std::shared_ptr<Module>> moduleTable;
-    //std::vector<Module> moduleTable;
     //---------------------------------------------------------------------------
     /// Wraps information needed to create the output file
     OutputManager outputManager;
@@ -22,7 +23,7 @@ class Linker {
     bool processFile(const std::string& fileName);
     //---------------------------------------------------------------------------
     /// Attempt to process the file as an ELF object file, calls functions that may throw an std::runtime_error
-    bool processObject(FDWrapper& file);
+    bool processObject();
     //---------------------------------------------------------------------------
     /// Attempt to process the file as an archive file, calls functions that may throw an std::runtime_error
     bool processArchive(FDWrapper& file);
