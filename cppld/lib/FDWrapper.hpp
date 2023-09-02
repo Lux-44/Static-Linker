@@ -13,7 +13,7 @@ struct FDWrapper {
     /// Stores size of the file
     size_t size;
     //---------------------------------------------------------------------------
-    FDWrapper(const std::string& fileName, int flags);
+    FDWrapper(const std::string& fileName, int flags, int mode = 0);
     //---------------------------------------------------------------------------
     ~FDWrapper();
     //---------------------------------------------------------------------------

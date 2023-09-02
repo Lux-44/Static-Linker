@@ -23,13 +23,16 @@ bool SectionTable::addInputSection(std::shared_ptr<InputSection>& section, std::
 // Adds the section, returns false on incompatible flags
 {
     if (!inputSections.contains(sectionName)) {
+        std::cout << "adding new section " << sectionName << std::endl;
         // If section is not yet in output
-        sectionFlags[sectionName] = section->sectionHdr.sh_flags;
-        inputSections[sectionName].emplace_back(section);
+        inputSections[sectionName] = SectionInfo{section->sectionHdr.sh_flags};
+        inputSections[sectionName].sections.emplace_back(section);
         return true;
-    } else if (section->sectionHdr.sh_flags == sectionFlags[sectionName]) {
+    } else if (section->sectionHdr.sh_flags == inputSections[sectionName].flags) {
+        std::cout << "adding to section " << sectionName << std::endl;
+
         // If section is in output and flags match
-        inputSections[sectionName].emplace_back(section);
+        inputSections[sectionName].sections.emplace_back(section);
         return true;
     } else {
         // Incompatible flags
@@ -41,8 +44,10 @@ bool SectionTable::addInputSection(std::shared_ptr<InputSection>& section, std::
 SectionTable::SectSizeAlign SectionTable::iterateInputSections(std::string& sectionName, size_t index)
 // Assigns offset within output section to input sections, returns the size and alignment of the output section
 {
+    std::cout << "iterating section " << sectionName << std::endl;
+
     SectSizeAlign info{0, 0};
-    for (auto& it : inputSections[sectionName]) {
+    for (auto& it : inputSections[sectionName].sections) {
         // Check if padding before input section necessary
         if (it->sectionHdr.sh_addralign != 0 && (info.size % it->sectionHdr.sh_addralign) != 0) {
             info.size += it->sectionHdr.sh_addralign - (info.size % it->sectionHdr.sh_addralign);
@@ -102,8 +107,8 @@ void SectionTable::addOutputShdr(std::string& name, std::vector<unsigned char>& 
     // Determine size and alignment
     SectSizeAlign info{iterateInputSections(name, outputShdrs.size())};
 
-    outputShdrs[name] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), inputSections[name][0]->sectionHdr.sh_type,
-                                   sectionFlags[name], 0, 0, info.size, 0, 0, info.align, 0};
+    outputShdrs[name] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), inputSections[name].sections[0]->sectionHdr.sh_type,
+                                   inputSections[name].flags, 0, 0, info.size, 0, 0, info.align, 0};
     for (auto& ch : name) {
         shstrtab.push_back(ch);
     }
@@ -113,13 +118,13 @@ void SectionTable::addOutputShdr(std::string& name, std::vector<unsigned char>& 
 void SectionTable::groupSections()
 // Sorts and groups the input sections depending on their flags
 {
-    for (auto& it : sectionFlags) {
-        if ((sectionFlags[it.first] & SHF_TLS) != 0) {
+    for (auto& it : inputSections) {
+        if ((it.second.flags & SHF_TLS) != 0) {
             tlsSections.push_back(it.first);
-        } else if ((sectionFlags[it.first] & SHF_ALLOC) != 0) {
-            if ((sectionFlags[it.first] & SHF_WRITE) != 0) {
+        } else if ((it.second.flags & SHF_ALLOC) != 0) {
+            if ((it.second.flags & SHF_WRITE) != 0) {
                 dataSections.push_back(it.first);
-            } else if ((sectionFlags[it.first] & SHF_EXECINSTR) != 0) {
+            } else if ((it.second.flags & SHF_EXECINSTR) != 0) {
                 textSections.push_back(it.first);
             } else {
                 rOnlySections.push_back(it.first);
@@ -309,6 +314,8 @@ void SectionTable::writeOutputSection(FDWrapper& outFile, std::string& name)
 // Writes a single output section to the file
 {
     Elf64_Shdr& shdr{outputShdrs[name]};
+    std::cout << "section " << name << std::endl;
+
     // If NOBITS, do not write
     if (shdr.sh_type == SHT_NOBITS) {
         return;
@@ -316,7 +323,7 @@ void SectionTable::writeOutputSection(FDWrapper& outFile, std::string& name)
     // Set offset according to shdr
     lseek(outFile.fd, shdr.sh_offset, SEEK_SET);
     // Iterate over input sections
-    for (auto& inSect : inputSections[name]) {
+    for (auto& inSect : inputSections[name].sections) {
         if (globOffTable.gotIndex.empty()) {
             inSect->writeAndRelocate(outFile, shdr.sh_offset, globOffTable, 0);
         } else {

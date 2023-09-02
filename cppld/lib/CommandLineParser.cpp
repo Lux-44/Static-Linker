@@ -91,6 +91,8 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
 
             case 'o':
                 settings.outputFile = optarg;
+                std::cout << "out file " << optarg << std::endl;
+
                 break;
 
             case 'e':

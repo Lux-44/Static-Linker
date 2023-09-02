@@ -133,7 +133,7 @@ void OutputManager::adjustSymbols()
 void OutputManager::writeOutputFile(const std::string& fileName, std::string& entry)
 // Open the output file and write individual components
 {
-    FDWrapper outFile{fileName, O_CREAT | O_WRONLY};
+    FDWrapper outFile{fileName, O_CREAT | O_WRONLY, S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH};
     // ELF header is written last
     lseek(outFile.fd, sizeof(Elf64_Ehdr), SEEK_SET);
 
