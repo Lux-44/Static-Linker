@@ -10,7 +10,7 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-/// RAII wrapper for memory of type T
+/// Wrapper for memory of type T
 //---------------------------------------------------------------------------
 template <typename T>
 class TempMemory {
@@ -28,6 +28,12 @@ class TempMemory {
     //---------------------------------------------------------------------------
     /// Frees up memory
     ~TempMemory();
+    //---------------------------------------------------------------------------
+    /// A TempMemory cannot be moved or copied
+    TempMemory(TempMemory&&) noexcept = delete;
+    TempMemory& operator=(TempMemory&& other) noexcept = delete;
+    TempMemory(const TempMemory&) = delete;
+    TempMemory& operator=(const TempMemory&) = delete;
     //---------------------------------------------------------------------------
     /// Wraps a call to memcpy with the stored memory as destination
     void copyInto(const void* src, size_t count);

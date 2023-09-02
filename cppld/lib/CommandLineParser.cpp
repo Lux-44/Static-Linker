@@ -8,7 +8,7 @@ namespace cppld {
 CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** argv) {
     Settings settings;
     int c;
-    while (1) {
+    while (true) {
         int option_index = 0;
         static struct option long_options[] =
             {

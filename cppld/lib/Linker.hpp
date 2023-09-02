@@ -9,10 +9,12 @@ namespace cppld {
 /// The central component that controls the linking process
 class Linker {
     //---------------------------------------------------------------------------
+    /// The settings obtained from parsing the command line arguments
     CommandLineParser::Settings settings;
     //---------------------------------------------------------------------------
-    std::vector<std::shared_ptr<FileMapping>> fileMappings;
-
+    /// Stores all File Mappings
+    std::vector<std::shared_ptr<FileMapping>> fileTable;
+    //---------------------------------------------------------------------------
     /// Stores all Modules
     std::vector<std::shared_ptr<Module>> moduleTable;
     //---------------------------------------------------------------------------
@@ -22,11 +24,11 @@ class Linker {
     /// Attempts to open the file and determine if it is an object or archive
     bool processFile(const std::string& fileName);
     //---------------------------------------------------------------------------
-    /// Attempt to process the file as an ELF object file, calls functions that may throw an std::runtime_error
+    /// Attempt to process the file as an ELF object file
     bool processObject();
     //---------------------------------------------------------------------------
-    /// Attempt to process the file as an archive file, calls functions that may throw an std::runtime_error
-    bool processArchive(FDWrapper& file);
+    /// Attempt to process the file as an archive file
+    bool processArchive();
     //---------------------------------------------------------------------------
     bool archiveSearch();
     //---------------------------------------------------------------------------

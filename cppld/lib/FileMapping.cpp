@@ -14,24 +14,40 @@ namespace cppld {
 bool FileMapping::isValidELF()
 // Checks if the first 8 byte of an elf header provide the correct magic, class, lsbf encoding, version
 {
-    // This cast is okay because map is aligned
-    Elf64_Ehdr* header = static_cast<Elf64_Ehdr*>(map);
+    if (mapSize < sizeof(Elf64_Ehdr)) {
+        std::cerr << "ERROR: file is too small to contain an ELF header" << std::endl;
+        return false;
+    }
 
     std::string_view ident{static_cast<char*>(map), 8};
 
-    return ident[EI_MAG0] == ELFMAG0 && ident[EI_MAG1] == ELFMAG1 && ident[EI_MAG2] == ELFMAG2 && ident[EI_MAG3] == ELFMAG3 && ident[EI_CLASS] == ELFCLASS64 && ident[EI_DATA] == ELFDATA2LSB && ident[EI_VERSION] == EV_CURRENT;
+    if (!(ident[EI_MAG0] == ELFMAG0 && ident[EI_MAG1] == ELFMAG1 && ident[EI_MAG2] == ELFMAG2 && ident[EI_MAG3] == ELFMAG3 && ident[EI_CLASS] == ELFCLASS64 && ident[EI_DATA] == ELFDATA2LSB && ident[EI_VERSION] == EV_CURRENT)) {
+        std::cerr << "ERROR: invalid values in ident of ELF header" << std::endl;
+        return false;
+    }
+
+    // This cast is okay because map is aligned
+    Elf64_Ehdr* header = static_cast<Elf64_Ehdr*>(map);
     // Check for invalid header attributes
     if (header->e_type != ET_REL || header->e_shoff == 0 || header->e_shstrndx == SHN_UNDEF) {
-        throw std::runtime_error("ERROR: input file has invalid attributes");
+        std::cerr << "ERROR: ELF header has invalid attributes" << std::endl;
+        return false;
     }
+    return true;
 }
 //---------------------------------------------------------------------------
 bool FileMapping::isArchive()
 // Checks if the file is an archive
 {
-    std::string_view ident{static_cast<char*>(map), 8};
-    for (size_t i{0}; i < 8; ++i) {
+    if (mapSize < SARMAG) {
+        std::cerr << "ERROR: file is too small to be a valid archive file" << std::endl;
+        return false;
+    }
+
+    std::string_view ident{static_cast<char*>(map), SARMAG};
+    for (size_t i{0}; i < SARMAG; ++i) {
         if (ident[i] != ARMAG[i]) {
+            std::cerr << "ERROR: file does not contain a valid ARMAG" << std::endl;
             return false;
         }
     }

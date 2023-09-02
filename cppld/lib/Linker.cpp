@@ -9,24 +9,32 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
+size_t findNextArHdr(std::shared_ptr<FileMapping>& mapping, size_t offset)
+// Returns the offset of the next archive header in the file from the provided offset or 0 if no such header found
+{
+    char* it{static_cast<char*>(mapping->map)};
+    for (size_t i{offset}; i < mapping->mapSize; ++i) {
+        // End of header found
+        if (it[i] == ARFMAG[0] && i + 1 < mapping->mapSize && it[i + 1] == ARFMAG[1]) {
+            return i + 2 - sizeof(ar_hdr);
+        }
+    }
+    return 0;
+}
+//---------------------------------------------------------------------------
 bool Linker::processFile(const std::string& fileName)
 // Attempts to open the file and determine if it is an object or archive
 {
     // Open file
     FDWrapper file{fileName, O_RDONLY};
 
-    if (file.size < 8) {
-        std::cerr << "ERROR: size of file " + fileName + " is less than 8 byte" << std::endl;
-        return false;
-    }
-
     // Create a file mapping and store it
-    fileMappings.push_back(std::make_shared<FileMapping>(file));
+    fileTable.push_back(std::make_shared<FileMapping>(file));
 
-    if (fileMappings.back()->isValidELF()) {
+    if (fileTable.back()->isValidELF()) {
         return processObject();
-    } else if (fileMappings.back()->isArchive()) {
-        return processArchive(file);
+    } else if (fileTable.back()->isArchive()) {
+        return processArchive();
     } else {
         std::cerr << "ERROR: file " + fileName + " is not a valid ELF object or archive file" << std::endl;
         return false;
@@ -34,7 +42,7 @@ bool Linker::processFile(const std::string& fileName)
 }
 //---------------------------------------------------------------------------
 bool Linker::processObject() {
-    moduleTable.push_back(std::make_shared<ObjectModule>(fileMappings.back()));
+    moduleTable.push_back(std::make_shared<ObjectModule>(fileTable.back()));
 
     std::cout << "module made" << std::endl;
 
@@ -48,20 +56,24 @@ bool Linker::processObject() {
     return true;
 }
 //---------------------------------------------------------------------------
-bool Linker::processArchive(FDWrapper& file)
-// Attempt to process the file as an archive file, calls functions that may throw an std::runtime_error
+bool Linker::processArchive()
+// Attempt to process the file as an archive file
 {
-    (void) file;
-    // Open archive
-    // foreach member, make a module, do section header table
-    // need new member for archive symres
+    auto& fileMap{fileTable.back()};
+    size_t archOffset{SARMAG};
+    while (archOffset < fileMap->mapSize) {
+        // archOffset = findNextArHdr(fileMap, archOffset);
+        //   ar_hdr* arHdr{reinterpret_cast<ar_hdr*>(fileMap->map)};
+        //TODO find safer way to do this
+        //   size_t arMemSize{std::stoul(arHdr->ar_size)};
+        // archOffset += sizeof(ar_hdr);
+        //TODO read ahead to check if really elf without casting and find out size
+        //TODO then get temp mem and memcopy into it
+    }
     return true;
 }
 //---------------------------------------------------------------------------
 bool Linker::archiveSearch() {
-    /*auto globUndef{outputManager.globSymTable.getGlobalUndef()};
-    while (!globUndef.empty()) {
-    }*/
     return true;
 }
 //---------------------------------------------------------------------------
