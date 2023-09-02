@@ -72,7 +72,6 @@ bool Module::processSectionHdrTab(OutputManager& outputManager)
                 auto section{std::make_shared<InputSection>(shdrTable[i], shared_from_this())};
                 sections.emplace(i, section);
                 if (!outputManager.sectionTable.sortInputSection(section, std::string_view{shStrTab + shdrTable[i].sh_name, length})) {
-                    // TODO error state
                     std::cerr << "ERROR: section could not be processed" << std::endl;
                     return false;
                 }
@@ -83,7 +82,6 @@ bool Module::processSectionHdrTab(OutputManager& outputManager)
                     strTabHdr = shdrTable[shdrTable[i].sh_link];
                 } else {
                     // More than one symbol table per file is not allowed
-                    // TODO error state
                     std::cerr << "ERROR: multiple symbol tables in one file" << std::endl;
                     return false;
                 }
@@ -93,8 +91,7 @@ bool Module::processSectionHdrTab(OutputManager& outputManager)
 
             } else {
                 // Invalid or unrecognized type results in an error
-                // TODO error state
-                std::cerr << "ERROR: invalid or unrecognized section type" << std::endl;
+                std::cerr << "ERROR: invalid or unrecognized section type, type is " << shdrTable[i].sh_type << std::endl;
                 return false;
             }
         }

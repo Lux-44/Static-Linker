@@ -3,60 +3,24 @@
 //---------------------------------------------------------------------------
 #include "lib/FDWrapper.hpp"
 #include "lib/GlobalOffsetTable.hpp"
-#include "lib/InputSection.hpp"
 #include "lib/OutputSegment.hpp"
+#include "lib/SectionInfo.hpp"
 #include <array>
-#include <memory>
 #include <unordered_map>
-#include <vector>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
 /// Handles the input and output sections
 class SectionTable {
     //---------------------------------------------------------------------------
-    public:
-    //---------------------------------------------------------------------------
-    /// Holds size and alignment of an output section
-    struct SectSizeAlign {
-        //---------------------------------------------------------------------------
-        /// Sum of sizes according to the input section headers
-        Elf64_Xword size;
-        //---------------------------------------------------------------------------
-        /// Max alignment requirement of input sections
-        Elf64_Xword align;
-        //---------------------------------------------------------------------------
-    };
-    //---------------------------------------------------------------------------
-    struct SectionInfo {
-        //---------------------------------------------------------------------------
-        /// Input sections that will be merged together
-        std::vector<std::shared_ptr<InputSection>> sections;
-        //---------------------------------------------------------------------------
-        /// Flags of the section
-        Elf64_Xword flags;
-        //---------------------------------------------------------------------------
-        SectionInfo() = default;
-        //---------------------------------------------------------------------------
-        SectionInfo(Elf64_Xword flags) : flags(flags) {}
-        //---------------------------------------------------------------------------
-    };
-    //---------------------------------------------------------------------------
-    private:
-    //---------------------------------------------------------------------------
     /// Mapping of all output section names to their input sections
-    std::unordered_map<std::string, SectionInfo> inputSections;
-
-    //    std::unordered_map<std::string, std::vector<std::shared_ptr<InputSection>>> inputSections;
-    //---------------------------------------------------------------------------
-    /// Mapping of all output section names to their flags
-    //    std::unordered_map<std::string, Elf64_Xword> sectionFlags;
+    std::unordered_map<std::string, SectionInfo> sectionMapping;
     //---------------------------------------------------------------------------
     /// Adds the section, returns false on incompatible flags
     bool addInputSection(std::shared_ptr<InputSection>& section, std::string& sectionName);
     //---------------------------------------------------------------------------
     /// Assigns offset within output section to input sections, returns the size and alignment of the output section
-    SectSizeAlign iterateInputSections(std::string& sectionName, size_t index);
+    void iterateInputSections(std::string& sectionName, size_t index);
     //---------------------------------------------------------------------------
     /// Assigns addresses, offsets, and sizes to a PT_LOAD segment
     void assignLoadSegment(Elf64_Addr& vaddr, OutputSegment& segment, Elf64_Addr& offset);

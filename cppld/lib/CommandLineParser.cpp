@@ -12,17 +12,17 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
         int option_index = 0;
         static struct option long_options[] =
             {
-                {"output", required_argument, NULL, 'o'},
-                {"o", required_argument, NULL, 'o'},
+                {"output", required_argument, nullptr, 'o'},
+                {"o", required_argument, nullptr, 'o'},
 
-                {"entry", required_argument, NULL, 'e'},
-                {"e", required_argument, NULL, 'e'},
+                {"entry", required_argument, nullptr, 'e'},
+                {"e", required_argument, nullptr, 'e'},
 
-                {"library", required_argument, NULL, 'l'},
-                {"l", required_argument, NULL, 'l'},
+                {"library", required_argument, nullptr, 'l'},
+                {"l", required_argument, nullptr, 'l'},
 
-                {"library-path", required_argument, NULL, 'L'},
-                {"L", required_argument, NULL, 'L'},
+                {"library-path", required_argument, nullptr, 'L'},
+                {"L", required_argument, nullptr, 'L'},
 
                 {"Bstatic", no_argument, &settings.dynamicEnabled, 0},
                 {"dn", no_argument, &settings.dynamicEnabled, 0},
@@ -33,35 +33,35 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
                 {"dy", no_argument, &settings.dynamicEnabled, 1},
                 {"call_shared", no_argument, &settings.dynamicEnabled, 1},
 
-                {"push-state", no_argument, NULL, 0},
-                {"pop-state", no_argument, NULL, 0},
-                {"eh-frame-hdr", no_argument, NULL, 0},
+                {"push-state", no_argument, nullptr, 0},
+                {"pop-state", no_argument, nullptr, 0},
+                {"eh-frame-hdr", no_argument, nullptr, 0},
 
-                {"build-id", optional_argument, NULL, 0},
+                {"build-id", optional_argument, nullptr, 0},
 
                 // Ignore
-                {"no-eh-frame-hdr", no_argument, NULL, 0},
+                {"no-eh-frame-hdr", no_argument, nullptr, 0},
 
-                {"start-group", no_argument, NULL, 0},
-                {"end-group", no_argument, NULL, 0},
+                {"start-group", no_argument, nullptr, 0},
+                {"end-group", no_argument, nullptr, 0},
 
-                {"plugin", no_argument, NULL, 0},
-                {"plugin-opt", no_argument, NULL, 0},
+                {"plugin", no_argument, nullptr, 0},
+                {"plugin-opt", no_argument, nullptr, 0},
 
-                {"add-needed", no_argument, NULL, 0},
-                {"no-as-needed", no_argument, NULL, 0},
+                {"add-needed", no_argument, nullptr, 0},
+                {"no-as-needed", no_argument, nullptr, 0},
 
-                {"as-needed", no_argument, NULL, 0},
-                {"plugin-opt", no_argument, NULL, 0},
+                {"as-needed", no_argument, nullptr, 0},
+                {"plugin-opt", no_argument, nullptr, 0},
 
-                {"dynamic-linker", required_argument, NULL, 0},
-                {"no-dynamic-linker", no_argument, NULL, 0},
+                {"dynamic-linker", required_argument, nullptr, 0},
+                {"no-dynamic-linker", no_argument, nullptr, 0},
 
-                {"nostdlib", no_argument, NULL, 0},
-                {"m", no_argument, NULL, 0},
-                {"hash-style", no_argument, NULL, 0},
+                {"nostdlib", no_argument, nullptr, 0},
+                {"m", no_argument, nullptr, 0},
+                {"hash-style", no_argument, nullptr, 0},
 
-                {NULL, 0, NULL, 0}};
+                {nullptr, 0, nullptr, 0}};
 
         c = getopt_long_only(argc, argv, "-:a:pd:vc:f::", long_options, &option_index);
         if (c == -1)

@@ -6,6 +6,7 @@
 #include <cstring>
 #include <iostream>
 #include <stdexcept>
+#include <type_traits>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
@@ -31,7 +32,7 @@ class TempMemory {
     /// Wraps a call to memcpy with the stored memory as destination
     void copyInto(const void* src, size_t count);
     //---------------------------------------------------------------------------
-    T& operator[](const size_t index) { return memory[index]; }
+    T& operator[](const size_t index);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
@@ -57,6 +58,16 @@ void TempMemory<T>::copyInto(const void* src, size_t count)
 {
     std::memcpy(memory, src, count);
 }
+//---------------------------------------------------------------------------
+template <typename T>
+T& TempMemory<T>::operator[](const size_t index) {
+    return memory[index];
+}
+//---------------------------------------------------------------------------
+/*template <typename T, typename = std::enable_if_t<std::is_void<T>::value>>
+T& TempMemory<T>::operator[](const size_t index) {
+    return memory[index];
+}*/
 //---------------------------------------------------------------------------
 } // namespace cppld
 //---------------------------------------------------------------------------

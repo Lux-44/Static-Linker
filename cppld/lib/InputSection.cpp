@@ -25,7 +25,9 @@ Elf64_Addr performComputation(Elf64_Addr symVal, Elf64_Addr location, bool signe
     return 0;
 }
 //---------------------------------------------------------------------------
-Elf64_Addr performGotComputation(Elf64_Addr location, bool signedAdd, Elf64_Addr addend, size_t gotInd, Elf64_Off gotOffset) {
+Elf64_Addr performGotComputation(Elf64_Addr location, bool signedAdd, Elf64_Addr addend, size_t gotInd, Elf64_Off gotOffset)
+// Apply the computation for a GOT relocation
+{
     if (signedAdd) {
         return gotInd + gotOffset - addend - location;
     }
@@ -51,7 +53,9 @@ void writeRelocation(int type, FDWrapper& outFile, Elf64_Addr addend)
     }
 }
 //---------------------------------------------------------------------------
-bool compRelas(Elf64_Rela& rela, Elf64_Rela& relb) {
+bool compRelas(Elf64_Rela& rela, Elf64_Rela& relb)
+// Returns true iff the rela entries are equal
+{
     return rela.r_addend == relb.r_addend && rela.r_info == relb.r_info && rela.r_offset == relb.r_offset;
 }
 //---------------------------------------------------------------------------

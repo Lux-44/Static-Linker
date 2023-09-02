@@ -13,7 +13,7 @@
 namespace cppld {
 //---------------------------------------------------------------------------
 /// Forward declarations
-struct Module;
+class Module;
 //---------------------------------------------------------------------------
 /// Handles information associated with an input section
 struct InputSection {
@@ -24,8 +24,10 @@ struct InputSection {
     /// Needs weak_ptr to module for access to mapped memory
     std::weak_ptr<Module> module;
     //---------------------------------------------------------------------------
+    /// all the relocations that need to be applied to this section
     std::vector<Elf64_Rela> relocations;
     //---------------------------------------------------------------------------
+    /// Name of the section this input section ends up in, needed for symbol resolution
     std::string outSectName;
     //---------------------------------------------------------------------------
     /// The offset of this input section within the ouput section
