@@ -47,6 +47,8 @@ class Module : public std::enable_shared_from_this<Module> {
     //---------------------------------------------------------------------------
     Module() : symTabHdr(Elf64_Shdr{0, SHT_NULL, 0, 0, 0, 0, 0, 0, 0, 0}) {}
     //---------------------------------------------------------------------------
+    virtual ~Module() = default;
+    //---------------------------------------------------------------------------
     /// A Module cannot be moved or copied
     Module(Module&&) noexcept = delete;
     Module& operator=(Module&& other) noexcept = delete;
