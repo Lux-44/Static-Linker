@@ -101,7 +101,7 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
 
             case 'l':
                 std::cout << "lib " << optarg << std::endl;
-                settings.inputFiles.emplace_back(std::string{optarg}, settings.dynamicEnabled, true);
+                settings.inputFiles.emplace_back(optarg, settings.dynamicEnabled, true);
                 break;
 
             case 'L':

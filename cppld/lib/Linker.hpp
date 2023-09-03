@@ -18,8 +18,8 @@ class Linker {
     /// Stores all objects that are linked
     std::vector<std::shared_ptr<Module>> objModuleTable;
     //---------------------------------------------------------------------------
-    /// Stores all archive modules
-    std::vector<std::shared_ptr<Module>> arModuleTable;
+    /// Stores all archive modules that have to be searched
+    std::vector<std::shared_ptr<ArchiveModule>> arModuleTable;
     //---------------------------------------------------------------------------
     /// Wraps information needed to create the output file
     OutputManager outputManager;

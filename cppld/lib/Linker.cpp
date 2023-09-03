@@ -179,6 +179,23 @@ bool Linker::processArchive()
 }
 //---------------------------------------------------------------------------
 bool Linker::archiveSearch() {
+    // Iterate as long as there are archives to search and there has been a change in the last iteration
+    bool changed{true};
+    while (!arModuleTable.empty() && changed) {
+        changed = false;
+        auto it = arModuleTable.begin();
+        while (it != arModuleTable.end()) {
+            if ((*it)->scanArModule(outputManager)) {
+                // If it defines a global undef symbol, add to objects and remove from the search
+                objModuleTable.push_back(*it);
+                it = arModuleTable.erase(it);
+                // There has been a change to the symbol table
+                changed = true;
+            } else {
+                ++it;
+            }
+        }
+    }
     return true;
 }
 //---------------------------------------------------------------------------
