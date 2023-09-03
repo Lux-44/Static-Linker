@@ -80,7 +80,7 @@ class ObjectModule : public Module {
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
-    ObjectModule(std::shared_ptr<FileMapping> mapping) : mapping(mapping) {}
+    ObjectModule(std::shared_ptr<FileMapping>& mapping) : mapping(mapping) {}
     //---------------------------------------------------------------------------
     /// Provides raw pointer access to the memory of this file
     const char* getRawAccess() override;

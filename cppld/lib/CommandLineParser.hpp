@@ -27,8 +27,8 @@ class CommandLineParser {
         //---------------------------------------------------------------------------
         /// If this file has been provided via the -l option
         bool pathSearch;
-        //---------------------------------------------------------------------------        //---------------------------------------------------------------------------
-        // bool operator==(const FileSpecs& other) const { return libName == other.libName && dynamicEnabled == other.dynamicEnabled; }
+        //---------------------------------------------------------------------------
+        FileSpecs(std::string&& name, int dynamicEnabled, bool pathSearch) : name(name), dynamicEnabled(dynamicEnabled), pathSearch(pathSearch) {}
         //---------------------------------------------------------------------------
     };
     //---------------------------------------------------------------------------

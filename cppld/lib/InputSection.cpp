@@ -68,7 +68,7 @@ void InputSection::writeAndRelocate(FDWrapper& outFile, Elf64_Off shOffset, Glob
         //TODO error
     }
     // Set the file offset according to the inout section's internal offset
-    lseek(outFile.fd, shOffset + inSectOffset, SEEK_SET);
+    lseek(outFile.fd, static_cast<long>(shOffset + inSectOffset), SEEK_SET);
     // Access the mapped memory through the module
     write(outFile.fd, module.lock()->getRawAccess() + sectionHdr.sh_offset, sectionHdr.sh_size);
     for (size_t i{0}; i < relocations.size(); ++i) {
@@ -111,7 +111,7 @@ void InputSection::writeAndRelocate(FDWrapper& outFile, Elf64_Off shOffset, Glob
                 // Different offset, needs to be applied by itself
                 --i;
                 // Go back to last relocation of chain and write the relocation
-                lseek(outFile.fd, shOffset + inSectOffset + offset, SEEK_SET);
+                lseek(outFile.fd, static_cast<long>(shOffset + inSectOffset + offset), SEEK_SET);
                 writeRelocation(ELF64_R_TYPE(relocations[i].r_info), outFile, addend);
                 break;
             }

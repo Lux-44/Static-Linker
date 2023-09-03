@@ -166,22 +166,22 @@ void OutputManager::writeOutputFile(const std::string& fileName, std::string& en
     if (sectionTable.outputShdrs.contains(".got")) {
         // Write got
         std::cout << "tryna write got" << std::endl;
-        lseek(outFile.fd, sectionTable.outputShdrs[".got"].sh_offset, SEEK_SET);
+        lseek(outFile.fd, static_cast<long>(sectionTable.outputShdrs[".got"].sh_offset), SEEK_SET);
         write(outFile.fd, &sectionTable.globOffTable.got[0], sectionTable.globOffTable.got.size());
     }
 
     // Write symtab
-    lseek(outFile.fd, sectionTable.outputShdrs[".symtab"].sh_offset, SEEK_SET);
+    lseek(outFile.fd, static_cast<long>(sectionTable.outputShdrs[".symtab"].sh_offset), SEEK_SET);
     std::vector<unsigned char> strtab;
     locSymTable.writeSymTab(outFile, strtab);
     globSymTable.writeSymTab(outFile, strtab);
 
     // Write strtab
-    lseek(outFile.fd, sectionTable.outputShdrs[".strtab"].sh_offset, SEEK_SET);
+    lseek(outFile.fd, static_cast<long>(sectionTable.outputShdrs[".strtab"].sh_offset), SEEK_SET);
     write(outFile.fd, &strtab[0], strtab.size());
 
     // Write shstrtab
-    lseek(outFile.fd, sectionTable.outputShdrs[".shstrtab"].sh_offset, SEEK_SET);
+    lseek(outFile.fd, static_cast<long>(sectionTable.outputShdrs[".shstrtab"].sh_offset), SEEK_SET);
     write(outFile.fd, &shstrtab[0], shstrtab.size());
 
     auto shoff{lseek(outFile.fd, 0, SEEK_CUR)};

@@ -144,8 +144,7 @@ std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addSymbol(std::string
         case STB_WEAK:
             return addWeakSymbol(name, symbol, section);
         default:
-            // Should not be reachable
-            return std::shared_ptr<SymbolDef>();
+            return std::shared_ptr<SymbolDef>(nullptr);
             break;
     }
 }
