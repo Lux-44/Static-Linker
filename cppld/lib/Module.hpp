@@ -22,20 +22,26 @@ class Module : public std::enable_shared_from_this<Module> {
     /// The file's symbol table header
     Elf64_Shdr symTabHdr;
     //---------------------------------------------------------------------------
+    /// The symbol table in properly aligned memory
+    TempMemory<Elf64_Sym> symTab;
+    //---------------------------------------------------------------------------
     /// The file's symbol table string table
     Elf64_Shdr strTabHdr;
     //---------------------------------------------------------------------------
     /// The file's relocation sections
     std::vector<Elf64_Shdr> relocSections;
     //---------------------------------------------------------------------------
+    /// Copy the symtab into properly aligned memroy
+    void initSymTab();
+    //---------------------------------------------------------------------------
     /// Processes the local symbols
-    virtual bool processLocalSyms(OutputManager& outputManager, char* strTab, TempMemory<Elf64_Sym>& symTab) = 0;
+    bool processLocalSyms(OutputManager& outputManager);
     //---------------------------------------------------------------------------
     /// Processes the weak and global symbols
-    virtual bool processGlobalSyms(OutputManager& outputManager, char* strTab, TempMemory<Elf64_Sym>& symTab) = 0;
+    bool processGlobalSyms(OutputManager& outputManager);
     //---------------------------------------------------------------------------
     /// Extracts the individual relocations from memory and stores them in the corresponding input section
-    virtual bool processRelocationSection(OutputManager& outputManager, Elf64_Shdr& relocHdr) = 0;
+    bool processRelocationSection(OutputManager& outputManager, Elf64_Shdr& relocHdr);
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
@@ -54,16 +60,16 @@ class Module : public std::enable_shared_from_this<Module> {
     std::unordered_map<std::string, std::shared_ptr<SymbolTable::SymbolDef>> symbolRefs;
     //---------------------------------------------------------------------------
     /// Provides raw pointer access to the mapped memory of this file
-    virtual char* accessMap() = 0;
+    virtual const char* getRawAccess() = 0;
     //---------------------------------------------------------------------------
-    /// Processes the section header table and extracts individual sections, calls functions which may throw an std::runtime_error
-    virtual bool processSectionHdrTab(OutputManager& outputManager) = 0;
+    /// Processes the section header table and extracts individual sections
+    bool processShdrTab(OutputManager& outputManager);
     //---------------------------------------------------------------------------
-    /// Attempts to process the symbol table, calls functions calls functions which may throw an std::runtime_error
-    virtual bool processSymTab(OutputManager& outputManager) = 0;
+    /// Attempts to process the symbol table
+    bool processSymTab(OutputManager& outputManager);
     //---------------------------------------------------------------------------
-    /// Scans relocations for undefined symbols and determines needed GOT entries, calls functions which may throw an std::runtime_error
-    virtual bool scanRelocations(OutputManager& outputManager) = 0;
+    /// Scans relocations for undefined symbols and determines needed GOT entries
+    bool scanRelocations(OutputManager& outputManager);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
@@ -72,35 +78,32 @@ class ObjectModule : public Module {
     /// The mapping of the file
     std::shared_ptr<FileMapping> mapping;
     //---------------------------------------------------------------------------
-    protected:
-    //---------------------------------------------------------------------------
-    /// Processes the local symbols
-    bool processLocalSyms(OutputManager& outputManager, char* strTab, TempMemory<Elf64_Sym>& symTab) override;
-    //---------------------------------------------------------------------------
-    /// Processes the weak and global symbols
-    bool processGlobalSyms(OutputManager& outputManager, char* strTab, TempMemory<Elf64_Sym>& symTab) override;
-    //---------------------------------------------------------------------------
-    /// Extracts the individual relocations from memory and stores them in the corresponding input section
-    bool processRelocationSection(OutputManager& outputManager, Elf64_Shdr& relocHdr) override;
-    //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
     ObjectModule(std::shared_ptr<FileMapping> mapping) : mapping(mapping) {}
     //---------------------------------------------------------------------------
-    char* accessMap();
-    //---------------------------------------------------------------------------
-    /// Processes the section header table and extracts individual sections, calls functions which may throw an std::runtime_error
-    bool processSectionHdrTab(OutputManager& outputManager) override;
-    //---------------------------------------------------------------------------
-    /// Attempts to process the symbol table, calls functions calls functions which may throw an std::runtime_error
-    bool processSymTab(OutputManager& outputManager) override;
-    //---------------------------------------------------------------------------
-    /// Scans relocations for undefined symbols and determines needed GOT entries, calls functions which may throw an std::runtime_error
-    bool scanRelocations(OutputManager& outputManager) override;
+    /// Provides raw pointer access to the memory of this file
+    const char* getRawAccess() override;
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
-class ArchiveModule : public Module {};
+class ArchiveModule : public Module {
+    //---------------------------------------------------------------------------
+    /// The mapping of the file
+    TempMemory<char> memory;
+    //---------------------------------------------------------------------------
+    //---------------------------------------------------------------------------
+    public:
+    //---------------------------------------------------------------------------
+    ArchiveModule(TempMemory<char>&& memory) : memory(std::move(memory)) {}
+    //---------------------------------------------------------------------------
+    /// Scans all the global definitions this module provides, returns true iff it is to be linked
+    bool scanArModule(OutputManager& outputManager);
+    //---------------------------------------------------------------------------
+    /// Provides raw pointer access to the memory of this file
+    const char* getRawAccess() override;
+    //---------------------------------------------------------------------------
+};
 //---------------------------------------------------------------------------
 } // namespace cppld
 //---------------------------------------------------------------------------

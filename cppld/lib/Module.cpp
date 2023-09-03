@@ -7,7 +7,9 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-size_t getStringLength(char* strtab, size_t index)
+namespace { // Helper functions
+//---------------------------------------------------------------------------
+size_t getStringLength(const char* strtab, size_t index)
 /// Returns the length of a null-terminated string (wtithout null terminal) within the string table
 {
     size_t length{0};
@@ -17,11 +19,22 @@ size_t getStringLength(char* strtab, size_t index)
     return length;
 }
 //---------------------------------------------------------------------------
+} // namespace
+//---------------------------------------------------------------------------
 /// Implementation of Module
 //---------------------------------------------------------------------------
-bool ObjectModule::processLocalSyms(OutputManager& outputManager, char* strTab, TempMemory<Elf64_Sym>& symTab)
+void Module::initSymTab() {
+    // Allocate properly aligned memory for the symbol table
+    symTab = TempMemory<Elf64_Sym>{symTabHdr.sh_size};
+    symTab.copyInto(getRawAccess() + symTabHdr.sh_offset, symTabHdr.sh_size);
+}
+//---------------------------------------------------------------------------
+bool Module::processLocalSyms(OutputManager& outputManager)
 // Processes the local symbols
 {
+    // Get the string table, no extra memory allocation neededs
+    const char* strTab = getRawAccess() + strTabHdr.sh_offset;
+
     for (size_t i{0}; i < symTabHdr.sh_info; ++i) {
         assert(ELF64_ST_BIND(symTab[i].st_info) == STB_LOCAL);
 
@@ -49,10 +62,12 @@ bool ObjectModule::processLocalSyms(OutputManager& outputManager, char* strTab, 
     return true;
 }
 //---------------------------------------------------------------------------
-bool ObjectModule::processGlobalSyms(OutputManager& outputManager, char* strTab, TempMemory<Elf64_Sym>& symTab)
+bool Module::processGlobalSyms(OutputManager& outputManager)
 // Processes the weak and global symbols
 {
-    /// TODO give names of symbols to relocations
+    // Get the string table, no extra memory allocation neededs
+    const char* strTab = getRawAccess() + strTabHdr.sh_offset;
+
     for (size_t i{symTabHdr.sh_info}; i < (symTabHdr.sh_size / symTabHdr.sh_entsize); ++i) {
         // ignore symbols without name
         if (auto length{getStringLength(strTab, symTab[i].st_name)}; length != 0) {
@@ -79,7 +94,7 @@ bool ObjectModule::processGlobalSyms(OutputManager& outputManager, char* strTab,
     return true;
 }
 //---------------------------------------------------------------------------
-bool ObjectModule::processRelocationSection(OutputManager& outputManager, Elf64_Shdr& sectionHdr)
+bool Module::processRelocationSection(OutputManager& outputManager, Elf64_Shdr& sectionHdr)
 // Extracts the individual relocations from memory and stores them in the corresponding input section
 {
     /// Supported relocation types (without GOT relocations)
@@ -87,7 +102,7 @@ bool ObjectModule::processRelocationSection(OutputManager& outputManager, Elf64_
 
     // Allocate memory
     TempMemory<Elf64_Rela> relocMemory{sectionHdr.sh_size};
-    relocMemory.copyInto(static_cast<unsigned char*>(mapping->map) + sectionHdr.sh_offset, sectionHdr.sh_size);
+    relocMemory.copyInto(getRawAccess() + sectionHdr.sh_offset, sectionHdr.sh_size);
 
     for (size_t i{0}; i < (sectionHdr.sh_size / sectionHdr.sh_entsize); ++i) {
         if (ELF64_R_TYPE(relocMemory[i].r_info) == R_X86_64_REX_GOTPCRELX || ELF64_R_TYPE(relocMemory[i].r_info) == R_X86_64_GOTPCRELX) {
@@ -116,25 +131,21 @@ bool ObjectModule::processRelocationSection(OutputManager& outputManager, Elf64_
     return true;
 }
 //---------------------------------------------------------------------------
-char* ObjectModule::accessMap() {
-    return static_cast<char*>(mapping->map);
-}
-//---------------------------------------------------------------------------
-bool ObjectModule::processSectionHdrTab(OutputManager& outputManager)
+bool Module::processShdrTab(OutputManager& outputManager)
 // Processes the section header table and extracts individual sections
 {
     std::unordered_set<size_t> supportedTypes{SHT_PROGBITS, SHT_NOTE, SHT_NOBITS, SHT_INIT_ARRAY, SHT_FINI_ARRAY, SHT_PREINIT_ARRAY};
 
-    Elf64_Ehdr* header = static_cast<Elf64_Ehdr*>(mapping->map);
+    const Elf64_Ehdr* header = reinterpret_cast<const Elf64_Ehdr*>(getRawAccess());
 
     // Allocate memory for the section header table since it may not be aligned correctly
     size_t shdrTableSize{static_cast<size_t>(header->e_shentsize * header->e_shnum)};
     TempMemory<Elf64_Shdr> shdrTable{shdrTableSize};
 
-    shdrTable.copyInto(static_cast<unsigned char*>(mapping->map) + header->e_shoff, shdrTableSize);
+    shdrTable.copyInto(getRawAccess() + header->e_shoff, shdrTableSize);
 
     // The string table that holds the names of the sections, alignment irrelevant
-    char* shStrTab = static_cast<char*>(mapping->map) + shdrTable[header->e_shstrndx].sh_offset;
+    const char* shStrTab = getRawAccess() + shdrTable[header->e_shstrndx].sh_offset;
 
     // Get pointers to relevant sections
     for (size_t i{0}; i < header->e_shnum; ++i) {
@@ -150,10 +161,11 @@ bool ObjectModule::processSectionHdrTab(OutputManager& outputManager)
                     return false;
                 }
             } else if (shdrTable[i].sh_type == SHT_SYMTAB) {
-                // Check if stored symtab empty
+                // Check if symtab stored already
                 if (symTabHdr.sh_type == SHT_NULL) {
                     symTabHdr = shdrTable[i];
                     strTabHdr = shdrTable[shdrTable[i].sh_link];
+                    initSymTab();
                 } else {
                     // More than one symbol table per file is not allowed
                     std::cerr << "ERROR: multiple symbol tables in one file" << std::endl;
@@ -173,27 +185,15 @@ bool ObjectModule::processSectionHdrTab(OutputManager& outputManager)
     return true;
 }
 //---------------------------------------------------------------------------
-bool ObjectModule::processSymTab(OutputManager& outputManager)
-// Attempts to process the symbol table, calls functions calls functions which may throw an std::runtime_error
+bool Module::processSymTab(OutputManager& outputManager)
+// Attempts to process the symbol table
 {
-    if (symTabHdr.sh_type == SHT_NULL) {
-        return false;
-    }
-
-    // Get the string table, no extra memory allocation needed
-    char* strTab = static_cast<char*>(mapping->map) + strTabHdr.sh_offset;
-
-    // Allocate properly aligned memory for the symbol table
-    TempMemory<Elf64_Sym> symTab{symTabHdr.sh_size};
-
-    symTab.copyInto(static_cast<unsigned char*>(mapping->map) + symTabHdr.sh_offset, symTabHdr.sh_size);
-
-    return processLocalSyms(outputManager, strTab, symTab) &&
-        processGlobalSyms(outputManager, strTab, symTab);
+    return processLocalSyms(outputManager) &&
+        processGlobalSyms(outputManager);
 }
 //---------------------------------------------------------------------------
-bool ObjectModule::scanRelocations(OutputManager& outputManager)
-// Scans relocations for undefined symbols and determines needed GOT entries, calls functions which may throw an std::runtime_error
+bool Module::scanRelocations(OutputManager& outputManager)
+// Scans relocations for undefined symbols and determines needed GOT entries
 {
     for (auto& sectionHdr : relocSections) {
         if (!processRelocationSection(outputManager, sectionHdr)) {
@@ -201,6 +201,35 @@ bool ObjectModule::scanRelocations(OutputManager& outputManager)
         }
     }
     return true;
+}
+//---------------------------------------------------------------------------
+/// Implementation of ObjectModule
+//---------------------------------------------------------------------------
+const char* ObjectModule::getRawAccess() {
+    return mapping->getRawAccess();
+}
+//---------------------------------------------------------------------------
+/// Implementation of ArchiveModule
+//---------------------------------------------------------------------------
+bool ArchiveModule::scanArModule(OutputManager& outputManager)
+// Scans all the global definitions this module provides, returns true iff it is to be linked
+{
+    const char* strTab = getRawAccess() + strTabHdr.sh_offset;
+
+    for (size_t i{symTabHdr.sh_info}; i < (symTabHdr.sh_size / symTabHdr.sh_entsize); ++i) {
+        // ignore symbols without name
+        if (auto length{getStringLength(strTab, symTab[i].st_name)}; length != 0) {
+            // Fetch the symbol name, to be used as identifier in resolution
+            if (outputManager.globSymTable.isGlobalUndef(std::string{strTab + symTab[i].st_name, length})) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+//---------------------------------------------------------------------------
+const char* ArchiveModule::getRawAccess() {
+    return memory.getRawAccess();
 }
 //---------------------------------------------------------------------------
 } // namespace cppld

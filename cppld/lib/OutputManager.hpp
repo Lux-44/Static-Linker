@@ -4,7 +4,6 @@
 #include "lib/FDWrapper.hpp"
 #include "lib/SectionTable.hpp"
 #include "lib/SymbolTable.hpp"
-#include "lib/TempMemory.hpp"
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------

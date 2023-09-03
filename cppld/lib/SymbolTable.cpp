@@ -150,6 +150,10 @@ std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addSymbol(std::string
     }
 }
 //---------------------------------------------------------------------------
+bool GlobalSymbolTable::isGlobalUndef(const std::string& name) {
+    return (symbolTable.contains(name) && ELF64_ST_BIND(symbolTable[name]->definition.st_info) && symbolTable[name]->definition.st_shndx == SHN_UNDEF);
+}
+//---------------------------------------------------------------------------
 size_t GlobalSymbolTable::getSymTabSize()
 // Returns the size of the symbol table in byte
 {

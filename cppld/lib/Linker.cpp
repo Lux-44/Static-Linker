@@ -9,10 +9,51 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
+namespace {
+//---------------------------------------------------------------------------
+bool isValidELF(const char* objMemory, size_t objSize)
+// Checks if the first 8 byte of an elf header provide the correct magic, class, lsbf encoding, version
+{
+    if (objSize < sizeof(Elf64_Ehdr)) {
+        return false;
+    }
+
+    std::string_view ident{objMemory, 8};
+
+    if (!(ident[EI_MAG0] == ELFMAG0 && ident[EI_MAG1] == ELFMAG1 && ident[EI_MAG2] == ELFMAG2 && ident[EI_MAG3] == ELFMAG3 && ident[EI_CLASS] == ELFCLASS64 && ident[EI_DATA] == ELFDATA2LSB && ident[EI_VERSION] == EV_CURRENT)) {
+        return false;
+    }
+
+    const Elf64_Ehdr* header = reinterpret_cast<const Elf64_Ehdr*>(objMemory);
+    // Check for invalid header attributes
+    if (header->e_type != ET_REL || header->e_shoff == 0 || header->e_shstrndx == SHN_UNDEF) {
+        return false;
+    }
+    return true;
+}
+//---------------------------------------------------------------------------
+bool isArchive(const char* arMemory, size_t arSize)
+// Checks if the file is an archive
+{
+    if (arSize < SARMAG) {
+        return false;
+    }
+
+    std::string_view ident{arMemory, SARMAG};
+    for (size_t i{0}; i < SARMAG; ++i) {
+        if (ident[i] != ARMAG[i]) {
+            return false;
+        }
+    }
+    return true;
+}
+//---------------------------------------------------------------------------
+} // namespace
+//---------------------------------------------------------------------------
 size_t findNextArHdr(std::shared_ptr<FileMapping>& mapping, size_t offset)
 // Returns the offset of the next archive header in the file from the provided offset or 0 if no such header found
 {
-    char* it{static_cast<char*>(mapping->map)};
+    const char* it{mapping->getRawAccess()};
     for (size_t i{offset}; i < mapping->mapSize; ++i) {
         // End of header found
         if (it[i] == ARFMAG[0] && i + 1 < mapping->mapSize && it[i + 1] == ARFMAG[1]) {
@@ -22,53 +63,117 @@ size_t findNextArHdr(std::shared_ptr<FileMapping>& mapping, size_t offset)
     return 0;
 }
 //---------------------------------------------------------------------------
-bool Linker::processFile(const std::string& fileName)
+bool Linker::processFile(CommandLineParser::FileSpecs& fileSpecs)
 // Attempts to open the file and determine if it is an object or archive
 {
-    // Open file
-    FDWrapper file{fileName, O_RDONLY};
-
-    // Create a file mapping and store it
-    fileTable.push_back(std::make_shared<FileMapping>(file));
-
-    if (fileTable.back()->isValidELF()) {
-        return processObject();
-    } else if (fileTable.back()->isArchive()) {
-        return processArchive();
-    } else {
-        std::cerr << "ERROR: file " + fileName + " is not a valid ELF object or archive file" << std::endl;
+    if (fileSpecs.pathSearch) {
+        // Is intended as an archive file
+        for (auto& searchPath : settings.searchDirs) {
+            // Try opening the file
+            std::string path;
+            if (fileSpecs.dynamicEnabled) {
+                // Test if there is a shared lib of the same name
+                path = searchPath + "lib" + fileSpecs.name + ".so";
+                int fd(open(path.c_str(), O_RDONLY));
+                if (fd >= 0) {
+                    std::cerr << "ERROR: shared library " + path + " found, linking against shared libraries is not supported" << std::endl;
+                    close(fd);
+                    return false;
+                }
+            }
+            path = searchPath + "lib" + fileSpecs.name + ".a";
+            int fd(open(path.c_str(), O_RDONLY));
+            if (fd >= 0) {
+                // File found, close and wrap it properly
+                close(fd);
+                FDWrapper file{path, O_RDONLY};
+                fileTable.push_back(std::make_shared<FileMapping>(file));
+                if (isArchive(fileTable.back()->getRawAccess(), fileTable.back()->mapSize)) {
+                    return processArchive();
+                } else {
+                    std::cerr << "ERROR: file " + path + " is not a valid archive file" << std::endl;
+                    return false;
+                }
+            }
+        }
+        // All paths searched but not found
+        std::cerr << "ERROR: the archive lib" + fileSpecs.name + ".a has not been found" << std::endl;
         return false;
+    } else {
+        // May be an object or archive file
+        // Open file
+        FDWrapper file{fileSpecs.name, O_RDONLY};
+        // Create a file mapping and store it
+        fileTable.push_back(std::make_shared<FileMapping>(file));
+        if (isValidELF(fileTable.back()->getRawAccess(), fileTable.back()->mapSize)) {
+            return processObject();
+        } else if (isArchive(fileTable.back()->getRawAccess(), fileTable.back()->mapSize)) {
+            return processArchive();
+        } else {
+            std::cerr << "ERROR: file " + fileSpecs.name + " is not a valid ELF object or archive file" << std::endl;
+            return false;
+        }
     }
 }
 //---------------------------------------------------------------------------
-bool Linker::processObject() {
-    moduleTable.push_back(std::make_shared<ObjectModule>(fileTable.back()));
+bool Linker::processObject()
+// Attempts to process the file as an ELF object file, returns true iff successful
+{
+    auto objMod{std::make_shared<ObjectModule>(fileTable.back())};
+    objModuleTable.push_back(objMod);
 
     std::cout << "module made" << std::endl;
 
-    if (!moduleTable.back()->processSectionHdrTab(outputManager)) {
+    if (!objMod->processShdrTab(outputManager)) {
         return false;
     }
 
-    if (!moduleTable.back()->processSymTab(outputManager)) {
+    if (!objMod->processSymTab(outputManager)) {
         return false;
     }
     return true;
 }
 //---------------------------------------------------------------------------
 bool Linker::processArchive()
-// Attempt to process the file as an archive file
+// Attempts to process the file as an archive file, returns true iff successful
 {
     auto& fileMap{fileTable.back()};
     size_t archOffset{SARMAG};
     while (archOffset < fileMap->mapSize) {
-        // archOffset = findNextArHdr(fileMap, archOffset);
-        //   ar_hdr* arHdr{reinterpret_cast<ar_hdr*>(fileMap->map)};
+        archOffset = findNextArHdr(fileMap, archOffset);
+        if (archOffset == 0) {
+            break;
+        }
+
+        const ar_hdr* arHdr{reinterpret_cast<const ar_hdr*>(fileMap->getRawAccess() + archOffset)};
         //TODO find safer way to do this
-        //   size_t arMemSize{std::stoul(arHdr->ar_size)};
-        // archOffset += sizeof(ar_hdr);
-        //TODO read ahead to check if really elf without casting and find out size
-        //TODO then get temp mem and memcopy into it
+        size_t objMemSize{std::stoul(arHdr->ar_size)};
+
+        // TODO possibly one more if odd bound
+        archOffset += sizeof(ar_hdr);
+
+        // Now at the beginning of object
+        TempMemory<char> objMem{objMemSize};
+        objMem.copyInto(fileMap->getRawAccess() + archOffset, objMemSize);
+        if (isValidELF(objMem.getRawAccess(), objMemSize)) {
+            // Make it a Module
+            auto arMod{std::make_shared<ArchiveModule>(std::move(objMem))};
+            // Process shdr tab norally
+            if (!arMod->processShdrTab(outputManager)) {
+                return false;
+            }
+            if (arMod->scanArModule(outputManager)) {
+                // Treat as normal module to be linked
+                objModuleTable.push_back(arMod);
+                if (!arMod->processSymTab(outputManager)) {
+                    return false;
+                }
+            } else {
+                // Archive module that is not yet linked but may be in the future
+                arModuleTable.push_back(arMod);
+            }
+        }
+        archOffset += objMemSize;
     }
     return true;
 }
@@ -80,7 +185,7 @@ bool Linker::archiveSearch() {
 bool Linker::scanRelocations()
 // Scans relocations of all modules for undefined symbols and determines needed GOT entries
 {
-    for (auto& module : moduleTable) {
+    for (auto& module : objModuleTable) {
         // module.scanRelocations(outputManager);
         if (!module->scanRelocations(outputManager)) {
             return false;
@@ -92,36 +197,37 @@ bool Linker::scanRelocations()
 int Linker::link(int argc, char** argv)
 // Handles the process of linking, catches exceptions and returns -1 in case of an error
 {
-    settings = CommandLineParser::parseArguments(argc, argv);
-    if (errno == EINVAL) {
-        std::cerr << "ERROR: unable to parse arguments" << std::endl;
-        return -1;
-    }
-    for (const auto& file : settings.inputFiles) {
-        try {
-            if (!processFile(file)) {
-                return -1;
-            }
-        } catch (std::runtime_error& e) {
-            std::cerr << e.what() << std::endl;
+    // Some functions called throughout the linking process may throw an std::runtime_error
+    try {
+        settings = CommandLineParser::parseArguments(argc, argv);
+        if (errno == EINVAL) {
+            std::cerr << "ERROR: unable to parse arguments" << std::endl;
             return -1;
         }
-    }
-    std::cout << "files done" << std::endl;
+        for (auto& fileSpecs : settings.inputFiles) {
+            if (!processFile(fileSpecs)) {
+                return -1;
+            }
+        }
+        std::cout << "files done" << std::endl;
 
-    //TODO do archive search
-    archiveSearch();
-    outputManager.sectionTable.groupSections();
-    if (!scanRelocations()) {
-        std::cerr << "ERROR: fatal error detected while scanning relocations" << std::endl;
+        //TODO do archive search
+        archiveSearch();
+        outputManager.sectionTable.groupSections();
+        if (!scanRelocations()) {
+            std::cerr << "ERROR: fatal error detected while scanning relocations" << std::endl;
+            return -1;
+        }
+        outputManager.generateShdrs();
+        outputManager.sectionTable.generatePhdrs();
+        outputManager.sectionTable.assignAddresses();
+        outputManager.adjustSymbols();
+        outputManager.writeOutputFile(settings.outputFile, settings.entrySymbol);
+        return 0;
+    } catch (std::runtime_error& e) {
+        std::cerr << e.what() << std::endl;
         return -1;
     }
-    outputManager.generateShdrs();
-    outputManager.sectionTable.generatePhdrs();
-    outputManager.sectionTable.assignAddresses();
-    outputManager.adjustSymbols();
-    outputManager.writeOutputFile(settings.outputFile, settings.entrySymbol);
-    return 0;
 }
 //---------------------------------------------------------------------------
 } // namespace cppld

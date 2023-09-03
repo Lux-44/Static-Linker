@@ -70,11 +70,11 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
         switch (c) {
             case 0:
                 if (std::string_view(long_options[option_index].name) == "push-state") {
-                    settings.sharedLibsStack.push(settings.dynamicEnabled);
+                    settings.dynStack.push(settings.dynamicEnabled);
                 } else if (std::string_view(long_options[option_index].name) == "pop-state") {
-                    if (!settings.sharedLibsStack.empty()) {
-                        settings.dynamicEnabled = settings.sharedLibsStack.top();
-                        settings.sharedLibsStack.pop();
+                    if (!settings.dynStack.empty()) {
+                        settings.dynamicEnabled = settings.dynStack.top();
+                        settings.dynStack.pop();
                     }
                 } else if (std::string_view(long_options[option_index].name) == "eh-frame-hdr") {
                     std::cerr << "ERROR: --eh-frame-hdr is unsupported" << std::endl;
@@ -101,13 +101,12 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
 
             case 'l':
                 std::cout << "lib " << optarg << std::endl;
-
-                settings.libraries.emplace_back(optarg, settings.dynamicEnabled);
+                settings.inputFiles.emplace_back(optarg, settings.dynamicEnabled, true);
                 break;
 
             case 'L':
                 std::cout << "libpath " << optarg << std::endl;
-                settings.searchdirs.emplace_back(optarg);
+                settings.searchDirs.emplace_back(optarg);
                 break;
 
             case 'z':
@@ -131,8 +130,8 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
                 break;
 
             case 1:
-                // File?
-                settings.inputFiles.emplace_back(optarg);
+                // File or archive
+                settings.inputFiles.emplace_back(optarg, settings.dynamicEnabled, false);
                 std::cout << "emplacing " << optarg << std::endl;
                 break;
 

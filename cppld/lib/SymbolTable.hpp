@@ -74,6 +74,9 @@ class GlobalSymbolTable : public SymbolTable {
     /// Adds a global or weak symbol, returns a shared pointer to the SymbolDef
     std::shared_ptr<SymbolDef> addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section);
     //---------------------------------------------------------------------------
+    /// Returns true iff there is a symbol of the provided name which is globally undefined
+    bool isGlobalUndef(const std::string& name);
+    //---------------------------------------------------------------------------
     /// Returns the size of the symbol table in byte
     size_t getSymTabSize();
     //---------------------------------------------------------------------------

@@ -1,5 +1,6 @@
 #include "lib/OutputManager.hpp"
 #include <cassert>
+#include <iostream>
 #include <fcntl.h>
 //---------------------------------------------------------------------------
 namespace cppld {

@@ -7,10 +7,10 @@ namespace cppld {
 //---------------------------------------------------------------------------
 class FileMapping {
     //---------------------------------------------------------------------------
-    public:
-    //---------------------------------------------------------------------------
     /// The mapped memory of the file
     void* map;
+    //---------------------------------------------------------------------------
+    public:
     //---------------------------------------------------------------------------
     /// The size of the mapped memory
     size_t mapSize;
@@ -21,15 +21,14 @@ class FileMapping {
     /// Unmaps the mapping
     ~FileMapping();
     //---------------------------------------------------------------------------
-    bool isValidELF();
-    //---------------------------------------------------------------------------
-    bool isArchive();
-    //---------------------------------------------------------------------------
     /// A FileMapping cannot be moved or copied
     FileMapping(FileMapping&&) noexcept = delete;
     FileMapping& operator=(FileMapping&& other) noexcept = delete;
     FileMapping(const FileMapping&) = delete;
     FileMapping& operator=(const FileMapping&) = delete;
+    //---------------------------------------------------------------------------
+    /// Provides raw pointer access to the mapped memory
+    const char* getRawAccess();
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

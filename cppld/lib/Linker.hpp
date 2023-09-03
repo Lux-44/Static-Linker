@@ -15,19 +15,22 @@ class Linker {
     /// Stores all File Mappings
     std::vector<std::shared_ptr<FileMapping>> fileTable;
     //---------------------------------------------------------------------------
-    /// Stores all Modules
-    std::vector<std::shared_ptr<Module>> moduleTable;
+    /// Stores all objects that are linked
+    std::vector<std::shared_ptr<Module>> objModuleTable;
+    //---------------------------------------------------------------------------
+    /// Stores all archive modules
+    std::vector<std::shared_ptr<Module>> arModuleTable;
     //---------------------------------------------------------------------------
     /// Wraps information needed to create the output file
     OutputManager outputManager;
     //---------------------------------------------------------------------------
     /// Attempts to open the file and determine if it is an object or archive
-    bool processFile(const std::string& fileName);
+    bool processFile(CommandLineParser::FileSpecs& fileSpecs);
     //---------------------------------------------------------------------------
-    /// Attempt to process the file as an ELF object file
+    /// Attempts to process the file as an ELF object file, returns true iff successful
     bool processObject();
     //---------------------------------------------------------------------------
-    /// Attempt to process the file as an archive file
+    /// Attempts to process the file as an archive file, returns true iff successful
     bool processArchive();
     //---------------------------------------------------------------------------
     bool archiveSearch();
