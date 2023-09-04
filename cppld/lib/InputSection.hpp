@@ -39,7 +39,7 @@ struct InputSection {
     InputSection(Elf64_Shdr& sectionHdr, const std::shared_ptr<Module>& module) : sectionHdr(sectionHdr), module(module), inSectOffset(0), outSectIndex(0) {}
     //---------------------------------------------------------------------------
     /// Write this input section into the output and perform its relocations
-    void writeAndRelocate(FDWrapper& outFile, Elf64_Off shOffset, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset);
+    void writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64_Off shOffset, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

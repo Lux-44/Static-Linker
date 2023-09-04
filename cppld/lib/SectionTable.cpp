@@ -380,9 +380,9 @@ void SectionTable::writeOutputSection(FDWrapper& outFile, std::string& name)
         // Iterate over input sections
         for (auto& inSect : sectionMapping[name].inSects) {
             if (globOffTable.gotIndex.empty()) {
-                inSect->writeAndRelocate(outFile, shdr.sh_offset, globOffTable, 0);
+                inSect->writeAndRelocate(shdr.sh_addr, outFile, shdr.sh_offset, globOffTable, 0);
             } else {
-                inSect->writeAndRelocate(outFile, shdr.sh_offset, globOffTable, outputShdrs[".got"].sh_offset);
+                inSect->writeAndRelocate(shdr.sh_addr, outFile, shdr.sh_offset, globOffTable, outputShdrs[".got"].sh_offset);
             }
         }
     }

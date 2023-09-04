@@ -8,6 +8,7 @@ namespace { // Helper functions
 Elf64_Addr performComputation(Elf64_Addr symVal, Elf64_Addr location, bool signedAdd, Elf64_Addr addend, uint32_t type)
 // Apply the computation indicated by the type of relocation and return the result
 {
+    std::cout << "comping reloc " << std::hex << symVal << " " << addend << " " << location << std::endl;
     // Truncation according to type happens later
     if (type == R_X86_64_64 || type == R_X86_64_32 || type == R_X86_64_32S) {
         if (signedAdd) {
@@ -17,8 +18,6 @@ Elf64_Addr performComputation(Elf64_Addr symVal, Elf64_Addr location, bool signe
     }
     if (type == R_X86_64_PC32 || type == R_X86_64_PLT32) {
         if (signedAdd) {
-            std::cout << "comping reloc " << std::hex << symVal << " " << addend << " " << location << std::endl;
-
             return symVal - addend - location;
         }
         return symVal + addend - location;
@@ -67,7 +66,7 @@ bool compRelas(Elf64_Rela& rela, Elf64_Rela& relb)
 //---------------------------------------------------------------------------
 } // namespace
 //---------------------------------------------------------------------------
-void InputSection::writeAndRelocate(FDWrapper& outFile, Elf64_Off shOffset, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset)
+void InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64_Off shOffset, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset)
 // Write this input section into the output and perform its relocations
 {
     if (module.expired()) {
@@ -90,6 +89,7 @@ void InputSection::writeAndRelocate(FDWrapper& outFile, Elf64_Off shOffset, Glob
         }
 
         Elf64_Addr offset{relocations[i].r_offset};
+        std::cout << "roffset " << std::hex << relocations[i].r_offset << std::endl;
 
         // Iterate through following relocs
         while (i < relocations.size()) {
@@ -106,13 +106,13 @@ void InputSection::writeAndRelocate(FDWrapper& outFile, Elf64_Off shOffset, Glob
                             gotInd = it.first;
                         }
                     }
-                    addend = performGotComputation(shOffset + inSectOffset + offset, signedAdd, addend, gotInd, gotOffset);
+                    addend = performGotComputation(shAddr + inSectOffset + offset, signedAdd, addend, gotInd, gotOffset);
                     signedAdd = false;
                     // Write adress of symbol into the global offset table
                     globOffTable.got[gotInd] = symVal;
                 } else {
                     // Perform computation
-                    addend = performComputation(symVal, shOffset + inSectOffset + offset, signedAdd, addend, ELF64_R_TYPE(relocations[i].r_info));
+                    addend = performComputation(symVal, shAddr + inSectOffset + offset, signedAdd, addend, ELF64_R_TYPE(relocations[i].r_info));
                     signedAdd = false;
                 }
             } else {
@@ -124,12 +124,12 @@ void InputSection::writeAndRelocate(FDWrapper& outFile, Elf64_Off shOffset, Glob
                 writeRelocation(ELF64_R_TYPE(relocations[i].r_info), outFile, addend);
                 break;
             }
+            // If end reached, write
             if (i == relocations.size() - 1) {
                 std::cout << "rinfo " << std::hex << relocations[i].r_info << std::endl;
 
                 std::cout << "setting lseek to " << std::hex << static_cast<long>(shOffset + inSectOffset + offset) << std::endl;
                 lseek(outFile.fd, static_cast<long>(shOffset + inSectOffset + offset), SEEK_SET);
-
                 writeRelocation(ELF64_R_TYPE(relocations[i].r_info), outFile, addend);
                 break;
             } else {
