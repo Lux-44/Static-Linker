@@ -107,8 +107,6 @@ bool Module::processRelocationSection(OutputManager& outputManager, Elf64_Shdr& 
     for (size_t i{0}; i < (sectionHdr.sh_size / sectionHdr.sh_entsize); ++i) {
         if (ELF64_R_TYPE(relocMemory[i].r_info) == R_X86_64_REX_GOTPCRELX || ELF64_R_TYPE(relocMemory[i].r_info) == R_X86_64_GOTPCRELX) {
             // Push back mapping of relocation to got index
-            std::cout << "hi I found a got reloc" << std::endl;
-
             outputManager.sectionTable.globOffTable.gotIndex[outputManager.sectionTable.globOffTable.got.size()] = relocMemory[i];
             // Increase got size
             outputManager.sectionTable.globOffTable.got.push_back(0);

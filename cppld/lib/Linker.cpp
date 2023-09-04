@@ -164,6 +164,7 @@ bool Linker::processArchive()
             }
             if (arMod->scanArModule(outputManager)) {
                 // Treat as normal module to be linked
+                std::cout << "Attenzione, linking ar" << std::endl;
                 objModuleTable.push_back(arMod);
                 if (!arMod->processSymTab(outputManager)) {
                     return false;
@@ -223,6 +224,7 @@ int Linker::link(int argc, char** argv)
         }
         for (auto& fileSpecs : settings.inputFiles) {
             if (!processFile(fileSpecs)) {
+                std::cerr << "ERROR: unable to link the file " << fileSpecs.name << std::endl;
                 return -1;
             }
         }

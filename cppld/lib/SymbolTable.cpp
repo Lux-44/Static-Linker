@@ -104,6 +104,7 @@ std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addGlobalSymbol(std::
 
         if (ELF64_ST_BIND(symbolDef->definition.st_info) == STB_GLOBAL && symbolDef->definition.st_shndx != SHN_UNDEF) {
             // If the symbol is already globally defined, error
+            //TODO no exceptions pls
             throw std::runtime_error("ERROR: multiple global definitions of symbol " + std::string{name});
         } else {
             // If the symbol is weakly defined, or globally undefined, overwrite definition
