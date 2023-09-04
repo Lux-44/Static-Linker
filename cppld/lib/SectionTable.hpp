@@ -13,6 +13,9 @@ namespace cppld {
 /// Handles the input and output sections
 class SectionTable {
     //---------------------------------------------------------------------------
+    static const Elf64_Addr initVaddr{0x400000};
+    static const Elf64_Xword pageSize{0x1000};
+    //---------------------------------------------------------------------------
     /// Mapping of all output section names to their input sections
     std::unordered_map<std::string, SectionInfo> sectionMapping;
     //---------------------------------------------------------------------------
