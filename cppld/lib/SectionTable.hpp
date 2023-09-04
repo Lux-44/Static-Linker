@@ -22,9 +22,6 @@ class SectionTable {
     /// Adds the section, returns false on incompatible flags
     bool addInputSection(std::shared_ptr<InputSection>& section, std::string& sectionName);
     //---------------------------------------------------------------------------
-    /// Assigns offset within output section to input sections, returns the size and alignment of the output section
-    void iterateInputSections(std::string& sectionName, size_t index);
-    //---------------------------------------------------------------------------
     /// Assigns addresses, offsets, and sizes to a PT_LOAD segment
     void assignLoadSegment(Elf64_Addr& vaddr, OutputSegment& segment, Elf64_Addr& offset);
     //---------------------------------------------------------------------------

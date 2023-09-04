@@ -182,8 +182,10 @@ void GlobalSymbolTable::adjustSymbols(std::unordered_map<std::string, Elf64_Shdr
             assert((outputShdrs.contains(symDef->section->outSectName)) && "ERROR: A section referenced by a symbol is missing in output");
             symDef->definition.st_value += symDef->section->inSectOffset + outputShdrs[symDef->section->outSectName].sh_addr;
         } else {
-            // Section the symbol used to refer to does not appear in output, becomes abs
-            symDef->definition.st_shndx = SHN_ABS;
+            if (symDef->definition.st_shndx != SHN_UNDEF) {
+                // Section the symbol used to refer to does not appear in output, becomes abs
+                symDef->definition.st_shndx = SHN_ABS;
+            }
         }
     }
 }

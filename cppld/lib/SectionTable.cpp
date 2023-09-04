@@ -67,42 +67,6 @@ bool SectionTable::addInputSection(std::shared_ptr<InputSection>& section, std::
     }
 }
 //---------------------------------------------------------------------------
-void SectionTable::iterateInputSections(std::string& sectionName, size_t index)
-// Assigns offset within output section to input sections, returns the size and alignment of the output section
-{
-    for (auto& it : sectionMapping[sectionName].inSects) {
-        if ((sectionMapping[sectionName].flags & SHF_MERGE) != 0) {
-            //TODO go through each input section
-            //TODO get temp memory for it
-            //TODO if not strings, iterate through temp memory at step of entsize
-            //TODO if strings, iterate through temp memory at step between null bytes
-            //TODO Compare items against stored items
-            //TODO leave some record as indication of new location
-            //TODO in sect offset not needed
-            //TODO in sect padding might be needed
-            //TODO size is size of stored items in the end
-            //TODO align is updated normally
-        } else {
-            // Check if padding before input section necessary
-            if (it->sectionHdr.sh_addralign != 0 && (sectionMapping[sectionName].size % it->sectionHdr.sh_addralign) != 0) {
-                sectionMapping[sectionName].size += it->sectionHdr.sh_addralign - (sectionMapping[sectionName].size % it->sectionHdr.sh_addralign);
-            }
-            // Offset of the input section is current size
-            it->inSectOffset = sectionMapping[sectionName].size;
-            // Either give them all a weak ptr to SectionInfo or iterate and store
-            it->outSectIndex = index;
-            it->outSectName = sectionName;
-
-            sectionMapping[sectionName].size += it->sectionHdr.sh_size;
-
-            // Update alignment of the output section
-            if (it->sectionHdr.sh_addralign > sectionMapping[sectionName].align) {
-                sectionMapping[sectionName].align = it->sectionHdr.sh_addralign;
-            }
-        }
-    }
-}
-//---------------------------------------------------------------------------
 void SectionTable::assignLoadSegment(Elf64_Addr& vaddr, OutputSegment& segment, Elf64_Addr& offset)
 // Assigns addresses, offsets, and sizes to a PT_LOAD segment
 {
@@ -251,7 +215,8 @@ void SectionTable::addOutputShdr(std::string& name, std::vector<unsigned char>& 
 // Adds a single output Shdr taking necessary info from the corresponding input section
 {
     // Determine size and alignment
-    iterateInputSections(name, outputShdrs.size());
+    sectionMapping[name].iterateInputSections(name, outputShdrs.size());
+    //iterateInputSections(name, outputShdrs.size());
 
     outputShdrs[name] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), sectionMapping[name].type,
                                    sectionMapping[name].flags, 0, 0, sectionMapping[name].size, 0, 0, sectionMapping[name].align, 0};

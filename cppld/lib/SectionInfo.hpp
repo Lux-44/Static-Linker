@@ -30,6 +30,9 @@ struct SectionInfo {
     //---------------------------------------------------------------------------
     SectionInfo(Elf64_Xword flags, Elf64_Word type) : flags(flags), type(type), size(0), align(0) {}
     //---------------------------------------------------------------------------
+    /// Assigns offset within output section to input sections
+    virtual void iterateInputSections(std::string& sectionName, size_t index);
+    //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
 /// Holds the information associated with a section that has the SHF_MERGE flag
@@ -45,22 +48,9 @@ struct MergeSectionInfo : public SectionInfo {
     //---------------------------------------------------------------------------
     MergeSectionInfo(Elf64_Xword flags, Elf64_Word type, Elf64_Xword entsize) : SectionInfo(flags, type), entsize(entsize) {}
     //---------------------------------------------------------------------------
+    void iterateInputSections(std::string& sectionName, size_t index) override;
+    //---------------------------------------------------------------------------
 };
-//---------------------------------------------------------------------------
-/// Holds the information associated with a section that has the SHF_MERGE and SHF_STRINGS flags
-/*struct MergeStringsSectionInfo : public SectionInfo {
-    //---------------------------------------------------------------------------
-    /// The size of each entry, has to be uniform for all input sections
-    Elf64_Xword entsize;
-    //---------------------------------------------------------------------------
-    /// The entries which have been merged
-    std::vector<std::string> mergedEntries;
-    //---------------------------------------------------------------------------
-    MergeStringsSectionInfo() = default;
-    //---------------------------------------------------------------------------
-    MergeStringsSectionInfo(Elf64_Xword flags, Elf64_Word type, Elf64_Xword entsize) : SectionInfo(flags, type), entsize(entsize) {}
-    //---------------------------------------------------------------------------
-};*/
 //---------------------------------------------------------------------------
 } // namespace cppld
 //---------------------------------------------------------------------------
