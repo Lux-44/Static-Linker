@@ -82,9 +82,6 @@ void LocalSymbolTable::writeSymTab(FDWrapper& outFile, std::vector<unsigned char
 std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addGlobalSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section)
 // Adds a global symbol, returns a shared pointer to the SymbolDef, throws an std::runtime_error in case of definition conflicts
 {
-    if (name == "__init_tls") {
-        std::cout << "global __init_tls" << std::endl;
-    }
     if (!symbolTable.contains(name)) {
         // If the symbol does not exist in the table, put a new default constructed definition in
         symbolTable[name] = std::make_shared<SymbolDef>(SymbolDef{});
@@ -92,9 +89,6 @@ std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addGlobalSymbol(std::
     auto& symbolDef = symbolTable[name];
 
     if (symbol.st_shndx == SHN_UNDEF) {
-        if (name == "__init_tls") {
-            std::cout << "undef __init_tls" << std::endl;
-        }
         if (ELF64_ST_BIND(symbolDef->definition.st_info) == STB_WEAK) {
             // If SymbolDef weak, update binding
             auto type{ELF64_ST_TYPE(symbolDef->definition.st_info)};
@@ -102,9 +96,6 @@ std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addGlobalSymbol(std::
         }
         // Else nothing happens
     } else {
-        if (name == "__init_tls") {
-            std::cout << "def __init_tls" << std::endl;
-        }
         if (!symbolDef->weakDef && ELF64_ST_BIND(symbolDef->definition.st_info) == STB_GLOBAL && symbolDef->definition.st_shndx != SHN_UNDEF) {
             // If the symbol is already globally defined, error
             //TODO no exceptions pls
@@ -131,9 +122,6 @@ std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addWeakSymbol(std::st
 
     // If weak symbol provides definition, but symbol table holds none, add definition
     if (symbol.st_shndx != SHN_UNDEF && symbolDef->definition.st_shndx == SHN_UNDEF) {
-        if (name == "__init_tls") {
-            std::cout << "weak def __init_tls" << std::endl;
-        }
         // Do not overwrite the binding
         auto temp = ELF64_ST_BIND(symbolDef->definition.st_info);
         symbolDef->definition = symbol;
@@ -160,7 +148,7 @@ std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addSymbol(std::string
 }
 //---------------------------------------------------------------------------
 bool GlobalSymbolTable::isGlobalUndef(const std::string& name) {
-    return (symbolTable.contains(name) && ELF64_ST_BIND(symbolTable[name]->definition.st_info) && symbolTable[name]->definition.st_shndx == SHN_UNDEF);
+    return (symbolTable.contains(name) && ELF64_ST_BIND(symbolTable[name]->definition.st_info) == STB_GLOBAL && symbolTable[name]->definition.st_shndx == SHN_UNDEF);
 }
 //---------------------------------------------------------------------------
 size_t GlobalSymbolTable::getSymTabSize()

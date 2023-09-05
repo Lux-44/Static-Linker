@@ -221,9 +221,6 @@ bool ArchiveModule::scanArModule(OutputManager& outputManager)
     for (size_t i{symTabHdr.sh_info}; i < (symTabHdr.sh_size / symTabHdr.sh_entsize); ++i) {
         // ignore symbols without name
         if (auto length{getStringLength(strTab, symTab[i].st_name)}; length != 0) {
-            if (std::string{strTab + symTab[i].st_name, length} == "__init_tls") {
-                std::cout << "oh haiiiiiii a fresh __init_tls" << std::endl;
-            }
             if (symTab[i].st_shndx != SHN_UNDEF && outputManager.globSymTable.isGlobalUndef(std::string{strTab + symTab[i].st_name, length})) {
                 return true;
             }

@@ -207,6 +207,9 @@ bool Linker::archiveSearch() {
             if ((*it)->symTabHdr.sh_type != SHT_NULL && (*it)->scanArModule(outputManager)) {
                 // If it defines a global undef symbol, add to objects and remove from the search
                 objModuleTable.push_back(*it);
+                if (!(*it)->processSymTab(outputManager)) {
+                    return false;
+                }
                 it = arModuleTable.erase(it);
                 // There has been a change to the symbol table
                 changed = true;
@@ -248,7 +251,11 @@ int Linker::link(int argc, char** argv)
         std::cout << "files done" << std::endl;
 
         //TODO do archive search
-        archiveSearch();
+        if (!archiveSearch()) {
+            std::cerr << "ERROR: fatal error detected while searching archives" << std::endl;
+            return 1;
+        }
+
         outputManager.sectionTable.groupSections();
         if (!scanRelocations()) {
             std::cerr << "ERROR: fatal error detected while scanning relocations" << std::endl;
