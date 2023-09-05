@@ -131,7 +131,7 @@ void OutputManager::adjustSymbols()
     globSymTable.adjustSymbols(sectionTable.outputShdrs);
 }
 //---------------------------------------------------------------------------
-void OutputManager::writeOutputFile(const std::string& fileName, std::string& entry)
+bool OutputManager::writeOutputFile(const std::string& fileName, std::string& entry)
 // Open the output file and write individual components
 {
     FDWrapper outFile{fileName, O_CREAT | O_WRONLY, S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH};
@@ -147,20 +147,30 @@ void OutputManager::writeOutputFile(const std::string& fileName, std::string& en
 
     // Write sections
     for (auto& name : sectionTable.rOnlySections) {
-        sectionTable.writeOutputSection(outFile, name);
+        if (!sectionTable.writeOutputSection(outFile, name)) {
+            return false;
+        }
     }
     for (auto& name : sectionTable.textSections) {
-        sectionTable.writeOutputSection(outFile, name);
+        if (!sectionTable.writeOutputSection(outFile, name)) {
+            return false;
+        }
     }
     for (auto& name : sectionTable.tlsSections) {
-        sectionTable.writeOutputSection(outFile, name);
+        if (!sectionTable.writeOutputSection(outFile, name)) {
+            return false;
+        }
     }
     for (auto& name : sectionTable.dataSections) {
-        sectionTable.writeOutputSection(outFile, name);
+        if (!sectionTable.writeOutputSection(outFile, name)) {
+            return false;
+        }
     }
 
     for (auto& name : sectionTable.noAllocSections) {
-        sectionTable.writeOutputSection(outFile, name);
+        if (!sectionTable.writeOutputSection(outFile, name)) {
+            return false;
+        }
     }
 
     if (sectionTable.outputShdrs.contains(".got")) {
@@ -184,12 +194,18 @@ void OutputManager::writeOutputFile(const std::string& fileName, std::string& en
     lseek(outFile.fd, static_cast<long>(sectionTable.outputShdrs[".shstrtab"].sh_offset), SEEK_SET);
     write(outFile.fd, &shstrtab[0], shstrtab.size());
 
-    auto shoff{lseek(outFile.fd, 0, SEEK_CUR)};
+    off_t shoff{lseek(outFile.fd, 0, SEEK_CUR)};
+    if (alignof(Elf64_Shdr) != 0 && shoff % alignof(Elf64_Shdr) != 0) {
+        shoff += alignof(Elf64_Shdr) - shoff % alignof(Elf64_Shdr);
+        lseek(outFile.fd, shoff, SEEK_SET);
+    }
+
     // Write section headers
     writeShdrs(outFile);
 
     // Write ELF header
     writeEhdr(outFile, shoff, entry);
+    return true;
 }
 //---------------------------------------------------------------------------
 } // namespace cppld

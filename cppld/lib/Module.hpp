@@ -19,9 +19,6 @@ class Module : public std::enable_shared_from_this<Module> {
     /// A map of all sections of the file that reach the output file by their original index
     std::unordered_map<size_t, std::shared_ptr<InputSection>> sections;
     //---------------------------------------------------------------------------
-    /// The file's symbol table header
-    Elf64_Shdr symTabHdr;
-    //---------------------------------------------------------------------------
     /// The symbol table in properly aligned memory
     TempMemory<Elf64_Sym> symTab;
     //---------------------------------------------------------------------------
@@ -58,6 +55,9 @@ class Module : public std::enable_shared_from_this<Module> {
     /// Mapping of symbol index to name, needed for relocations
     std::unordered_map<Elf64_Xword, std::string> symbolNames;
     //---------------------------------------------------------------------------
+    /// The file's symbol table header
+    Elf64_Shdr symTabHdr;
+    //---------------------------------------------------------------------------
     /// Stores symbol refs as map name shared_ptrs to symboldefs
     std::unordered_map<std::string, std::shared_ptr<SymbolTable::SymbolDef>> symbolRefs;
     //---------------------------------------------------------------------------
@@ -93,7 +93,6 @@ class ArchiveModule : public Module {
     //---------------------------------------------------------------------------
     /// The mapping of the file
     TempMemory<char> memory;
-    //---------------------------------------------------------------------------
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------

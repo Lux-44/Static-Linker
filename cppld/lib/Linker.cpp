@@ -73,7 +73,11 @@ bool Linker::processFile(CommandLineParser::FileSpecs& fileSpecs)
             std::string path;
             if (fileSpecs.dynamicEnabled) {
                 // Test if there is a shared lib of the same name
-                path = searchPath + "lib" + fileSpecs.name + ".so";
+                if (searchPath.back() == '/') {
+                    path = searchPath + "lib" + fileSpecs.name + ".so";
+                } else {
+                    path = searchPath + "/lib" + fileSpecs.name + ".so";
+                }
                 int fd(open(path.c_str(), O_RDONLY));
                 if (fd >= 0) {
                     std::cerr << "ERROR: shared library " + path + " found, linking against shared libraries is not supported" << std::endl;
@@ -81,13 +85,18 @@ bool Linker::processFile(CommandLineParser::FileSpecs& fileSpecs)
                     return false;
                 }
             }
-            path = searchPath + "lib" + fileSpecs.name + ".a";
+            if (searchPath.back() == '/') {
+                path = searchPath + "lib" + fileSpecs.name + ".a";
+            } else {
+                path = searchPath + "/lib" + fileSpecs.name + ".a";
+            }
             int fd(open(path.c_str(), O_RDONLY));
             if (fd >= 0) {
                 // File found, close and wrap it properly
                 close(fd);
                 FDWrapper file{path, O_RDONLY};
                 fileTable.push_back(std::make_shared<FileMapping>(file));
+                std::cout << path << std::endl;
                 if (isArchive(fileTable.back()->getRawAccess(), fileTable.back()->mapSize)) {
                     return processArchive();
                 } else {
@@ -103,6 +112,8 @@ bool Linker::processFile(CommandLineParser::FileSpecs& fileSpecs)
         // May be an object or archive file
         // Open file
         FDWrapper file{fileSpecs.name, O_RDONLY};
+        std::cout << fileSpecs.name << std::endl;
+
         // Create a file mapping and store it
         fileTable.push_back(std::make_shared<FileMapping>(file));
         if (isValidELF(fileTable.back()->getRawAccess(), fileTable.back()->mapSize)) {
@@ -127,10 +138,13 @@ bool Linker::processObject()
     if (!objMod->processShdrTab(outputManager)) {
         return false;
     }
-
-    if (!objMod->processSymTab(outputManager)) {
-        return false;
+    // TODO figure out if ignore or error
+    if (objMod->symTabHdr.sh_type != SHT_NULL) {
+        if (!objMod->processSymTab(outputManager)) {
+            return false;
+        }
     }
+
     return true;
 }
 //---------------------------------------------------------------------------
@@ -162,16 +176,18 @@ bool Linker::processArchive()
             if (!arMod->processShdrTab(outputManager)) {
                 return false;
             }
-            if (arMod->scanArModule(outputManager)) {
-                // Treat as normal module to be linked
-                std::cout << "Attenzione, linking ar" << std::endl;
-                objModuleTable.push_back(arMod);
-                if (!arMod->processSymTab(outputManager)) {
-                    return false;
+            // Some archive modules may not have a symtab, ignore
+            if (arMod->symTabHdr.sh_type != SHT_NULL) {
+                if (arMod->scanArModule(outputManager)) {
+                    // Treat as normal module to be linked
+                    objModuleTable.push_back(arMod);
+                    if (!arMod->processSymTab(outputManager)) {
+                        return false;
+                    }
+                } else {
+                    // Archive module that is not yet linked but may be in the future
+                    arModuleTable.push_back(arMod);
                 }
-            } else {
-                // Archive module that is not yet linked but may be in the future
-                arModuleTable.push_back(arMod);
             }
         }
         archOffset += objMemSize;
@@ -180,13 +196,15 @@ bool Linker::processArchive()
 }
 //---------------------------------------------------------------------------
 bool Linker::archiveSearch() {
+    std::cout << "mission archive search started------------------------------- " << arModuleTable.size() << std::endl;
     // Iterate as long as there are archives to search and there has been a change in the last iteration
     bool changed{true};
     while (!arModuleTable.empty() && changed) {
         changed = false;
         auto it = arModuleTable.begin();
         while (it != arModuleTable.end()) {
-            if ((*it)->scanArModule(outputManager)) {
+            // Some archive modules may not have a symtab, ignore
+            if ((*it)->symTabHdr.sh_type != SHT_NULL && (*it)->scanArModule(outputManager)) {
                 // If it defines a global undef symbol, add to objects and remove from the search
                 objModuleTable.push_back(*it);
                 it = arModuleTable.erase(it);
@@ -204,7 +222,6 @@ bool Linker::scanRelocations()
 // Scans relocations of all modules for undefined symbols and determines needed GOT entries
 {
     for (auto& module : objModuleTable) {
-        // module.scanRelocations(outputManager);
         if (!module->scanRelocations(outputManager)) {
             return false;
         }
@@ -220,12 +237,12 @@ int Linker::link(int argc, char** argv)
         settings = CommandLineParser::parseArguments(argc, argv);
         if (errno == EINVAL) {
             std::cerr << "ERROR: unable to parse arguments" << std::endl;
-            return -1;
+            return 1;
         }
         for (auto& fileSpecs : settings.inputFiles) {
             if (!processFile(fileSpecs)) {
                 std::cerr << "ERROR: unable to link the file " << fileSpecs.name << std::endl;
-                return -1;
+                return 1;
             }
         }
         std::cout << "files done" << std::endl;
@@ -235,17 +252,20 @@ int Linker::link(int argc, char** argv)
         outputManager.sectionTable.groupSections();
         if (!scanRelocations()) {
             std::cerr << "ERROR: fatal error detected while scanning relocations" << std::endl;
-            return -1;
+            return 1;
         }
         outputManager.generateShdrs();
         outputManager.sectionTable.generatePhdrs();
         outputManager.sectionTable.assignAddresses();
         outputManager.adjustSymbols();
-        outputManager.writeOutputFile(settings.outputFile, settings.entrySymbol);
+        if (!outputManager.writeOutputFile(settings.outputFile, settings.entrySymbol)) {
+            std::cerr << "ERROR: unable to create output file" << std::endl;
+            return 1;
+        }
         return 0;
     } catch (std::runtime_error& e) {
         std::cerr << e.what() << std::endl;
-        return -1;
+        return 1;
     }
 }
 //---------------------------------------------------------------------------

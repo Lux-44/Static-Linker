@@ -3,15 +3,16 @@
 //---------------------------------------------------------------------------
 #include "lib/InputSection.hpp"
 #include <memory>
+#include <unordered_set>
 #include <vector>
 #include <elf.h>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-/// Holds the information associated with a section
+/// Handles the information associated with a section
 struct SectionInfo {
     //---------------------------------------------------------------------------
-    /// Input sections that will be merged together
+    /// Input sections that will form an output section
     std::vector<std::shared_ptr<InputSection>> inSects;
     //---------------------------------------------------------------------------
     /// Flags of the section, SHF_MERGE is set iff this object is of type MergeSectionInfo
@@ -30,19 +31,24 @@ struct SectionInfo {
     //---------------------------------------------------------------------------
     SectionInfo(Elf64_Xword flags, Elf64_Word type) : flags(flags), type(type), size(0), align(0) {}
     //---------------------------------------------------------------------------
+    virtual ~SectionInfo() = default;
+    //---------------------------------------------------------------------------
     /// Assigns offset within output section to input sections
     virtual void iterateInputSections(std::string& sectionName, size_t index);
+    //---------------------------------------------------------------------------
+    /// Writes a single output section to the file
+    virtual bool writeOutput(FDWrapper& outFile, Elf64_Shdr& outShdr, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
 /// Holds the information associated with a section that has the SHF_MERGE flag
-struct MergeSectionInfo : public SectionInfo {
+/*struct MergeSectionInfo : public SectionInfo {
     //---------------------------------------------------------------------------
     /// The size of each entry, has to be uniform for all input sections
     Elf64_Xword entsize;
     //---------------------------------------------------------------------------
-    /// The entries which have been merged, each one stored as a vector of unsigned char
-    std::vector<std::vector<unsigned char>> mergedEntries;
+    /// The entries which have been merged, each one stored as a vector of char
+    std::vector<std::vector<char>> mergedEntries;
     //---------------------------------------------------------------------------
     MergeSectionInfo() = default;
     //---------------------------------------------------------------------------
@@ -50,7 +56,10 @@ struct MergeSectionInfo : public SectionInfo {
     //---------------------------------------------------------------------------
     void iterateInputSections(std::string& sectionName, size_t index) override;
     //---------------------------------------------------------------------------
-};
+    /// Writes a single output section to the file
+    bool writeOutput(FDWrapper& outFile, Elf64_Shdr& outShdr, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset) override;
+    //---------------------------------------------------------------------------
+};*/
 //---------------------------------------------------------------------------
 } // namespace cppld
 //---------------------------------------------------------------------------

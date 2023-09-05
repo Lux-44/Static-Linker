@@ -41,7 +41,7 @@ void writeRelocation(uint32_t type, FDWrapper& outFile, Elf64_Addr addend)
     if (type == R_X86_64_64) {
         write(outFile.fd, &addend, sizeof(Elf64_Addr));
     }
-    if (type == R_X86_64_32 || type == R_X86_64_PC32 || type == R_X86_64_PLT32 || type == R_X86_64_REX_GOTPCRELX || type == R_X86_64_GOTPCRELX) {
+    if (type == R_X86_64_32 || type == R_X86_64_PC32 || type == R_X86_64_PLT32 || type == R_X86_64_REX_GOTPCRELX || type == R_X86_64_GOTPCRELX || type == R_X86_64_GOTPCREL) {
         uint32_t value{0};
         std::memcpy(&value, &addend, sizeof(uint32_t));
         std::cout << "writing reloc " << std::hex << value << std::endl;
@@ -66,11 +66,12 @@ bool compRelas(Elf64_Rela& rela, Elf64_Rela& relb)
 //---------------------------------------------------------------------------
 } // namespace
 //---------------------------------------------------------------------------
-void InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64_Off shOffset, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset)
+bool InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64_Off shOffset, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset)
 // Write this input section into the output and perform its relocations
 {
     if (module.expired()) {
-        //TODO error
+        std::cerr << "ERROR: unable to access memory of input file when writing output section " << outSectName << std::endl;
+        return false;
     }
     // Set the file offset according to the inout section's internal offset
     lseek(outFile.fd, static_cast<long>(shOffset + inSectOffset), SEEK_SET);
@@ -137,6 +138,7 @@ void InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64
             }
         }
     }
+    return true;
 }
 //---------------------------------------------------------------------------
 } // namespace cppld

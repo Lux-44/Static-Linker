@@ -54,21 +54,17 @@ TempMemory<T>::TempMemory(size_t size) : memory{reinterpret_cast<T*>(std::malloc
     if (memory == nullptr) {
         throw std::runtime_error("ERROR: memory allocation failed");
     }
-    std::cout << "Making temp :3" << std::endl;
 }
 //---------------------------------------------------------------------------
 template <typename T>
 TempMemory<T>::~TempMemory()
 // Frees up memory
 {
-    std::cout << "Freeing temp :3" << std::endl;
     std::free(memory);
 }
 //---------------------------------------------------------------------------
 template <typename T>
 TempMemory<T>::TempMemory(TempMemory<T>&& other) noexcept {
-    std::cout << "Move making temp :3" << std::endl;
-
     this->memory = other.memory;
     this->size = other.size;
     other.memory = nullptr;
@@ -77,8 +73,6 @@ TempMemory<T>::TempMemory(TempMemory<T>&& other) noexcept {
 //---------------------------------------------------------------------------
 template <typename T>
 TempMemory<T>& TempMemory<T>::operator=(TempMemory<T>&& other) noexcept {
-    std::cout << "Move assigning temp :3" << std::endl;
-
     if (this != &other) {
         free(memory);
         this->memory = other.memory;

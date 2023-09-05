@@ -68,6 +68,7 @@ bool Module::processGlobalSyms(OutputManager& outputManager)
     // Get the string table, no extra memory allocation neededs
     const char* strTab = getRawAccess() + strTabHdr.sh_offset;
 
+    assert(symTabHdr.sh_entsize != 0);
     for (size_t i{symTabHdr.sh_info}; i < (symTabHdr.sh_size / symTabHdr.sh_entsize); ++i) {
         // ignore symbols without name
         if (auto length{getStringLength(strTab, symTab[i].st_name)}; length != 0) {
@@ -97,15 +98,18 @@ bool Module::processGlobalSyms(OutputManager& outputManager)
 bool Module::processRelocationSection(OutputManager& outputManager, Elf64_Shdr& sectionHdr)
 // Extracts the individual relocations from memory and stores them in the corresponding input section
 {
-    /// Supported relocation types (without GOT relocations)
+    /// Supported relocation types
     std::unordered_set<size_t> supportedRelocs{R_X86_64_64, R_X86_64_PC32, R_X86_64_PLT32, R_X86_64_32, R_X86_64_32S};
+    /// Supported GOT relocation types
+    std::unordered_set<size_t> supportedGOTRelocs{R_X86_64_REX_GOTPCRELX, R_X86_64_GOTPCRELX, R_X86_64_GOTPCREL};
 
     // Allocate memory
     TempMemory<Elf64_Rela> relocMemory{sectionHdr.sh_size};
     relocMemory.copyInto(getRawAccess() + sectionHdr.sh_offset, sectionHdr.sh_size);
 
+    assert(sectionHdr.sh_entsize != 0);
     for (size_t i{0}; i < (sectionHdr.sh_size / sectionHdr.sh_entsize); ++i) {
-        if (ELF64_R_TYPE(relocMemory[i].r_info) == R_X86_64_REX_GOTPCRELX || ELF64_R_TYPE(relocMemory[i].r_info) == R_X86_64_GOTPCRELX) {
+        if (supportedGOTRelocs.contains(ELF64_R_TYPE(relocMemory[i].r_info))) {
             // Push back mapping of relocation to got index
             outputManager.sectionTable.globOffTable.gotIndex[outputManager.sectionTable.globOffTable.got.size()] = relocMemory[i];
             // Increase got size
@@ -114,13 +118,14 @@ bool Module::processRelocationSection(OutputManager& outputManager, Elf64_Shdr& 
             std::string& symName{symbolNames[ELF64_R_SYM(relocMemory[i].r_info)]};
             if (outputManager.globSymTable.contains(symName)) {
                 if (ELF64_ST_BIND(outputManager.globSymTable[symName]->definition.st_info) == STB_GLOBAL && outputManager.globSymTable[symName]->definition.st_shndx == SHN_UNDEF) {
-                    // TODO here be error, undef but ref global sym
                     std::cerr << "ERROR: undefined but referenced global symbol " << symName << std::endl;
                     return false;
                 }
+            } else {
+                //TODO corrupted file
             }
         } else {
-            std::cerr << "ERROR: unsupported relocation type " << ELF64_R_TYPE(relocMemory[i].r_info) << std::endl;
+            std::cerr << "ERROR: unsupported relocation type " << std::hex << ELF64_R_TYPE(relocMemory[i].r_info) << std::endl;
             return false;
         }
         // Determine appropriate section
@@ -147,9 +152,8 @@ bool Module::processShdrTab(OutputManager& outputManager)
 
     // Get pointers to relevant sections
     for (size_t i{0}; i < header->e_shnum; ++i) {
-        // ignore sections without a name or with type SHT_NULL or SHT_STRTAB
-
-        if (auto length{getStringLength(shStrTab, shdrTable[i].sh_name)}; length != 0 && shdrTable[i].sh_type != SHT_NULL && shdrTable[i].sh_type != SHT_STRTAB) {
+        // ignore sections without a name or with type SHT_NULL, SHT_GROUP, or SHT_STRTAB
+        if (auto length{getStringLength(shStrTab, shdrTable[i].sh_name)}; length != 0 && shdrTable[i].sh_type != SHT_NULL && shdrTable[i].sh_type != SHT_GROUP && shdrTable[i].sh_type != SHT_STRTAB) {
             if (supportedTypes.contains(shdrTable[i].sh_type)) {
                 // Give the section a pointer to its module
                 auto section{std::make_shared<InputSection>(shdrTable[i], shared_from_this())};
@@ -213,12 +217,14 @@ bool ArchiveModule::scanArModule(OutputManager& outputManager)
 // Scans all the global definitions this module provides, returns true iff it is to be linked
 {
     const char* strTab = getRawAccess() + strTabHdr.sh_offset;
-
+    assert(symTabHdr.sh_entsize != 0);
     for (size_t i{symTabHdr.sh_info}; i < (symTabHdr.sh_size / symTabHdr.sh_entsize); ++i) {
         // ignore symbols without name
         if (auto length{getStringLength(strTab, symTab[i].st_name)}; length != 0) {
-            // Fetch the symbol name, to be used as identifier in resolution
-            if (outputManager.globSymTable.isGlobalUndef(std::string{strTab + symTab[i].st_name, length})) {
+            if (std::string{strTab + symTab[i].st_name, length} == "__init_tls") {
+                std::cout << "oh haiiiiiii a fresh __init_tls" << std::endl;
+            }
+            if (symTab[i].st_shndx != SHN_UNDEF && outputManager.globSymTable.isGlobalUndef(std::string{strTab + symTab[i].st_name, length})) {
                 return true;
             }
         }

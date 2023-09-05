@@ -26,21 +26,39 @@ void SectionInfo::iterateInputSections(std::string& sectionName, size_t index)
     }
 }
 //---------------------------------------------------------------------------
-void MergeSectionInfo::iterateInputSections(std::string& sectionName, size_t index) {
+bool SectionInfo::writeOutput(FDWrapper& outFile, Elf64_Shdr& outShdr, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset)
+// Writes a single output section to the file
+{
+    // Set offset according to shdr
+    lseek(outFile.fd, outShdr.sh_offset, SEEK_SET);
+    // Iterate over input sections
+    for (auto& inSect : inSects) {
+        if (!inSect->writeAndRelocate(outShdr.sh_addr, outFile, outShdr.sh_offset, globOffTable, gotOffset)) {
+            return false;
+        }
+    }
+    return true;
+}
+//---------------------------------------------------------------------------
+/*void MergeSectionInfo::iterateInputSections(std::string& sectionName, size_t index) {
     (void) sectionName;
     (void) index;
     for (auto& it : inSects) {
         // Get temp memory for it
-        TempMemory<char> inMem{it->sectionHdr.sh_size};
+        TempMemory<char> inputMem{it->sectionHdr.sh_size};
         if (it->module.expired()) {
             //TODO error
         }
-        inMem.copyInto(it->module.lock()->getRawAccess() + it->sectionHdr.sh_offset, it->sectionHdr.sh_size);
+        inputMem.copyInto(it->module.lock()->getRawAccess() + it->sectionHdr.sh_offset, it->sectionHdr.sh_size);
         if ((flags & SHF_STRINGS) != 0) {
             //TODO if strings, iterate through temp memory at step between null bytes
 
         } else {
             //TODO if not strings, iterate through temp memory at step of entsize
+            for (size_t i{0}; i < it->sectionHdr.sh_size; i += entsize) {
+                if (inputMem[i]) {
+                }
+            }
         }
         //TODO Compare items against stored items
         //TODO leave some record as indication of new location
@@ -50,6 +68,19 @@ void MergeSectionInfo::iterateInputSections(std::string& sectionName, size_t ind
         //TODO align is updated normally
     }
 }
+//---------------------------------------------------------------------------
+bool MergeSectionInfo::writeOutput(FDWrapper& outFile, Elf64_Shdr& outShdr, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset)
+// Writes a single output section to the file
+{
+    (void) outFile;
+    (void) outShdr;
+    (void) globOffTable;
+    (void) gotOffset;
+    //TODO iterate over insects
+    //TODO write the stored items
+    //TODO deal with relocations via records of location change
+    return true;
+}*/
 //---------------------------------------------------------------------------
 } // namespace cppld
 //---------------------------------------------------------------------------

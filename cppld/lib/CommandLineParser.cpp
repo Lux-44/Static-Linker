@@ -7,22 +7,21 @@ namespace cppld {
 //---------------------------------------------------------------------------
 CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** argv) {
     Settings settings;
+    /*for (int i{0}; i < argc; ++i) {
+        std::cout << argv[i] << std::endl;
+    }*/
     int c;
     while (true) {
         int option_index = 0;
         static struct option long_options[] =
             {
                 {"output", required_argument, nullptr, 'o'},
-                {"o", required_argument, nullptr, 'o'},
 
                 {"entry", required_argument, nullptr, 'e'},
-                {"e", required_argument, nullptr, 'e'},
 
                 {"library", required_argument, nullptr, 'l'},
-                {"l", required_argument, nullptr, 'l'},
 
                 {"library-path", required_argument, nullptr, 'L'},
-                {"L", required_argument, nullptr, 'L'},
 
                 {"Bstatic", no_argument, &settings.dynamicEnabled, 0},
                 {"dn", no_argument, &settings.dynamicEnabled, 0},
@@ -38,6 +37,7 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
                 {"eh-frame-hdr", no_argument, nullptr, 0},
 
                 {"build-id", optional_argument, nullptr, 0},
+                {"z", required_argument, nullptr, 'z'},
 
                 // Ignore
                 {"no-eh-frame-hdr", no_argument, nullptr, 0},
@@ -45,14 +45,14 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
                 {"start-group", no_argument, nullptr, 0},
                 {"end-group", no_argument, nullptr, 0},
 
-                {"plugin", no_argument, nullptr, 0},
-                {"plugin-opt", no_argument, nullptr, 0},
+                {"plugin", required_argument, nullptr, 0},
+                {"plugin-opt", required_argument, nullptr, 0},
 
                 {"add-needed", no_argument, nullptr, 0},
-                {"no-as-needed", no_argument, nullptr, 0},
+                {"no-add-needed", no_argument, nullptr, 0},
 
                 {"as-needed", no_argument, nullptr, 0},
-                {"plugin-opt", no_argument, nullptr, 0},
+                {"no-as-needed", no_argument, nullptr, 0},
 
                 {"dynamic-linker", required_argument, nullptr, 0},
                 {"no-dynamic-linker", no_argument, nullptr, 0},
@@ -63,7 +63,7 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
 
                 {nullptr, 0, nullptr, 0}};
 
-        c = getopt_long_only(argc, argv, "-:a:pd:vc:f::", long_options, &option_index);
+        c = getopt_long_only(argc, argv, "-:o:e:l:L:z:", long_options, &option_index);
         if (c == -1)
             break;
 
@@ -92,11 +92,11 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
             case 'o':
                 settings.outputFile = optarg;
                 std::cout << "out file " << optarg << std::endl;
-
                 break;
 
             case 'e':
                 settings.entrySymbol = optarg;
+                std::cout << "entry " << optarg << std::endl;
                 break;
 
             case 'l':
@@ -110,11 +110,13 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
                 break;
 
             case 'z':
-                if (std::string_view{optarg} != "now" && std::string_view{optarg} != "noexecstack") {
+                std::cout << "z " << optarg << std::endl;
+
+                /* if (std::string_view{optarg} != "now" && std::string_view{optarg} != "noexecstack") {
                     std::cerr << "ERROR: unsupported argument " << optarg << " for -z" << std::endl;
                     errno = EINVAL;
                     return settings;
-                }
+                }*/
                 break;
 
             case '?':
@@ -136,7 +138,7 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
                 break;
 
             default:
-                std::cerr << "ERROR: getopt returned character code 0" << std::endl;
+                std::cerr << "ERROR: getopt returned " << c << std::endl;
                 errno = EINVAL;
                 return settings;
         }

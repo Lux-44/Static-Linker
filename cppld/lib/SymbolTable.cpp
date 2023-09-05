@@ -82,27 +82,30 @@ void LocalSymbolTable::writeSymTab(FDWrapper& outFile, std::vector<unsigned char
 std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addGlobalSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section)
 // Adds a global symbol, returns a shared pointer to the SymbolDef, throws an std::runtime_error in case of definition conflicts
 {
-    std::cout << "adding " << name << std::endl;
-
+    if (name == "__init_tls") {
+        std::cout << "global __init_tls" << std::endl;
+    }
     if (!symbolTable.contains(name)) {
-        std::cout << "new " << name << std::endl;
         // If the symbol does not exist in the table, put a new default constructed definition in
         symbolTable[name] = std::make_shared<SymbolDef>(SymbolDef{});
     }
     auto& symbolDef = symbolTable[name];
 
     if (symbol.st_shndx == SHN_UNDEF) {
-        std::cout << "want to get " << name << std::endl;
-
+        if (name == "__init_tls") {
+            std::cout << "undef __init_tls" << std::endl;
+        }
         if (ELF64_ST_BIND(symbolDef->definition.st_info) == STB_WEAK) {
             // If SymbolDef weak, update binding
-            symbolDef->definition.st_info = ELF64_ST_INFO(STB_GLOBAL, ELF64_ST_TYPE(symbolDef->definition.st_info));
+            auto type{ELF64_ST_TYPE(symbolDef->definition.st_info)};
+            symbolDef->definition.st_info = ELF64_ST_INFO(STB_GLOBAL, type);
         }
         // Else nothing happens
     } else {
-        std::cout << "want to provide " << name << std::endl;
-
-        if (ELF64_ST_BIND(symbolDef->definition.st_info) == STB_GLOBAL && symbolDef->definition.st_shndx != SHN_UNDEF) {
+        if (name == "__init_tls") {
+            std::cout << "def __init_tls" << std::endl;
+        }
+        if (!symbolDef->weakDef && ELF64_ST_BIND(symbolDef->definition.st_info) == STB_GLOBAL && symbolDef->definition.st_shndx != SHN_UNDEF) {
             // If the symbol is already globally defined, error
             //TODO no exceptions pls
             throw std::runtime_error("ERROR: multiple global definitions of symbol " + std::string{name});
@@ -110,6 +113,8 @@ std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addGlobalSymbol(std::
             // If the symbol is weakly defined, or globally undefined, overwrite definition
             symbolDef->definition = symbol;
             symbolDef->section = section;
+            // The definition is now no longer weak
+            symbolDef->weakDef = false;
         }
     }
     return symbolDef;
@@ -126,12 +131,16 @@ std::shared_ptr<SymbolTable::SymbolDef> GlobalSymbolTable::addWeakSymbol(std::st
 
     // If weak symbol provides definition, but symbol table holds none, add definition
     if (symbol.st_shndx != SHN_UNDEF && symbolDef->definition.st_shndx == SHN_UNDEF) {
+        if (name == "__init_tls") {
+            std::cout << "weak def __init_tls" << std::endl;
+        }
         // Do not overwrite the binding
         auto temp = ELF64_ST_BIND(symbolDef->definition.st_info);
         symbolDef->definition = symbol;
         symbolDef->section = section;
         symbolDef->definition.st_info = ELF64_ST_INFO(temp, ELF64_ST_TYPE(symbolDef->definition.st_info));
-        std::cout << "defining weak " << name << std::endl;
+        // The symbol is only weakly defined
+        symbolDef->weakDef = true;
     }
     return symbolDef;
 }

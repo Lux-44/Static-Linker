@@ -37,7 +37,7 @@ class OutputManager {
     void adjustSymbols();
     //---------------------------------------------------------------------------
     /// Open the output file and write individual components
-    void writeOutputFile(const std::string& fileName, std::string& entry);
+    bool writeOutputFile(const std::string& fileName, std::string& entry);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
