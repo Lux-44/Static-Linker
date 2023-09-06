@@ -2,8 +2,9 @@
 #define H_lib_OutputManager
 //---------------------------------------------------------------------------
 #include "lib/FDWrapper.hpp"
+#include "lib/GlobalSymbolTable.hpp"
+#include "lib/LocalSymbolTable.hpp"
 #include "lib/SectionTable.hpp"
-#include "lib/SymbolTable.hpp"
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------

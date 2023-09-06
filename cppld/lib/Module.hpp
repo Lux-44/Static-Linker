@@ -3,12 +3,11 @@
 //---------------------------------------------------------------------------
 #include "lib/FDWrapper.hpp"
 #include "lib/FileMapping.hpp"
+#include "lib/GlobalSymbolTable.hpp"
 #include "lib/InputSection.hpp"
+#include "lib/LocalSymbolTable.hpp"
 #include "lib/OutputManager.hpp"
-#include "lib/SymbolTable.hpp"
 #include "lib/TempMemory.hpp"
-#include <unordered_set>
-#include <vector>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
@@ -59,7 +58,7 @@ class Module : public std::enable_shared_from_this<Module> {
     Elf64_Shdr symTabHdr;
     //---------------------------------------------------------------------------
     //TODO can we merge names and sects?
-    std::unordered_map<Elf64_Xword, std::shared_ptr<SymbolTable::SymbolDef>> symbolRefs;
+    std::unordered_map<Elf64_Xword, std::shared_ptr<SymbolDef>> symbolRefs;
     //---------------------------------------------------------------------------
     /// Provides raw pointer access to the mapped memory of this file
     virtual const char* getRawAccess() = 0;
