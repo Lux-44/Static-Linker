@@ -19,6 +19,9 @@ class Module : public std::enable_shared_from_this<Module> {
     /// A map of all sections of the file that reach the output file by their original index
     std::unordered_map<size_t, std::shared_ptr<InputSection>> sections;
     //---------------------------------------------------------------------------
+    /// The section header table in properly aligned memory
+    TempMemory<Elf64_Shdr> shdrTab;
+    //---------------------------------------------------------------------------
     /// The symbol table in properly aligned memory
     TempMemory<Elf64_Sym> symTab;
     //---------------------------------------------------------------------------
@@ -29,7 +32,7 @@ class Module : public std::enable_shared_from_this<Module> {
     std::vector<Elf64_Shdr> relocSections;
     //---------------------------------------------------------------------------
     /// Copy the symtab into properly aligned memory
-    void initSymTab();
+    //    void initSymTab();
     //---------------------------------------------------------------------------
     /// Processes the local symbols
     bool processLocalSyms(OutputManager& outputManager);
@@ -54,11 +57,15 @@ class Module : public std::enable_shared_from_this<Module> {
     //---------------------------------------------------------------------------
     /// The file's symbol table header
     Elf64_Shdr symTabHdr;
+    //---------------------------------------------------------------------------
     //TODO can we merge names and sects?
     std::unordered_map<Elf64_Xword, std::shared_ptr<SymbolTable::SymbolDef>> symbolRefs;
     //---------------------------------------------------------------------------
     /// Provides raw pointer access to the mapped memory of this file
     virtual const char* getRawAccess() = 0;
+    //---------------------------------------------------------------------------
+    /// Copy shdr table and symbol table for later use
+    bool extractShdrTabSymTab();
     //---------------------------------------------------------------------------
     /// Processes the section header table and extracts individual sections
     bool processShdrTab(OutputManager& outputManager);
@@ -96,8 +103,6 @@ class ArchiveModule : public Module {
     //---------------------------------------------------------------------------
     /// Scans all the global definitions this module provides, returns true iff it is to be linked
     bool scanArModule(OutputManager& outputManager);
-    //---------------------------------------------------------------------------
-    bool extractSymTab();
     //---------------------------------------------------------------------------
     /// Provides raw pointer access to the memory of this file
     const char* getRawAccess() override;

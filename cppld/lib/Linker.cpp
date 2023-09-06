@@ -136,16 +136,17 @@ bool Linker::processObject(std::shared_ptr<FileMapping> fileMap)
 
     std::cout << "module made" << std::endl;
 
-    if (!objMod->processShdrTab(outputManager)) {
-        return false;
-    }
     // TODO figure out if ignore or error
-    if (objMod->symTabHdr.sh_type != SHT_NULL) {
+    if (objMod->extractShdrTabSymTab()) {
+        if (!objMod->processShdrTab(outputManager)) {
+            return false;
+        }
+
         if (!objMod->processSymTab(outputManager)) {
             return false;
         }
+        objModuleTable.push_back(objMod);
     }
-    objModuleTable.push_back(objMod);
 
     return true;
 }
@@ -176,7 +177,7 @@ bool Linker::processArchive(std::shared_ptr<FileMapping> fileMap)
 
             // only extract symtab
             // Some archive modules may not have a symtab, ignore
-            if (arMod->extractSymTab()) {
+            if (arMod->extractShdrTabSymTab()) {
                 if (arMod->scanArModule(outputManager)) {
                     // Treat as normal module to be linked
                     objModuleTable.push_back(arMod);

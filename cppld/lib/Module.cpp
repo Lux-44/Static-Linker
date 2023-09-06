@@ -23,12 +23,28 @@ size_t getStringLength(const char* strTab, Elf64_Word index, Elf64_Xword strTabL
 //---------------------------------------------------------------------------
 /// Implementation of Module
 //---------------------------------------------------------------------------
-void Module::initSymTab()
-// Copy the symtab into properly aligned memory
-{
-    // Allocate properly aligned memory for the symbol table
-    symTab = TempMemory<Elf64_Sym>{symTabHdr.sh_size};
-    symTab.copyInto(getRawAccess() + symTabHdr.sh_offset, symTabHdr.sh_size);
+bool Module::extractShdrTabSymTab() {
+    const Elf64_Ehdr* header{reinterpret_cast<const Elf64_Ehdr*>(getRawAccess())};
+
+    // Allocate memory for the section header table since it may not be aligned correctly
+    size_t shdrTabSize{static_cast<size_t>(header->e_shentsize * header->e_shnum)};
+    shdrTab = TempMemory<Elf64_Shdr>{shdrTabSize};
+
+    shdrTab.copyInto(getRawAccess() + header->e_shoff, shdrTabSize);
+
+    for (size_t i{0}; i < header->e_shnum; ++i) {
+        if (shdrTab[i].sh_type == SHT_SYMTAB) {
+            symTabHdr = shdrTab[i];
+            strTabHdr = shdrTab[shdrTab[i].sh_link];
+
+            // Allocate properly aligned memory for the symbol table
+            symTab = TempMemory<Elf64_Sym>{symTabHdr.sh_size};
+            symTab.copyInto(getRawAccess() + symTabHdr.sh_offset, symTabHdr.sh_size);
+
+            return true;
+        }
+    }
+    return false;
 }
 //---------------------------------------------------------------------------
 bool Module::processLocalSyms(OutputManager& outputManager)
@@ -149,53 +165,37 @@ bool Module::processShdrTab(OutputManager& outputManager)
 // Processes the section header table and extracts individual sections
 {
     std::unordered_set<size_t> supportedTypes{SHT_PROGBITS, SHT_NOTE, SHT_NOBITS, SHT_INIT_ARRAY, SHT_FINI_ARRAY, SHT_PREINIT_ARRAY};
+    std::unordered_set<size_t> ignoredTypes{SHT_NULL, SHT_GROUP, SHT_STRTAB, SHT_SYMTAB};
 
     const Elf64_Ehdr* header{reinterpret_cast<const Elf64_Ehdr*>(getRawAccess())};
 
-    // Allocate memory for the section header table since it may not be aligned correctly
-    size_t shdrTableSize{static_cast<size_t>(header->e_shentsize * header->e_shnum)};
-    TempMemory<Elf64_Shdr> shdrTable{shdrTableSize};
-
-    shdrTable.copyInto(getRawAccess() + header->e_shoff, shdrTableSize);
-
     // The string table that holds the names of the sections, alignment irrelevant
-    const char* shStrTab = getRawAccess() + shdrTable[header->e_shstrndx].sh_offset;
-    Elf64_Xword shStrTabLen{shdrTable[header->e_shstrndx].sh_size};
+    const char* shStrTab = getRawAccess() + shdrTab[header->e_shstrndx].sh_offset;
+    Elf64_Xword shStrTabLen{shdrTab[header->e_shstrndx].sh_size};
 
     // Get pointers to relevant sections
     for (size_t i{0}; i < header->e_shnum; ++i) {
-        if (shdrTable[i].sh_name >= shStrTabLen) {
+        if (shdrTab[i].sh_name >= shStrTabLen) {
             std::cerr << "ERROR: section name could not be retrieved, its index is out of bounds of the string table" << std::endl;
             return false;
         }
-        // ignore sections without a name or with type SHT_NULL, SHT_GROUP, or SHT_STRTAB
-        if (auto length{getStringLength(shStrTab, shdrTable[i].sh_name, shStrTabLen)}; length != 0 && shdrTable[i].sh_type != SHT_NULL && shdrTable[i].sh_type != SHT_GROUP && shdrTable[i].sh_type != SHT_STRTAB) {
-            if (supportedTypes.contains(shdrTable[i].sh_type)) {
+        // ignore sections without a name or with certain types
+        if (auto length{getStringLength(shStrTab, shdrTab[i].sh_name, shStrTabLen)}; length != 0 && !ignoredTypes.contains(shdrTab[i].sh_type)) {
+            if (supportedTypes.contains(shdrTab[i].sh_type)) {
                 // Give the section a pointer to its module
-                auto section{std::make_shared<InputSection>(shdrTable[i], shared_from_this())};
+                auto section{std::make_shared<InputSection>(shdrTab[i], shared_from_this())};
                 sections.emplace(i, section);
-                if (!outputManager.sectionTable.sortInputSection(section, std::string_view{shStrTab + shdrTable[i].sh_name, length})) {
+                if (!outputManager.sectionTable.sortInputSection(section, std::string_view{shStrTab + shdrTab[i].sh_name, length})) {
                     std::cerr << "ERROR: section could not be processed" << std::endl;
                     return false;
                 }
-            } else if (shdrTable[i].sh_type == SHT_SYMTAB) {
-                // Check if symtab stored already
-                if (symTabHdr.sh_type == SHT_NULL) {
-                    symTabHdr = shdrTable[i];
-                    strTabHdr = shdrTable[shdrTable[i].sh_link];
-                    initSymTab();
-                } else {
-                    /* // More than one symbol table per file is not allowed
-                    std::cerr << "ERROR: multiple symbol tables in one file" << std::endl;
-                    return false;*/
-                }
                 // SHT_REL should not be included
-            } else if (shdrTable[i].sh_type == SHT_RELA) {
-                relocSections.emplace_back(shdrTable[i]);
+            } else if (shdrTab[i].sh_type == SHT_RELA) {
+                relocSections.emplace_back(shdrTab[i]);
 
             } else {
                 // Invalid or unrecognized type results in an error
-                std::cerr << "ERROR: invalid or unrecognized section type, type is " << shdrTable[i].sh_type << std::endl;
+                std::cerr << "ERROR: invalid or unrecognized section type, type is " << shdrTab[i].sh_type << std::endl;
                 return false;
             }
         }
@@ -228,26 +228,6 @@ const char* ObjectModule::getRawAccess() {
 }
 //---------------------------------------------------------------------------
 /// Implementation of ArchiveModule
-//---------------------------------------------------------------------------
-bool ArchiveModule::extractSymTab() {
-    const Elf64_Ehdr* header{reinterpret_cast<const Elf64_Ehdr*>(getRawAccess())};
-
-    // Allocate memory for the section header table since it may not be aligned correctly
-    size_t shdrTableSize{static_cast<size_t>(header->e_shentsize * header->e_shnum)};
-    TempMemory<Elf64_Shdr> shdrTable{shdrTableSize};
-
-    shdrTable.copyInto(getRawAccess() + header->e_shoff, shdrTableSize);
-
-    for (size_t i{0}; i < header->e_shnum; ++i) {
-        if (shdrTable[i].sh_type == SHT_SYMTAB) {
-            symTabHdr = shdrTable[i];
-            strTabHdr = shdrTable[shdrTable[i].sh_link];
-            initSymTab();
-            return true;
-        }
-    }
-    return false;
-}
 //---------------------------------------------------------------------------
 bool ArchiveModule::scanArModule(OutputManager& outputManager)
 // Scans all the global definitions this module provides, returns true iff it is to be linked
