@@ -8,7 +8,7 @@ std::shared_ptr<SymbolDef> LocalSymbolTable::addSymbol(std::string& name, Elf64_
 // Adds a symbol, returns a shared pointer to the SymbolDef
 {
     auto symbolDef{std::make_shared<SymbolDef>(symbol, section)};
-    symbolTable.emplace_back(std::string_view{name}, symbolDef);
+    symbolTable.emplace_back(LocalSymEntry{name, symbolDef});
     return symbolDef;
 }
 //---------------------------------------------------------------------------
@@ -24,7 +24,7 @@ size_t LocalSymbolTable::getStrTabSize()
     // Number of names for null bytes + sum over name bytes
     size_t size{symbolTable.size()};
     for (auto& it : symbolTable) {
-        size += it.first.size();
+        size += it.name.size();
     }
     return size;
 }
@@ -33,7 +33,7 @@ void LocalSymbolTable::adjustSymbols(std::unordered_map<std::string, Elf64_Shdr>
 // Iterate over the symbol table and adjust values and shndxs
 {
     for (auto& it : symbolTable) {
-        auto& symDef{it.second};
+        auto& symDef{it.symDef};
 
         if (symDef->section) {
             //TODO add section offset as well, do this before writing
@@ -41,7 +41,7 @@ void LocalSymbolTable::adjustSymbols(std::unordered_map<std::string, Elf64_Shdr>
             assert((outputShdrs.contains(symDef->section->outSectName)) && "ERROR: A section referenced by a symbol is missing in output");
             symDef->definition.st_value += symDef->section->inSectOffset + outputShdrs[symDef->section->outSectName].sh_addr;
         } else {
-            if (it.first == "_GLOBAL_OFFSET_TABLE_") {
+            if (it.name == "_GLOBAL_OFFSET_TABLE_") {
                 // The symbol is supposed to be linked to the .got
                 assert((outputShdrs.contains(".got")) && "ERROR: A symbol _GLOBAL_OFFSET_TABLE_ exists, but no .got section has been generated");
                 std::cout << "Adjusting got sym" << std::endl;
@@ -62,10 +62,10 @@ void LocalSymbolTable::writeSymTab(FDWrapper& outFile, std::vector<unsigned char
     write(outFile.fd, &nullEntry, sizeof(Elf64_Sym));
 
     for (auto& it : symbolTable) {
-        auto& symDef{it.second};
+        auto& symDef{it.symDef};
         symDef->definition.st_name = strtab.size();
 
-        for (auto& ch : it.first) {
+        for (auto& ch : it.name) {
             strtab.push_back(ch);
         }
         strtab.push_back('\0');

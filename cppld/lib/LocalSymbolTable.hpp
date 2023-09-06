@@ -12,8 +12,18 @@ namespace cppld {
 /// A collection of local symbols, where names can occur more than once
 class LocalSymbolTable {
     //---------------------------------------------------------------------------
+    public:
+    //---------------------------------------------------------------------------
+    /// Stores a symbol name and its definition
+    struct LocalSymEntry {
+        std::string name;
+        std::shared_ptr<SymbolDef> symDef;
+    };
+    //---------------------------------------------------------------------------
+    private:
+    //---------------------------------------------------------------------------
     /// Collection of all local symbols with their name, may include multiple symbols of the same name
-    std::vector<std::pair<std::string, std::shared_ptr<SymbolDef>>> symbolTable;
+    std::vector<LocalSymEntry> symbolTable;
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
