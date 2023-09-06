@@ -32,6 +32,7 @@ FileMapping::~FileMapping()
 }
 //---------------------------------------------------------------------------
 const char* FileMapping::getRawAccess() {
+    assert(map);
     return static_cast<const char*>(map);
 }
 //---------------------------------------------------------------------------

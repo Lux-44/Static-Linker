@@ -9,11 +9,11 @@ namespace cppld {
 //---------------------------------------------------------------------------
 namespace { // Helper functions
 //---------------------------------------------------------------------------
-size_t getStringLength(const char* strtab, size_t index)
+size_t getStringLength(const char* strTab, Elf64_Word index, Elf64_Xword strTabLen)
 /// Returns the length of a null-terminated string (wtithout null terminal) within the string table
 {
     size_t length{0};
-    while (strtab[index + length] != '\0') {
+    while ((index + length) < strTabLen && strTab[index + length] != 0) {
         ++length;
     }
     return length;
@@ -23,7 +23,9 @@ size_t getStringLength(const char* strtab, size_t index)
 //---------------------------------------------------------------------------
 /// Implementation of Module
 //---------------------------------------------------------------------------
-void Module::initSymTab() {
+void Module::initSymTab()
+// Copy the symtab into properly aligned memory
+{
     // Allocate properly aligned memory for the symbol table
     symTab = TempMemory<Elf64_Sym>{symTabHdr.sh_size};
     symTab.copyInto(getRawAccess() + symTabHdr.sh_offset, symTabHdr.sh_size);
@@ -33,30 +35,40 @@ bool Module::processLocalSyms(OutputManager& outputManager)
 // Processes the local symbols
 {
     // Get the string table, no extra memory allocation neededs
-    const char* strTab = getRawAccess() + strTabHdr.sh_offset;
+    const char* strTab{getRawAccess() + strTabHdr.sh_offset};
+    Elf64_Xword strTabLen{strTabHdr.sh_size};
 
     for (size_t i{0}; i < symTabHdr.sh_info; ++i) {
-        assert(ELF64_ST_BIND(symTab[i].st_info) == STB_LOCAL);
-
-        // Ignore symbols without name
-        if (auto length{getStringLength(strTab, symTab[i].st_name)}; length != 0) {
+        if (ELF64_ST_BIND(symTab[i].st_info) != STB_LOCAL) {
+            std::cerr << "ERROR: non-local symbol in local section of symbol table found" << std::endl;
+            return false;
+        }
+        if (symTab[i].st_name >= strTabLen) {
+            std::cerr << "ERROR: symbol name could not be retrieved, its index is out of bounds of the string table" << std::endl;
+            return false;
+        }
+        // Ignore the empty symbol
+        if (!(symTab[i].st_name == 0 && symTab[i].st_value == 0 && symTab[i].st_size == 0 && symTab[i].st_info == 0 && symTab[i].st_other == 0 && symTab[i].st_shndx == SHN_UNDEF)) {
             // Scan for illegal shndx
             if (symTab[i].st_shndx == SHN_UNDEF || symTab[i].st_shndx == SHN_COMMON || symTab[i].st_shndx == SHN_XINDEX) {
-                // TODO here be error
                 std::cerr << "ERROR: illegal value " << symTab[i].st_shndx << " for shndx in local symbol" << std::endl;
                 return false;
             }
             // Scan for unsupported symbol types
             if (ELF64_ST_TYPE(symTab[i].st_info) == STT_GNU_IFUNC) {
-                // TODO here be error
                 std::cerr << "ERROR: STT_GNU_IFUNC is unsupported" << std::endl;
                 return false;
             }
-
-            auto symName = std::string{strTab + symTab[i].st_name, length};
-            auto sectPtr{sections.contains(symTab[i].st_shndx) ? sections[symTab[i].st_shndx] : std::shared_ptr<InputSection>()};
-            symbolRefs.emplace(symName, outputManager.locSymTable.addSymbol(symName, symTab[i], sectPtr));
-            symbolNames.emplace(i, symName);
+            // Placeholder
+            std::string symName{"0"};
+            if (auto length{getStringLength(strTab, symTab[i].st_name, strTabLen)}; length != 0) {
+                symName = std::string{strTab + symTab[i].st_name, length};
+            }
+            // If the section is lost, gets empty section ptr
+            std::shared_ptr<InputSection> sectPtr{sections.contains(symTab[i].st_shndx) ? sections[symTab[i].st_shndx] : std::shared_ptr<InputSection>()};
+            // Insertion should always take place and a nullptr should not be returned
+            assert(symbolRefs.emplace(i, outputManager.locSymTable.addSymbol(symName, symTab[i], sectPtr)).second);
+            assert(symbolRefs[i]);
         }
     }
     return true;
@@ -66,30 +78,33 @@ bool Module::processGlobalSyms(OutputManager& outputManager)
 // Processes the weak and global symbols
 {
     // Get the string table, no extra memory allocation neededs
-    const char* strTab = getRawAccess() + strTabHdr.sh_offset;
+    const char* strTab{getRawAccess() + strTabHdr.sh_offset};
+    Elf64_Xword strTabLen{strTabHdr.sh_size};
 
     assert(symTabHdr.sh_entsize != 0);
     for (size_t i{symTabHdr.sh_info}; i < (symTabHdr.sh_size / symTabHdr.sh_entsize); ++i) {
+        if (symTab[i].st_name >= strTabLen) {
+            std::cerr << "ERROR: symbol name could not be retrieved, its index is out of bounds of the string table" << std::endl;
+            return false;
+        }
         // ignore symbols without name
-        if (auto length{getStringLength(strTab, symTab[i].st_name)}; length != 0) {
+        if (auto length{getStringLength(strTab, symTab[i].st_name, strTabLen)}; length != 0) {
             // Scan symbols for illegal shndx
             if (symTab[i].st_shndx == SHN_COMMON || symTab[i].st_shndx == SHN_XINDEX) {
-                // TODO here be error
-                std::cerr << "ERROR: illegal value for shndx in global / weak symbol" << std::endl;
+                std::cerr << "ERROR: illegal value " << std::hex << symTab[i].st_shndx << " for shndx in global / weak symbol" << std::endl;
                 return false;
             }
             if (ELF64_ST_TYPE(symTab[i].st_info) == STT_GNU_IFUNC) {
-                // TODO here be error
                 std::cerr << "ERROR: STT_GNU_IFUNC is unsupported" << std::endl;
                 return false;
             }
             // Fetch the symbol name, to be used as identifier in resolution
             auto symName = std::string{strTab + symTab[i].st_name, length};
-
             // Needs pointer to its section, empty signifies lost section
             auto sectPtr{sections.contains(symTab[i].st_shndx) ? sections[symTab[i].st_shndx] : std::shared_ptr<InputSection>()};
-            symbolRefs.emplace(symName, outputManager.globSymTable.addSymbol(symName, symTab[i], sectPtr));
-            symbolNames.emplace(i, symName);
+            // Insertion should always take place and a nullptr should not be returned
+            assert(symbolRefs.emplace(i, outputManager.globSymTable.addSymbol(symName, symTab[i], sectPtr)).second);
+            assert(symbolRefs[i]);
         }
     }
     return true;
@@ -102,7 +117,6 @@ bool Module::processRelocationSection(OutputManager& outputManager, Elf64_Shdr& 
     std::unordered_set<size_t> supportedRelocs{R_X86_64_64, R_X86_64_PC32, R_X86_64_PLT32, R_X86_64_32, R_X86_64_32S};
     /// Supported GOT relocation types
     std::unordered_set<size_t> supportedGOTRelocs{R_X86_64_REX_GOTPCRELX, R_X86_64_GOTPCRELX, R_X86_64_GOTPCREL};
-
     // Allocate memory
     TempMemory<Elf64_Rela> relocMemory{sectionHdr.sh_size};
     relocMemory.copyInto(getRawAccess() + sectionHdr.sh_offset, sectionHdr.sh_size);
@@ -115,20 +129,17 @@ bool Module::processRelocationSection(OutputManager& outputManager, Elf64_Shdr& 
             // Increase got size
             outputManager.sectionTable.globOffTable.got.push_back(0);
         } else if (supportedRelocs.contains(ELF64_R_TYPE(relocMemory[i].r_info))) {
-            std::string& symName{symbolNames[ELF64_R_SYM(relocMemory[i].r_info)]};
-            if (outputManager.globSymTable.contains(symName)) {
-                if (ELF64_ST_BIND(outputManager.globSymTable[symName]->definition.st_info) == STB_GLOBAL && outputManager.globSymTable[symName]->definition.st_shndx == SHN_UNDEF) {
-                    std::cerr << "ERROR: undefined but referenced global symbol " << symName << std::endl;
-                    return false;
-                }
-            } else {
-                //TODO corrupted file
+            assert(symbolRefs.contains(ELF64_R_SYM(relocMemory[i].r_info)));
+            if (ELF64_ST_BIND(symbolRefs[ELF64_R_SYM(relocMemory[i].r_info)]->definition.st_info) == STB_GLOBAL && symbolRefs[ELF64_R_SYM(relocMemory[i].r_info)]->definition.st_shndx == SHN_UNDEF) {
+                std::cerr << "ERROR: undefined but referenced global symbol " << std::endl;
+                return false;
             }
         } else {
             std::cerr << "ERROR: unsupported relocation type " << std::hex << ELF64_R_TYPE(relocMemory[i].r_info) << std::endl;
             return false;
         }
         // Determine appropriate section
+        assert(sections.contains(sectionHdr.sh_info));
         sections[sectionHdr.sh_info]->relocations.push_back(relocMemory[i]);
     }
     return true;
@@ -139,7 +150,7 @@ bool Module::processShdrTab(OutputManager& outputManager)
 {
     std::unordered_set<size_t> supportedTypes{SHT_PROGBITS, SHT_NOTE, SHT_NOBITS, SHT_INIT_ARRAY, SHT_FINI_ARRAY, SHT_PREINIT_ARRAY};
 
-    const Elf64_Ehdr* header = reinterpret_cast<const Elf64_Ehdr*>(getRawAccess());
+    const Elf64_Ehdr* header{reinterpret_cast<const Elf64_Ehdr*>(getRawAccess())};
 
     // Allocate memory for the section header table since it may not be aligned correctly
     size_t shdrTableSize{static_cast<size_t>(header->e_shentsize * header->e_shnum)};
@@ -149,11 +160,16 @@ bool Module::processShdrTab(OutputManager& outputManager)
 
     // The string table that holds the names of the sections, alignment irrelevant
     const char* shStrTab = getRawAccess() + shdrTable[header->e_shstrndx].sh_offset;
+    Elf64_Xword shStrTabLen{shdrTable[header->e_shstrndx].sh_size};
 
     // Get pointers to relevant sections
     for (size_t i{0}; i < header->e_shnum; ++i) {
+        if (shdrTable[i].sh_name >= shStrTabLen) {
+            std::cerr << "ERROR: section name could not be retrieved, its index is out of bounds of the string table" << std::endl;
+            return false;
+        }
         // ignore sections without a name or with type SHT_NULL, SHT_GROUP, or SHT_STRTAB
-        if (auto length{getStringLength(shStrTab, shdrTable[i].sh_name)}; length != 0 && shdrTable[i].sh_type != SHT_NULL && shdrTable[i].sh_type != SHT_GROUP && shdrTable[i].sh_type != SHT_STRTAB) {
+        if (auto length{getStringLength(shStrTab, shdrTable[i].sh_name, shStrTabLen)}; length != 0 && shdrTable[i].sh_type != SHT_NULL && shdrTable[i].sh_type != SHT_GROUP && shdrTable[i].sh_type != SHT_STRTAB) {
             if (supportedTypes.contains(shdrTable[i].sh_type)) {
                 // Give the section a pointer to its module
                 auto section{std::make_shared<InputSection>(shdrTable[i], shared_from_this())};
@@ -169,9 +185,9 @@ bool Module::processShdrTab(OutputManager& outputManager)
                     strTabHdr = shdrTable[shdrTable[i].sh_link];
                     initSymTab();
                 } else {
-                    // More than one symbol table per file is not allowed
+                    /* // More than one symbol table per file is not allowed
                     std::cerr << "ERROR: multiple symbol tables in one file" << std::endl;
-                    return false;
+                    return false;*/
                 }
                 // SHT_REL should not be included
             } else if (shdrTable[i].sh_type == SHT_RELA) {
@@ -213,14 +229,43 @@ const char* ObjectModule::getRawAccess() {
 //---------------------------------------------------------------------------
 /// Implementation of ArchiveModule
 //---------------------------------------------------------------------------
+bool ArchiveModule::extractSymTab() {
+    const Elf64_Ehdr* header{reinterpret_cast<const Elf64_Ehdr*>(getRawAccess())};
+
+    // Allocate memory for the section header table since it may not be aligned correctly
+    size_t shdrTableSize{static_cast<size_t>(header->e_shentsize * header->e_shnum)};
+    TempMemory<Elf64_Shdr> shdrTable{shdrTableSize};
+
+    shdrTable.copyInto(getRawAccess() + header->e_shoff, shdrTableSize);
+
+    for (size_t i{0}; i < header->e_shnum; ++i) {
+        if (shdrTable[i].sh_type == SHT_SYMTAB) {
+            symTabHdr = shdrTable[i];
+            strTabHdr = shdrTable[shdrTable[i].sh_link];
+            initSymTab();
+            return true;
+        }
+    }
+    return false;
+}
+//---------------------------------------------------------------------------
 bool ArchiveModule::scanArModule(OutputManager& outputManager)
 // Scans all the global definitions this module provides, returns true iff it is to be linked
 {
-    const char* strTab = getRawAccess() + strTabHdr.sh_offset;
+    if (symTabHdr.sh_type != SHT_SYMTAB) {
+        return false;
+    }
+    const char* strTab{getRawAccess() + strTabHdr.sh_offset};
+    Elf64_Xword strTabLen{strTabHdr.sh_size};
+
     assert(symTabHdr.sh_entsize != 0);
     for (size_t i{symTabHdr.sh_info}; i < (symTabHdr.sh_size / symTabHdr.sh_entsize); ++i) {
+        if (symTab[i].st_name >= strTabLen) {
+            std::cerr << "ERROR: symbol name could not be retrieved, its index is out of bounds of the string table of size " << strTabLen << std::endl;
+            return false;
+        }
         // ignore symbols without name
-        if (auto length{getStringLength(strTab, symTab[i].st_name)}; length != 0) {
+        if (auto length{getStringLength(strTab, symTab[i].st_name, strTabLen)}; length != 0) {
             if (symTab[i].st_shndx != SHN_UNDEF && outputManager.globSymTable.isGlobalUndef(std::string{strTab + symTab[i].st_name, length})) {
                 return true;
             }

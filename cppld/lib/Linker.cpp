@@ -95,10 +95,11 @@ bool Linker::processFile(CommandLineParser::FileSpecs& fileSpecs)
                 // File found, close and wrap it properly
                 close(fd);
                 FDWrapper file{path, O_RDONLY};
-                fileTable.push_back(std::make_shared<FileMapping>(file));
+                auto fileMap{std::make_shared<FileMapping>(file)};
+                fileTable.push_back(fileMap);
                 std::cout << path << std::endl;
                 if (isArchive(fileTable.back()->getRawAccess(), fileTable.back()->mapSize)) {
-                    return processArchive();
+                    return processArchive(fileMap);
                 } else {
                     std::cerr << "ERROR: file " + path + " is not a valid archive file" << std::endl;
                     return false;
@@ -115,11 +116,12 @@ bool Linker::processFile(CommandLineParser::FileSpecs& fileSpecs)
         std::cout << fileSpecs.name << std::endl;
 
         // Create a file mapping and store it
-        fileTable.push_back(std::make_shared<FileMapping>(file));
+        auto fileMap{std::make_shared<FileMapping>(file)};
+        fileTable.push_back(fileMap);
         if (isValidELF(fileTable.back()->getRawAccess(), fileTable.back()->mapSize)) {
-            return processObject();
+            return processObject(fileMap);
         } else if (isArchive(fileTable.back()->getRawAccess(), fileTable.back()->mapSize)) {
-            return processArchive();
+            return processArchive(fileMap);
         } else {
             std::cerr << "ERROR: file " + fileSpecs.name + " is not a valid ELF object or archive file" << std::endl;
             return false;
@@ -127,11 +129,10 @@ bool Linker::processFile(CommandLineParser::FileSpecs& fileSpecs)
     }
 }
 //---------------------------------------------------------------------------
-bool Linker::processObject()
+bool Linker::processObject(std::shared_ptr<FileMapping> fileMap)
 // Attempts to process the file as an ELF object file, returns true iff successful
 {
-    auto objMod{std::make_shared<ObjectModule>(fileTable.back())};
-    objModuleTable.push_back(objMod);
+    auto objMod{std::make_shared<ObjectModule>(fileMap)};
 
     std::cout << "module made" << std::endl;
 
@@ -144,14 +145,14 @@ bool Linker::processObject()
             return false;
         }
     }
+    objModuleTable.push_back(objMod);
 
     return true;
 }
 //---------------------------------------------------------------------------
-bool Linker::processArchive()
+bool Linker::processArchive(std::shared_ptr<FileMapping> fileMap)
 // Attempts to process the file as an archive file, returns true iff successful
 {
-    auto& fileMap{fileTable.back()};
     size_t archOffset{SARMAG};
     while (archOffset < fileMap->mapSize) {
         archOffset = findNextArHdr(fileMap, archOffset);
@@ -172,15 +173,16 @@ bool Linker::processArchive()
         if (isValidELF(objMem.getRawAccess(), objMemSize)) {
             // Make it a Module
             auto arMod{std::make_shared<ArchiveModule>(std::move(objMem))};
-            // Process shdr tab norally
-            if (!arMod->processShdrTab(outputManager)) {
-                return false;
-            }
+
+            // only extract symtab
             // Some archive modules may not have a symtab, ignore
-            if (arMod->symTabHdr.sh_type != SHT_NULL) {
+            if (arMod->extractSymTab()) {
                 if (arMod->scanArModule(outputManager)) {
                     // Treat as normal module to be linked
                     objModuleTable.push_back(arMod);
+                    if (!arMod->processShdrTab(outputManager)) {
+                        return false;
+                    }
                     if (!arMod->processSymTab(outputManager)) {
                         return false;
                     }
@@ -196,7 +198,6 @@ bool Linker::processArchive()
 }
 //---------------------------------------------------------------------------
 bool Linker::archiveSearch() {
-    std::cout << "mission archive search started------------------------------- " << arModuleTable.size() << std::endl;
     // Iterate as long as there are archives to search and there has been a change in the last iteration
     bool changed{true};
     while (!arModuleTable.empty() && changed) {
@@ -207,6 +208,10 @@ bool Linker::archiveSearch() {
             if ((*it)->symTabHdr.sh_type != SHT_NULL && (*it)->scanArModule(outputManager)) {
                 // If it defines a global undef symbol, add to objects and remove from the search
                 objModuleTable.push_back(*it);
+
+                if (!(*it)->processShdrTab(outputManager)) {
+                    return false;
+                }
                 if (!(*it)->processSymTab(outputManager)) {
                     return false;
                 }

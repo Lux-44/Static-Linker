@@ -28,7 +28,7 @@ class Module : public std::enable_shared_from_this<Module> {
     /// The file's relocation sections
     std::vector<Elf64_Shdr> relocSections;
     //---------------------------------------------------------------------------
-    /// Copy the symtab into properly aligned memroy
+    /// Copy the symtab into properly aligned memory
     void initSymTab();
     //---------------------------------------------------------------------------
     /// Processes the local symbols
@@ -52,14 +52,10 @@ class Module : public std::enable_shared_from_this<Module> {
     Module(const Module&) = delete;
     Module& operator=(const Module&) = delete;
     //---------------------------------------------------------------------------
-    /// Mapping of symbol index to name, needed for relocations
-    std::unordered_map<Elf64_Xword, std::string> symbolNames;
-    //---------------------------------------------------------------------------
     /// The file's symbol table header
     Elf64_Shdr symTabHdr;
-    //---------------------------------------------------------------------------
-    /// Stores symbol refs as map name shared_ptrs to symboldefs
-    std::unordered_map<std::string, std::shared_ptr<SymbolTable::SymbolDef>> symbolRefs;
+    //TODO can we merge names and sects?
+    std::unordered_map<Elf64_Xword, std::shared_ptr<SymbolTable::SymbolDef>> symbolRefs;
     //---------------------------------------------------------------------------
     /// Provides raw pointer access to the mapped memory of this file
     virtual const char* getRawAccess() = 0;
@@ -100,6 +96,8 @@ class ArchiveModule : public Module {
     //---------------------------------------------------------------------------
     /// Scans all the global definitions this module provides, returns true iff it is to be linked
     bool scanArModule(OutputManager& outputManager);
+    //---------------------------------------------------------------------------
+    bool extractSymTab();
     //---------------------------------------------------------------------------
     /// Provides raw pointer access to the memory of this file
     const char* getRawAccess() override;

@@ -1,12 +1,12 @@
 #ifndef H_lib_TempMemory
 #define H_lib_TempMemory
 //---------------------------------------------------------------------------
+#include <cassert>
 #include <cerrno>
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
 #include <stdexcept>
-#include <type_traits>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
@@ -87,6 +87,7 @@ template <typename T>
 void TempMemory<T>::copyInto(const void* src, size_t count)
 // Wraps a call to memcpy with the stored memory as destination
 {
+    assert(src && memory);
     std::memcpy(memory, src, count);
 }
 //---------------------------------------------------------------------------
@@ -94,6 +95,7 @@ template <typename T>
 T& TempMemory<T>::operator[](const size_t index)
 // Wraps access to the memory through the [] operator
 {
+    assert(memory);
     return memory[index];
 }
 
@@ -102,6 +104,7 @@ template <typename T>
 const T* TempMemory<T>::getRawAccess()
 // Provides raw pointer access to the memory
 {
+    assert(memory);
     return memory;
 }
 //---------------------------------------------------------------------------

@@ -33,6 +33,7 @@ bool SectionInfo::writeOutput(FDWrapper& outFile, Elf64_Shdr& outShdr, GlobalOff
     lseek(outFile.fd, outShdr.sh_offset, SEEK_SET);
     // Iterate over input sections
     for (auto& inSect : inSects) {
+        assert(inSect->module.lock());
         if (!inSect->writeAndRelocate(outShdr.sh_addr, outFile, outShdr.sh_offset, globOffTable, gotOffset)) {
             return false;
         }

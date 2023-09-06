@@ -1,4 +1,5 @@
 #include "lib/SectionTable.hpp"
+#include <cassert>
 #include <iostream>
 //---------------------------------------------------------------------------
 namespace cppld {
@@ -82,7 +83,7 @@ bool SectionTable::addInputSection(std::shared_ptr<InputSection>& section, std::
         }*/
         // TODO maybe don't store merge here
         sectionMapping[sectionName] = std::make_unique<SectionInfo>(section->sectionHdr.sh_flags, section->sectionHdr.sh_type);
-        sectionMapping[sectionName]->inSects.emplace_back(section);
+        sectionMapping[sectionName]->inSects.push_back(section);
         return true;
     } else if ((section->sectionHdr.sh_flags | SHF_MERGE | SHF_STRINGS) == (sectionMapping[sectionName]->flags | SHF_MERGE | SHF_STRINGS)) {
         // Flags have to match, ignoring differences w.r.t. SHF_MERGE and SHF_STRINGS
@@ -92,7 +93,7 @@ bool SectionTable::addInputSection(std::shared_ptr<InputSection>& section, std::
             std::cerr << "ERROR: string sections with character size " << section->sectionHdr.sh_entsize << " is not supported, cannot merge section " << sectionName << std::endl;
             return false;
         }*/
-        sectionMapping[sectionName]->inSects.emplace_back(section);
+        sectionMapping[sectionName]->inSects.push_back(section);
         return true;
     } else {
         // Incompatible flags
