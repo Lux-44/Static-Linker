@@ -83,8 +83,8 @@ bool Module::processLocalSyms(OutputManager& outputManager)
             // If the section is lost, gets empty section ptr
             std::shared_ptr<InputSection> sectPtr{sections.contains(symTab[i].st_shndx) ? sections[symTab[i].st_shndx] : std::shared_ptr<InputSection>()};
             // Insertion should always take place and a nullptr should not be returned
-            assert(symbolRefs.emplace(i, outputManager.locSymTable.addSymbol(symName, symTab[i], sectPtr)).second);
-            assert(symbolRefs[i]);
+            assert(symbolRefs.emplace(i, outputManager.locSymTable.addSymbol(symName, symTab[i], sectPtr)).second && "ERROR: insertion of symbol reference failed");
+            assert(symbolRefs[i] && "ERROR: symbol reference is nullptr");
         }
     }
     return true;
@@ -97,7 +97,10 @@ bool Module::processGlobalSyms(OutputManager& outputManager)
     const char* strTab{getRawAccess() + strTabHdr.sh_offset};
     Elf64_Xword strTabLen{strTabHdr.sh_size};
 
-    assert(symTabHdr.sh_entsize != 0);
+    if (symTabHdr.sh_entsize == 0) {
+        std::cerr << "ERROR: symbol tables with an entry size of 0 are not supported" << std::endl;
+        return false;
+    }
     for (size_t i{symTabHdr.sh_info}; i < (symTabHdr.sh_size / symTabHdr.sh_entsize); ++i) {
         if (symTab[i].st_name >= strTabLen) {
             std::cerr << "ERROR: symbol name could not be retrieved, its index is out of bounds of the string table" << std::endl;
@@ -119,8 +122,8 @@ bool Module::processGlobalSyms(OutputManager& outputManager)
             // Needs pointer to its section, empty signifies lost section
             auto sectPtr{sections.contains(symTab[i].st_shndx) ? sections[symTab[i].st_shndx] : std::shared_ptr<InputSection>()};
             // Insertion should always take place and a nullptr should not be returned
-            assert(symbolRefs.emplace(i, outputManager.globSymTable.addSymbol(symName, symTab[i], sectPtr)).second);
-            assert(symbolRefs[i]);
+            assert(symbolRefs.emplace(i, outputManager.globSymTable.addSymbol(symName, symTab[i], sectPtr)).second && "ERROR: insertion of symbol reference failed");
+            assert(symbolRefs[i] && "ERROR: symbol reference is nullptr");
         }
     }
     return true;
@@ -136,8 +139,10 @@ bool Module::processRelocationSection(OutputManager& outputManager, Elf64_Shdr& 
     // Allocate memory
     TempMemory<Elf64_Rela> relocMemory{sectionHdr.sh_size};
     relocMemory.copyInto(getRawAccess() + sectionHdr.sh_offset, sectionHdr.sh_size);
-
-    assert(sectionHdr.sh_entsize != 0);
+    if (sectionHdr.sh_entsize == 0) {
+        std::cerr << "ERROR: relocation sections with an entry size of 0 are not supported" << std::endl;
+        return false;
+    }
     for (size_t i{0}; i < (sectionHdr.sh_size / sectionHdr.sh_entsize); ++i) {
         if (supportedGOTRelocs.contains(ELF64_R_TYPE(relocMemory[i].r_info))) {
             // Push back mapping of relocation to got index
@@ -155,7 +160,7 @@ bool Module::processRelocationSection(OutputManager& outputManager, Elf64_Shdr& 
             return false;
         }
         // Determine appropriate section
-        assert(sections.contains(sectionHdr.sh_info));
+        assert(sections.contains(sectionHdr.sh_info) && "ERROR: Relocation references invalid section");
         sections[sectionHdr.sh_info]->relocations.push_back(relocMemory[i]);
     }
     return true;
@@ -238,7 +243,10 @@ bool ArchiveModule::scanArModule(OutputManager& outputManager)
     const char* strTab{getRawAccess() + strTabHdr.sh_offset};
     Elf64_Xword strTabLen{strTabHdr.sh_size};
 
-    assert(symTabHdr.sh_entsize != 0);
+    if (symTabHdr.sh_entsize == 0) {
+        std::cerr << "ERROR: symbol tables with an entry size of 0 are not supported" << std::endl;
+        return false;
+    }
     for (size_t i{symTabHdr.sh_info}; i < (symTabHdr.sh_size / symTabHdr.sh_entsize); ++i) {
         if (symTab[i].st_name >= strTabLen) {
             std::cerr << "ERROR: symbol name could not be retrieved, its index is out of bounds of the string table of size " << strTabLen << std::endl;

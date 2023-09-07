@@ -23,17 +23,17 @@ bool checkFlags(Elf64_Xword flags)
 bool SectionTable::addInputSection(std::shared_ptr<InputSection>& section, std::string& sectionName)
 // Adds the section, returns false on incompatible flags
 {
-    //TODO strip group and don't store merge as outsect flag
+    // Group is ignored and thus stripped away
     Elf64_Xword flagStrip = ~SHF_GROUP;
     section->sectionHdr.sh_flags &= flagStrip;
     // Create new SectionInfo
     if (!sectionMapping.contains(sectionName)) {
         // Check if entry size 1 in case of string
         //TODO temporarily disabled
-        if ((section->sectionHdr.sh_flags & SHF_MERGE) != 0 && (section->sectionHdr.sh_flags & SHF_STRINGS) != 0 && section->sectionHdr.sh_entsize != 1) {
+        /*if ((section->sectionHdr.sh_flags & SHF_MERGE) != 0 && (section->sectionHdr.sh_flags & SHF_STRINGS) != 0 && section->sectionHdr.sh_entsize != 1) {
             std::cerr << "ERROR: string sections with character size " << section->sectionHdr.sh_entsize << " is not supported, cannot merge section " << sectionName << std::endl;
             return false;
-        }
+        }*/
         sectionMapping[sectionName] = SectionInfo{section->sectionHdr.sh_flags, section->sectionHdr.sh_type};
         sectionMapping[sectionName].inSects.push_back(section);
         return true;
@@ -41,10 +41,10 @@ bool SectionTable::addInputSection(std::shared_ptr<InputSection>& section, std::
         // Flags have to match, ignoring differences w.r.t. SHF_MERGE and SHF_STRINGS for now
         // Check if entry size 1 in case of string
         //TODO temporarily disabled
-        if ((section->sectionHdr.sh_flags & SHF_MERGE) != 0 && (section->sectionHdr.sh_flags & SHF_STRINGS) != 0 && section->sectionHdr.sh_entsize != 1) {
+        /*if ((section->sectionHdr.sh_flags & SHF_MERGE) != 0 && (section->sectionHdr.sh_flags & SHF_STRINGS) != 0 && section->sectionHdr.sh_entsize != 1) {
             std::cerr << "ERROR: string sections with character size " << section->sectionHdr.sh_entsize << " is not supported, cannot merge section " << sectionName << std::endl;
             return false;
-        }
+        }*/
         sectionMapping[sectionName].inSects.push_back(section);
         sectionMapping[sectionName].flags &= section->sectionHdr.sh_flags;
         return true;

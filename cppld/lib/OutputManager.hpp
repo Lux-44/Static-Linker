@@ -15,7 +15,7 @@ class OutputManager {
     void writeShdrs(FDWrapper& outFile);
     //---------------------------------------------------------------------------
     /// Generates and writes the ELF header of the file
-    void writeEhdr(FDWrapper& outFile, size_t shoff, std::string& entry);
+    bool writeEhdr(FDWrapper& outFile, size_t shoff, std::string& entry);
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------

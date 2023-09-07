@@ -3,6 +3,7 @@
 //---------------------------------------------------------------------------
 #include "lib/FDWrapper.hpp"
 #include "lib/GlobalOffsetTable.hpp"
+#include "lib/TempMemory.hpp"
 #include <cstdlib>
 #include <memory>
 #include <unordered_map>
@@ -35,6 +36,14 @@ struct InputSection {
     //---------------------------------------------------------------------------
     /// The index of the output section that this input section ends up in
     size_t outSectIndex;
+    //---------------------------------------------------------------------------
+    /// Only filled if this input section is merged into another
+    ///TODO bad idea, to map to insect offset too, since accessing in memory that only has this input section
+    /// Holds for each element the mapping of its original offset (r_offset) to its new offset (new inSectOffset+new offset)
+    std::unordered_map<Elf64_Off, Elf64_Off> mergeRecords;
+    /// If this section has been merged into another, all elements that remain in this section
+    std::vector<char> mergedElements;
+    //TempMemory<char> mergedElements;
     //---------------------------------------------------------------------------
     InputSection(Elf64_Shdr& sectionHdr, const std::shared_ptr<Module>& module) : sectionHdr(sectionHdr), module(module), inSectOffset(0), outSectIndex(0) {}
     //---------------------------------------------------------------------------

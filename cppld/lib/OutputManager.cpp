@@ -52,14 +52,20 @@ void OutputManager::writeShdrs(FDWrapper& outFile)
     write(outFile.fd, &sectionTable.outputShdrs[".shstrtab"], sizeof(Elf64_Shdr));
 }
 //---------------------------------------------------------------------------
-void OutputManager::writeEhdr(FDWrapper& outFile, size_t shoff, std::string& entry)
+bool OutputManager::writeEhdr(FDWrapper& outFile, size_t shoff, std::string& entry)
 // Generates and writes the ELF header of the file
 {
+    auto entryAddr{globSymTable.getEntryAddr(entry)};
+    if (entryAddr == 0) {
+        std::cerr << "ERROR: could not find entry symbol " << entry << std::endl;
+        return false;
+    }
+
     Elf64_Ehdr outHdr = Elf64_Ehdr{{ELFMAG0, ELFMAG1, ELFMAG2, ELFMAG3, ELFCLASS64, ELFDATA2LSB, EV_CURRENT, ELFOSABI_NONE, 0, 0, 0, 0, 0, 0, 0, 0},
                                    ET_EXEC,
                                    EM_X86_64,
                                    EV_CURRENT,
-                                   globSymTable.getEntryAddr(entry), //entry
+                                   entryAddr, //entry
                                    sectionTable.pHdrs[0].phdr.p_offset, //phoff
                                    shoff, //shoff
                                    0,
@@ -72,6 +78,7 @@ void OutputManager::writeEhdr(FDWrapper& outFile, size_t shoff, std::string& ent
     // Write ehdr
     lseek(outFile.fd, 0, SEEK_SET);
     write(outFile.fd, &outHdr, sizeof(Elf64_Ehdr));
+    return true;
 }
 //---------------------------------------------------------------------------
 void OutputManager::generateShdrs()
@@ -209,8 +216,7 @@ bool OutputManager::writeOutputFile(const std::string& fileName, std::string& en
     //TODO join here
 
     // Write ELF header
-    writeEhdr(outFile, shoff, entry);
-    return true;
+    return writeEhdr(outFile, shoff, entry);
 }
 //---------------------------------------------------------------------------
 } // namespace cppld

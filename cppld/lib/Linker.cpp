@@ -48,8 +48,6 @@ bool isArchive(const char* arMemory, size_t arSize)
     return true;
 }
 //---------------------------------------------------------------------------
-} // namespace
-//---------------------------------------------------------------------------
 size_t findNextArHdr(std::shared_ptr<FileMapping>& mapping, size_t offset)
 // Returns the offset of the next archive header in the file from the provided offset or 0 if no such header found
 {
@@ -62,6 +60,8 @@ size_t findNextArHdr(std::shared_ptr<FileMapping>& mapping, size_t offset)
     }
     return 0;
 }
+//---------------------------------------------------------------------------
+} // namespace
 //---------------------------------------------------------------------------
 bool Linker::processFile(CommandLineParser::FileSpecs& fileSpecs)
 // Attempts to open the file and determine if it is an object or archive
@@ -270,7 +270,9 @@ int Linker::link(int argc, char** argv)
         outputManager.generateShdrs();
         outputManager.sectionTable.generatePhdrs();
         outputManager.sectionTable.assignAddresses();
+        //TODO here is where merging takes place
         outputManager.adjustSymbols();
+        //TODO here is where we need different writing for merged
         if (!outputManager.writeOutputFile(settings.outputFile, settings.entrySymbol)) {
             std::cerr << "ERROR: unable to create output file" << std::endl;
             return 1;

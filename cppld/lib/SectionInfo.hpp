@@ -3,7 +3,6 @@
 //---------------------------------------------------------------------------
 #include "lib/InputSection.hpp"
 #include <memory>
-#include <unordered_set>
 #include <vector>
 #include <elf.h>
 //---------------------------------------------------------------------------
@@ -12,8 +11,14 @@ namespace cppld {
 /// Handles the information associated with a section
 struct SectionInfo {
     //---------------------------------------------------------------------------
+    /// Merges input section at srcIndex into section at destIndex
+    bool mergeSections(size_t destIndex, size_t srcIndex);
+    //---------------------------------------------------------------------------
     /// Input sections that will form an output section
     std::vector<std::shared_ptr<InputSection>> inSects;
+    //---------------------------------------------------------------------------
+    /// Mapping of flags to index of previously seen merge input sections
+    std::unordered_multimap<Elf64_Xword, size_t> mergeOptions;
     //---------------------------------------------------------------------------
     /// Flags of the section, obtained by AND across all input sections that end up in it
     Elf64_Xword flags;
@@ -38,26 +43,6 @@ struct SectionInfo {
     bool writeOutput(FDWrapper& outFile, Elf64_Shdr& outShdr, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset);
     //---------------------------------------------------------------------------
 };
-//---------------------------------------------------------------------------
-/// Holds the information associated with a section that has the SHF_MERGE flag
-/*struct MergeSectionInfo : public SectionInfo {
-    //---------------------------------------------------------------------------
-    /// The size of each entry, has to be uniform for all input sections
-    Elf64_Xword entsize;
-    //---------------------------------------------------------------------------
-    /// The entries which have been merged, each one stored as a vector of char
-    std::vector<std::vector<char>> mergedEntries;
-    //---------------------------------------------------------------------------
-    MergeSectionInfo() = default;
-    //---------------------------------------------------------------------------
-    MergeSectionInfo(Elf64_Xword flags, Elf64_Word type, Elf64_Xword entsize) : SectionInfo(flags, type), entsize(entsize) {}
-    //---------------------------------------------------------------------------
-    void iterateInputSections(std::string& sectionName, size_t index) override;
-    //---------------------------------------------------------------------------
-    /// Writes a single output section to the file
-    bool writeOutput(FDWrapper& outFile, Elf64_Shdr& outShdr, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset) override;
-    //---------------------------------------------------------------------------
-};*/
 //---------------------------------------------------------------------------
 } // namespace cppld
 //---------------------------------------------------------------------------
