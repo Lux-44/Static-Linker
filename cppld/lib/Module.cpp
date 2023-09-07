@@ -23,20 +23,20 @@ size_t getStringLength(const char* strTab, Elf64_Word index, Elf64_Xword strTabL
 //---------------------------------------------------------------------------
 /// Implementation of Module
 //---------------------------------------------------------------------------
-bool Module::extractShdrTabSymTab() {
+bool Module::extractShdrTabSymTab()
+// Copy section header table and symbol table for later use
+{
     const Elf64_Ehdr* header{reinterpret_cast<const Elf64_Ehdr*>(getRawAccess())};
-
     // Allocate memory for the section header table since it may not be aligned correctly
     size_t shdrTabSize{static_cast<size_t>(header->e_shentsize * header->e_shnum)};
     shdrTab = TempMemory<Elf64_Shdr>{shdrTabSize};
-
     shdrTab.copyInto(getRawAccess() + header->e_shoff, shdrTabSize);
 
+    // Get the first symbol table found, if a file has more than one (illegal), it will be ignored
     for (size_t i{0}; i < header->e_shnum; ++i) {
         if (shdrTab[i].sh_type == SHT_SYMTAB) {
             symTabHdr = shdrTab[i];
             strTabHdr = shdrTab[shdrTab[i].sh_link];
-
             // Allocate properly aligned memory for the symbol table
             symTab = TempMemory<Elf64_Sym>{symTabHdr.sh_size};
             symTab.copyInto(getRawAccess() + symTabHdr.sh_offset, symTabHdr.sh_size);

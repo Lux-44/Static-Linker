@@ -30,7 +30,7 @@ bool SectionInfo::writeOutput(FDWrapper& outFile, Elf64_Shdr& outShdr, GlobalOff
 // Writes a single output section to the file
 {
     // Set offset according to shdr
-    lseek(outFile.fd, outShdr.sh_offset, SEEK_SET);
+    lseek(outFile.fd, static_cast<long>(outShdr.sh_offset), SEEK_SET);
     // Iterate over input sections
     for (auto& inSect : inSects) {
         assert(inSect->module.lock());

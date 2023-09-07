@@ -20,53 +20,6 @@ bool checkFlags(Elf64_Xword flags)
 //---------------------------------------------------------------------------
 } // namespace
 //---------------------------------------------------------------------------
-/*bool SectionTable::addInputSection(std::shared_ptr<InputSection>& section, std::string& sectionName)
-// Adds the section, returns false on incompatible flags
-{
-    if (!sectionMapping.contains(sectionName)) {
-        if ((section->sectionHdr.sh_flags & SHF_MERGE) != 0) {
-            // Adding a new merge section
-            sectionMapping[sectionName] = std::make_unique<MergeSectionInfo>(section->sectionHdr.sh_flags, section->sectionHdr.sh_type, section->sectionHdr.sh_entsize);
-            sectionMapping[sectionName]->inSects.emplace_back(section);
-            // Check if entry size 1 in case of string
-            if ((section->sectionHdr.sh_flags & SHF_STRINGS) != 0 && section->sectionHdr.sh_entsize != 1) {
-                std::cerr << "ERROR: string sections with character size " << section->sectionHdr.sh_entsize << " is not supported, cannot merge section " << sectionName << std::endl;
-                return false;
-            }
-        } else {
-            // Adding a new section
-            sectionMapping[sectionName] = std::make_unique<SectionInfo>(section->sectionHdr.sh_flags, section->sectionHdr.sh_type);
-            sectionMapping[sectionName]->inSects.emplace_back(section);
-        }
-        return true;
-    } else if (section->sectionHdr.sh_flags == sectionMapping[sectionName]->flags) {
-        if ((section->sectionHdr.sh_flags & SHF_MERGE) != 0) {
-            // Matching flags guarantees both are merge, if one is strings, the other is also
-            // Check if entry sizes match
-            if (section->sectionHdr.sh_entsize != dynamic_cast<MergeSectionInfo&>(*sectionMapping[sectionName]).entsize) {
-                // Incompatible entry sizes
-                std::cerr << "ERROR: incompatible entry sizes " << section->sectionHdr.sh_entsize << " and " << dynamic_cast<MergeSectionInfo&>(*sectionMapping[sectionName]).entsize << " in section " << sectionName << std::endl;
-                return false;
-            }
-            // Check if entry size 1 in case of string
-            if ((section->sectionHdr.sh_flags & SHF_STRINGS) != 0 && section->sectionHdr.sh_entsize != 1) {
-                std::cerr << "ERROR: string sections with character size " << section->sectionHdr.sh_entsize << " is not supported, cannot merge section " << sectionName << std::endl;
-                return false;
-            }
-            sectionMapping[sectionName]->inSects.emplace_back(section);
-
-        } else {
-            // If section is in output and flags match
-            sectionMapping[sectionName]->inSects.emplace_back(section);
-        }
-        return true;
-    } else {
-        // Incompatible flags
-        std::cerr << "ERROR: incompatible flags in section " << sectionName << std::endl;
-        return false;
-    }
-}*/
-//---------------------------------------------------------------------------
 bool SectionTable::addInputSection(std::shared_ptr<InputSection>& section, std::string& sectionName)
 // Adds the section, returns false on incompatible flags
 {
@@ -77,27 +30,27 @@ bool SectionTable::addInputSection(std::shared_ptr<InputSection>& section, std::
     if (!sectionMapping.contains(sectionName)) {
         // Check if entry size 1 in case of string
         //TODO temporarily disabled
-        /*if ((section->sectionHdr.sh_flags & SHF_MERGE) != 0 && (section->sectionHdr.sh_flags & SHF_STRINGS) != 0 && section->sectionHdr.sh_entsize != 1) {
+        if ((section->sectionHdr.sh_flags & SHF_MERGE) != 0 && (section->sectionHdr.sh_flags & SHF_STRINGS) != 0 && section->sectionHdr.sh_entsize != 1) {
             std::cerr << "ERROR: string sections with character size " << section->sectionHdr.sh_entsize << " is not supported, cannot merge section " << sectionName << std::endl;
             return false;
-        }*/
-        // TODO maybe don't store merge here
-        sectionMapping[sectionName] = std::make_unique<SectionInfo>(section->sectionHdr.sh_flags, section->sectionHdr.sh_type);
-        sectionMapping[sectionName]->inSects.push_back(section);
+        }
+        sectionMapping[sectionName] = SectionInfo{section->sectionHdr.sh_flags, section->sectionHdr.sh_type};
+        sectionMapping[sectionName].inSects.push_back(section);
         return true;
-    } else if ((section->sectionHdr.sh_flags | SHF_MERGE | SHF_STRINGS) == (sectionMapping[sectionName]->flags | SHF_MERGE | SHF_STRINGS)) {
-        // Flags have to match, ignoring differences w.r.t. SHF_MERGE and SHF_STRINGS
+    } else if ((section->sectionHdr.sh_flags | SHF_MERGE | SHF_STRINGS) == (sectionMapping[sectionName].flags | SHF_MERGE | SHF_STRINGS)) {
+        // Flags have to match, ignoring differences w.r.t. SHF_MERGE and SHF_STRINGS for now
         // Check if entry size 1 in case of string
         //TODO temporarily disabled
-        /*if ((section->sectionHdr.sh_flags & SHF_MERGE) != 0 && (section->sectionHdr.sh_flags & SHF_STRINGS) != 0 && section->sectionHdr.sh_entsize != 1) {
+        if ((section->sectionHdr.sh_flags & SHF_MERGE) != 0 && (section->sectionHdr.sh_flags & SHF_STRINGS) != 0 && section->sectionHdr.sh_entsize != 1) {
             std::cerr << "ERROR: string sections with character size " << section->sectionHdr.sh_entsize << " is not supported, cannot merge section " << sectionName << std::endl;
             return false;
-        }*/
-        sectionMapping[sectionName]->inSects.push_back(section);
+        }
+        sectionMapping[sectionName].inSects.push_back(section);
+        sectionMapping[sectionName].flags &= section->sectionHdr.sh_flags;
         return true;
     } else {
         // Incompatible flags
-        std::cerr << "ERROR: incompatible flags " << std::hex << section->sectionHdr.sh_flags << " and " << sectionMapping[sectionName]->flags << " in section " << sectionName << std::endl;
+        std::cerr << "ERROR: incompatible flags " << std::hex << section->sectionHdr.sh_flags << " and " << sectionMapping[sectionName].flags << " in section " << sectionName << std::endl;
         return false;
     }
 }
@@ -232,12 +185,12 @@ void SectionTable::groupSections()
 // Sorts and groups the input sections depending on their flags
 {
     for (auto& it : sectionMapping) {
-        if ((it.second->flags & SHF_TLS) != 0) {
+        if ((it.second.flags & SHF_TLS) != 0) {
             tlsSections.push_back(it.first);
-        } else if ((it.second->flags & SHF_ALLOC) != 0) {
-            if ((it.second->flags & SHF_WRITE) != 0) {
+        } else if ((it.second.flags & SHF_ALLOC) != 0) {
+            if ((it.second.flags & SHF_WRITE) != 0) {
                 dataSections.push_back(it.first);
-            } else if ((it.second->flags & SHF_EXECINSTR) != 0) {
+            } else if ((it.second.flags & SHF_EXECINSTR) != 0) {
                 textSections.push_back(it.first);
             } else {
                 rOnlySections.push_back(it.first);
@@ -252,11 +205,11 @@ void SectionTable::addOutputShdr(std::string& name, std::vector<unsigned char>& 
 // Adds a single output Shdr taking necessary info from the corresponding input section
 {
     // Determine size and alignment
-    sectionMapping[name]->iterateInputSections(name, outputShdrs.size());
+    sectionMapping[name].iterateInputSections(name, outputShdrs.size());
     //iterateInputSections(name, outputShdrs.size());
 
-    outputShdrs[name] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), sectionMapping[name]->type,
-                                   sectionMapping[name]->flags, 0, 0, sectionMapping[name]->size, 0, 0, sectionMapping[name]->align, 0};
+    outputShdrs[name] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), sectionMapping[name].type,
+                                   sectionMapping[name].flags, 0, 0, sectionMapping[name].size, 0, 0, sectionMapping[name].align, 0};
     for (auto& ch : name) {
         shstrtab.push_back(ch);
     }
@@ -372,10 +325,41 @@ bool SectionTable::writeOutputSection(FDWrapper& outFile, std::string& name)
         return true;
     }
     if (globOffTable.gotIndex.empty()) {
-        return sectionMapping[name]->writeOutput(outFile, shdr, globOffTable, 0);
+        return sectionMapping[name].writeOutput(outFile, shdr, globOffTable, 0);
     } else {
-        return sectionMapping[name]->writeOutput(outFile, shdr, globOffTable, outputShdrs[".got"].sh_offset);
+        return sectionMapping[name].writeOutput(outFile, shdr, globOffTable, outputShdrs[".got"].sh_offset);
     }
 }
 //---------------------------------------------------------------------------
+
+/*bool SectionTable::writeOutputSections(FDWrapper& outFile) {
+    for (auto& name : rOnlySections) {
+        if (!writeOutputSection(outFile, name)) {
+            return false;
+        }
+    }
+    for (auto& name : textSections) {
+        if (!writeOutputSection(outFile, name)) {
+            return false;
+        }
+    }
+    for (auto& name : tlsSections) {
+        if (!writeOutputSection(outFile, name)) {
+            return false;
+        }
+    }
+    for (auto& name : dataSections) {
+        if (!writeOutputSection(outFile, name)) {
+            return false;
+        }
+    }
+
+    for (auto& name : noAllocSections) {
+        if (!writeOutputSection(outFile, name)) {
+            return false;
+        }
+    }
+    return true;
+}*/
+
 } // namespace cppld

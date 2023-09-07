@@ -111,11 +111,11 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
 
             case 'z':
                 std::cout << "z " << optarg << std::endl;
-                /*if (std::string_view{optarg} != "now" && std::string_view{optarg} != "noexecstack") {
+                if (std::string_view{optarg} != "now" && std::string_view{optarg} != "noexecstack") {
                     std::cerr << "ERROR: unsupported argument " << optarg << " for -z" << std::endl;
                     errno = EINVAL;
                     return settings;
-                }*/
+                }
                 break;
 
             case '?':

@@ -1,6 +1,7 @@
 #include "lib/OutputManager.hpp"
 #include <cassert>
 #include <iostream>
+#include <thread>
 #include <fcntl.h>
 //---------------------------------------------------------------------------
 namespace cppld {
@@ -22,7 +23,9 @@ void OutputManager::writeShdrs(FDWrapper& outFile)
 // Writes the shdrs to the file
 {
     Elf64_Shdr nullShdr{0, SHT_NULL, 0, 0, 0, 0, 0, 0, 0, 0};
+    //assert(sectionTable.outputShdrs.contains(""));
     write(outFile.fd, &nullShdr, sizeof(Elf64_Shdr));
+    // write(outFile.fd, &sectionTable.outputShdrs[""], sizeof(Elf64_Shdr));
     for (auto& name : sectionTable.rOnlySections) {
         write(outFile.fd, &sectionTable.outputShdrs[name], sizeof(Elf64_Shdr));
     }
@@ -194,14 +197,16 @@ bool OutputManager::writeOutputFile(const std::string& fileName, std::string& en
     lseek(outFile.fd, static_cast<long>(sectionTable.outputShdrs[".shstrtab"].sh_offset), SEEK_SET);
     write(outFile.fd, &shstrtab[0], shstrtab.size());
 
-    off_t shoff{lseek(outFile.fd, 0, SEEK_CUR)};
+    long shoff{lseek(outFile.fd, 0, SEEK_CUR)};
     if (alignof(Elf64_Shdr) != 0 && shoff % alignof(Elf64_Shdr) != 0) {
-        shoff += alignof(Elf64_Shdr) - shoff % alignof(Elf64_Shdr);
+        shoff += static_cast<long>(alignof(Elf64_Shdr)) - shoff % alignof(Elf64_Shdr);
         lseek(outFile.fd, shoff, SEEK_SET);
     }
 
     // Write section headers
     writeShdrs(outFile);
+
+    //TODO join here
 
     // Write ELF header
     writeEhdr(outFile, shoff, entry);

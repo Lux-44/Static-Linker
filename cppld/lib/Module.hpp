@@ -30,9 +30,6 @@ class Module : public std::enable_shared_from_this<Module> {
     /// The file's relocation sections
     std::vector<Elf64_Shdr> relocSections;
     //---------------------------------------------------------------------------
-    /// Copy the symtab into properly aligned memory
-    //    void initSymTab();
-    //---------------------------------------------------------------------------
     /// Processes the local symbols
     bool processLocalSyms(OutputManager& outputManager);
     //---------------------------------------------------------------------------
@@ -63,7 +60,7 @@ class Module : public std::enable_shared_from_this<Module> {
     /// Provides raw pointer access to the mapped memory of this file
     virtual const char* getRawAccess() = 0;
     //---------------------------------------------------------------------------
-    /// Copy shdr table and symbol table for later use
+    /// Copy section header table and symbol table for later use
     bool extractShdrTabSymTab();
     //---------------------------------------------------------------------------
     /// Processes the section header table and extracts individual sections

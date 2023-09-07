@@ -15,7 +15,7 @@ struct SectionInfo {
     /// Input sections that will form an output section
     std::vector<std::shared_ptr<InputSection>> inSects;
     //---------------------------------------------------------------------------
-    /// Flags of the section, SHF_MERGE is set iff this object is of type MergeSectionInfo
+    /// Flags of the section, obtained by AND across all input sections that end up in it
     Elf64_Xword flags;
     //---------------------------------------------------------------------------
     /// Type of the section
@@ -31,13 +31,11 @@ struct SectionInfo {
     //---------------------------------------------------------------------------
     SectionInfo(Elf64_Xword flags, Elf64_Word type) : flags(flags), type(type), size(0), align(0) {}
     //---------------------------------------------------------------------------
-    virtual ~SectionInfo() = default;
-    //---------------------------------------------------------------------------
     /// Assigns offset within output section to input sections
-    virtual void iterateInputSections(std::string& sectionName, size_t index);
+    void iterateInputSections(std::string& sectionName, size_t index);
     //---------------------------------------------------------------------------
     /// Writes a single output section to the file
-    virtual bool writeOutput(FDWrapper& outFile, Elf64_Shdr& outShdr, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset);
+    bool writeOutput(FDWrapper& outFile, Elf64_Shdr& outShdr, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

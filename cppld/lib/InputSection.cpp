@@ -24,7 +24,8 @@ Elf64_Addr performComputation(Elf64_Addr symVal, Elf64_Addr location, bool signe
         }
         return symVal + addend - location;
     }
-    // Shouldn't be reachable, TODO error
+    // Shouldn't be reachable, relocation types are filtered earlier
+    assert(false && "Attempting to compute relocation of unknown or unsupported type");
     return 0;
 }
 //---------------------------------------------------------------------------
@@ -54,6 +55,8 @@ void writeRelocation(uint32_t type, FDWrapper& outFile, Elf64_Addr addend)
         std::memcpy(&value, &addend, sizeof(int32_t));
         write(outFile.fd, &value, sizeof(int32_t));
     }
+    // Shouldn't be reachable, relocation types are filtered earlier
+    assert(false && "Attempting to write relocation of unknown or unsupported type");
 }
 //---------------------------------------------------------------------------
 bool compRelas(Elf64_Rela& rela, Elf64_Rela& relb)
@@ -69,7 +72,7 @@ bool InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64
 {
     // Set the file offset according to the inout section's internal offset
     lseek(outFile.fd, static_cast<long>(shOffset + inSectOffset), SEEK_SET);
-    // Access the mapped memory through the module
+    // Access and write the mapped memory through the module
     if (auto modPtr = module.lock()) {
         write(outFile.fd, modPtr->getRawAccess() + sectionHdr.sh_offset, sectionHdr.sh_size);
     } else {
@@ -78,8 +81,9 @@ bool InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64
     }
     for (size_t i{0}; i < relocations.size(); ++i) {
         // Set initial offset and addend
-        // Addend initially is a 64 signed value but later in the chain is overwritten with a 64 unsigned value
+        // Addend initially is a 64 bit signed value but later in the chain is overwritten with a 64 bit unsigned value
         Elf64_Addr addend;
+        // Sign is stored externally
         bool signedAdd{false};
         if (relocations[i].r_addend < 0) {
             addend = static_cast<Elf64_Addr>(relocations[i].r_addend * -1);

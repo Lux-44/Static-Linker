@@ -74,4 +74,5 @@ void LocalSymbolTable::writeSymTab(FDWrapper& outFile, std::vector<unsigned char
     }
 }
 //---------------------------------------------------------------------------
-}
+} // namespace cppld
+//---------------------------------------------------------------------------

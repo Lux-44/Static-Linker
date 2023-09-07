@@ -29,6 +29,7 @@ class TempMemory {
     /// Frees up memory
     ~TempMemory();
     //---------------------------------------------------------------------------
+    // A TempMemory may be moved
     TempMemory(TempMemory&&) noexcept;
     TempMemory& operator=(TempMemory&& other) noexcept;
     //---------------------------------------------------------------------------
