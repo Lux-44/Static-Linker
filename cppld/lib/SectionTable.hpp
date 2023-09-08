@@ -49,9 +49,9 @@ class SectionTable {
     /// The final output shdrs mapped by their names
     std::unordered_map<std::string, Elf64_Shdr> outputShdrs;
     //---------------------------------------------------------------------------
-    /// A maximum of 6 program headers will be generated and their order is fixed
-    /// Unnecessary headers are indicated by being left default
-    std::array<OutputSegment, 6> pHdrs;
+    /// A maximum of 7 program headers will be generated and their order is fixed
+    /// PHDR, R LOAD for PHDR, (R LOAD), (RE LOAD), (RW LOAD), (R TLS), RW GNU_STACK
+    std::array<OutputSegment, 7> pHdrs;
     //---------------------------------------------------------------------------
     /// The number of actually generated program headers
     size_t phdrNum;

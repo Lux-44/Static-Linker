@@ -133,15 +133,12 @@ bool InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64
 
         // Retrieve symbol value
         Elf64_Addr symVal;
-        if (remainingElements.size() != 0) {
+        if (auto modPtr = module.lock()) {
+            assert(modPtr->symbolRefs.contains(ELF64_R_SYM(relocations[i].r_info)));
+            symVal = modPtr->symbolRefs[ELF64_R_SYM(relocations[i].r_info)]->definition.st_value;
         } else {
-            if (auto modPtr = module.lock()) {
-                assert(modPtr->symbolRefs.contains(ELF64_R_SYM(relocations[i].r_info)));
-                symVal = modPtr->symbolRefs[ELF64_R_SYM(relocations[i].r_info)]->definition.st_value;
-            } else {
-                std::cerr << "ERROR: unable to access symbols when writing section " << outSectName << std::endl;
-                return false;
-            }
+            std::cerr << "ERROR: unable to access symbols when writing section " << outSectName << std::endl;
+            return false;
         }
 
         // Check if GOT relocation
