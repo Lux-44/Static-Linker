@@ -146,7 +146,7 @@ bool Module::processRelocationSection(OutputManager& outputManager, Elf64_Shdr& 
     for (size_t i{0}; i < (sectionHdr.sh_size / sectionHdr.sh_entsize); ++i) {
         if (supportedGOTRelocs.contains(ELF64_R_TYPE(relocMemory[i].r_info))) {
             // Push back mapping of relocation to got index
-            outputManager.sectionTable.globOffTable.gotIndex[outputManager.sectionTable.globOffTable.got.size()] = relocMemory[i];
+            outputManager.sectionTable.globOffTable.gotRelIndex.push_back(GlobalOffsetTable::RelaWrapper{relocMemory[i], outputManager.sectionTable.globOffTable.got.size()});
             // Increase got size
             outputManager.sectionTable.globOffTable.got.push_back(0);
         } else if (supportedRelocs.contains(ELF64_R_TYPE(relocMemory[i].r_info))) {

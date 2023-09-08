@@ -9,10 +9,17 @@
 namespace cppld {
 //---------------------------------------------------------------------------
 /// Handles the information associated with a section
-struct SectionInfo {
+class SectionInfo {
+    //---------------------------------------------------------------------------
+    bool processInSect(size_t i, std::string& sectionName, size_t index);
     //---------------------------------------------------------------------------
     /// Merges input section at srcIndex into section at destIndex
     bool mergeSections(size_t destIndex, size_t srcIndex);
+    //---------------------------------------------------------------------------
+    /// Merges input section at srcIndex into section at destIndex (SHF_STRINGS)
+    bool mergeStringSections(size_t destIndex, size_t srcIndex);
+    //---------------------------------------------------------------------------
+    public:
     //---------------------------------------------------------------------------
     /// Input sections that will form an output section
     std::vector<std::shared_ptr<InputSection>> inSects;
@@ -37,7 +44,7 @@ struct SectionInfo {
     SectionInfo(Elf64_Xword flags, Elf64_Word type) : flags(flags), type(type), size(0), align(0) {}
     //---------------------------------------------------------------------------
     /// Assigns offset within output section to input sections
-    void iterateInputSections(std::string& sectionName, size_t index);
+    bool iterateInputSections(std::string& sectionName, size_t index);
     //---------------------------------------------------------------------------
     /// Writes a single output section to the file
     bool writeOutput(FDWrapper& outFile, Elf64_Shdr& outShdr, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset);

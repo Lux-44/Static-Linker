@@ -46,6 +46,8 @@ void LocalSymbolTable::adjustSymbols(std::unordered_map<std::string, Elf64_Shdr>
                 assert((outputShdrs.contains(".got")) && "ERROR: A symbol _GLOBAL_OFFSET_TABLE_ exists, but no .got section has been generated");
                 std::cout << "Adjusting got sym" << std::endl;
                 symDef->definition.st_value = outputShdrs[".got"].sh_addr;
+                std::cout << "gave got the addr " << outputShdrs[".got"].sh_addr << std::endl;
+
             } else {
                 // Section the symbol used to refer to does not appear in output, becomes abs
                 symDef->definition.st_shndx = SHN_ABS;

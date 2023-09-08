@@ -2,7 +2,6 @@
 #define H_lib_GlobalOffsetTable
 //---------------------------------------------------------------------------
 #include <cstdlib>
-#include <unordered_map>
 #include <vector>
 #include <elf.h>
 //---------------------------------------------------------------------------
@@ -10,11 +9,22 @@ namespace cppld {
 //---------------------------------------------------------------------------
 struct GlobalOffsetTable {
     //---------------------------------------------------------------------------
-    // The global offset table
+    /// Pairs of a relocation and its index in the got
+    struct RelaWrapper {
+        //---------------------------------------------------------------------------
+        Elf64_Rela rela;
+        size_t index;
+
+        bool compRela(const Elf64_Rela& other) const {
+            return rela.r_offset == other.r_offset && rela.r_info == other.r_info && rela.r_addend == other.r_addend;
+        }
+        //---------------------------------------------------------------------------
+    };
+    //---------------------------------------------------------------------------
+    /// The global offset table
     std::vector<Elf64_Addr> got{0, 0};
     //---------------------------------------------------------------------------
-    // Pairs of a got relocation to its index
-    std::unordered_map<size_t, Elf64_Rela> gotIndex;
+    std::vector<RelaWrapper> gotRelIndex;
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

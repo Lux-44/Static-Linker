@@ -12,14 +12,18 @@ Elf64_Addr performComputation(Elf64_Addr symVal, Elf64_Addr location, bool signe
     // Truncation according to type happens later
     if (type == R_X86_64_64 || type == R_X86_64_32 || type == R_X86_64_32S) {
         if (signedAdd) {
+            //     std::cout << "comping " << std::hex << symVal - addend << std::endl;
             return symVal - addend;
         }
+        //   std::cout << "comping " << std::hex << symVal + addend << std::endl;
         return symVal + addend;
     }
     if (type == R_X86_64_PC32 || type == R_X86_64_PLT32) {
         if (signedAdd) {
+            //     std::cout << "comping " << std::hex << symVal << " " << addend << " " << location << std::endl;
             return symVal - addend - location;
         }
+        //   std::cout << "comping " << std::hex << symVal + addend - location << std::endl;
         return symVal + addend - location;
     }
     // Shouldn't be reachable, relocation types are filtered earlier
@@ -31,8 +35,10 @@ Elf64_Addr performGotComputation(Elf64_Addr location, bool signedAdd, Elf64_Addr
 // Apply the computation for a GOT relocation
 {
     if (signedAdd) {
+        //   std::cout << "comping " << std::hex << gotInd + gotOffset - addend - location << std::endl;
         return gotInd + gotOffset - addend - location;
     }
+    // std::cout << "comping " << std::hex << gotInd + gotOffset + addend - location << std::endl;
     return gotInd + gotOffset + addend - location;
 }
 //---------------------------------------------------------------------------
@@ -40,12 +46,14 @@ void writeRelocation(uint32_t type, FDWrapper& outFile, Elf64_Addr addend)
 // Truncate and reinterpret the value according to type of last relocation of the chain
 {
     if (type == R_X86_64_64) {
+        //  std::cout << "writing " << std::hex << addend << std::endl;
         write(outFile.fd, &addend, sizeof(Elf64_Addr));
         return;
     }
     if (type == R_X86_64_32 || type == R_X86_64_PC32 || type == R_X86_64_PLT32 || type == R_X86_64_REX_GOTPCRELX || type == R_X86_64_GOTPCRELX || type == R_X86_64_GOTPCREL) {
         uint32_t value{0};
         std::memcpy(&value, &addend, sizeof(uint32_t));
+        //std::cout << "writing " << std::hex << value << std::endl;
         write(outFile.fd, &value, sizeof(uint32_t));
         return;
     }
@@ -53,6 +61,7 @@ void writeRelocation(uint32_t type, FDWrapper& outFile, Elf64_Addr addend)
         /// Initialize with all 1s for sign-extension
         int32_t value{-1};
         std::memcpy(&value, &addend, sizeof(int32_t));
+        //std::cout << "writing " << std::hex << value << std::endl;
         write(outFile.fd, &value, sizeof(int32_t));
         return;
     }
@@ -60,14 +69,109 @@ void writeRelocation(uint32_t type, FDWrapper& outFile, Elf64_Addr addend)
     assert(false && "ERROR: attempting to write relocation of unknown or unsupported type");
 }
 //---------------------------------------------------------------------------
-bool compRelas(Elf64_Rela& rela, Elf64_Rela& relb)
-// Returns true iff the rela entries are equal
-{
-    return rela.r_addend == relb.r_addend && rela.r_info == relb.r_info && rela.r_offset == relb.r_offset;
-}
-//---------------------------------------------------------------------------
 } // namespace
 //---------------------------------------------------------------------------
+bool InputSection::writeSection(FDWrapper& outFile, Elf64_Off outSectOffset) {
+    if (remainingElements.size() != 0) {
+        // Set the file offset according to the inout section's internal offset
+        lseek(outFile.fd, static_cast<long>(outSectOffset + inSectOffset), SEEK_SET);
+        // Write the elements that have not been merged into another input section
+        write(outFile.fd, &remainingElements[0], remainingElements.size());
+    } else {
+        // Set the file offset according to the inout section's internal offset
+        lseek(outFile.fd, static_cast<long>(outSectOffset + inSectOffset), SEEK_SET);
+        // Access and write the mapped memory through the module
+        if (auto modPtr = module.lock()) {
+            write(outFile.fd, modPtr->getRawAccess() + sectionHdr.sh_offset, sectionHdr.sh_size);
+        } else {
+            std::cerr << "ERROR: unable to access memory when writing section " << outSectName << std::endl;
+            return false;
+        }
+    }
+    return true;
+}
+//---------------------------------------------------------------------------
+bool InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64_Off outSectOffset, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset)
+// Write this input section into the output and perform its relocations
+{
+    if (!writeSection(outFile, outSectOffset)) {
+        return false;
+    }
+
+    for (size_t i{0}; i < relocations.size(); ++i) {
+        //  std::cout << "reloc offs " << std::hex << relocations[i].r_offset << " info " << relocations[i].r_info << " add " << relocations[i].r_addend << std::endl;
+        // Addend initially is a 64 bit signed value but later in the chain is overwritten with a 64 bit unsigned value
+        Elf64_Addr addend;
+        // Sign is stored externally
+        bool signedAdd{false};
+        if (relocations[i].r_addend < 0) {
+            addend = static_cast<Elf64_Addr>(relocations[i].r_addend * -1);
+            signedAdd = true;
+        } else {
+            addend = static_cast<Elf64_Addr>(relocations[i].r_addend);
+        }
+
+        Elf64_Addr rOffset{relocations[i].r_offset};
+        // Obtain location within the section
+        Elf64_Addr inSectLoc;
+        if (remainingElements.size() != 0) {
+            // Get the next smaller offset that will be in merge record
+            auto recordKey{rOffset - rOffset % sectionHdr.sh_entsize};
+            // Reference is either within this input section or before, never after
+            assert(mergeRecords[recordKey] < inSectOffset + mergeRecords.size());
+            // Check if it is in my input section or other
+            if (mergeRecords[recordKey] >= inSectOffset) {
+                // Is in the same input section
+                inSectLoc = inSectOffset + relocations[i].r_offset;
+            } else {
+                // Is in a different input section
+                inSectLoc = mergeRecords[recordKey] + rOffset % sectionHdr.sh_entsize;
+            }
+        } else {
+            inSectLoc = inSectOffset + relocations[i].r_offset;
+        }
+
+        // Retrieve symbol value
+        Elf64_Addr symVal;
+        if (remainingElements.size() != 0) {
+        } else {
+            if (auto modPtr = module.lock()) {
+                assert(modPtr->symbolRefs.contains(ELF64_R_SYM(relocations[i].r_info)));
+                symVal = modPtr->symbolRefs[ELF64_R_SYM(relocations[i].r_info)]->definition.st_value;
+            } else {
+                std::cerr << "ERROR: unable to access symbols when writing section " << outSectName << std::endl;
+                return false;
+            }
+        }
+
+        // Check if GOT relocation
+        if (ELF64_R_TYPE(relocations[i].r_info) == R_X86_64_REX_GOTPCRELX || ELF64_R_TYPE(relocations[i].r_info) == R_X86_64_GOTPCREL || ELF64_R_TYPE(relocations[i].r_info) == R_X86_64_GOTPCRELX) {
+            size_t gotInd{0};
+            for (auto& it : globOffTable.gotRelIndex) {
+                if (it.compRela(relocations[i])) {
+                    gotInd = it.index;
+                }
+            }
+            assert(gotInd != 0);
+            // Write adress of symbol into the global offset table
+            std::cout << "got " << std::hex << gotInd << "  " << symVal << std::endl;
+            globOffTable.got[gotInd] = symVal;
+            // Perform computation for GOT relocations
+            addend = performGotComputation(shAddr + inSectLoc, signedAdd, addend, gotInd, gotOffset);
+        } else {
+            // Perform computation
+            addend = performComputation(symVal, shAddr + inSectLoc, signedAdd, addend, ELF64_R_TYPE(relocations[i].r_info));
+        }
+
+        // Write relocation
+        //   std::cout << "setting lseek to " << std::hex << static_cast<long>(outSectOffset + inSectLoc) << std::endl;
+        lseek(outFile.fd, static_cast<long>(outSectOffset + inSectLoc), SEEK_SET);
+
+        writeRelocation(ELF64_R_TYPE(relocations[i].r_info), outFile, addend);
+    }
+    return true;
+}
+/*
 bool InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64_Off outSectOffset, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset)
 // Write this input section into the output and perform its relocations
 {
@@ -93,6 +197,7 @@ bool InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64
             addend = static_cast<Elf64_Addr>(relocations[i].r_addend);
         }
 
+        //TODO update properly
         Elf64_Addr offset{relocations[i].r_offset};
 
         // Iterate through following relocs
@@ -128,10 +233,11 @@ bool InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64
 
             } else {
                 // Different offset, needs to be applied by itself
+                offset = relocations[i].r_offset;
                 --i;
                 // Go back to last relocation of chain and write the relocation
                 //     std::cout << "setting lseek to " << std::hex << static_cast<long>(shOffset + inSectOffset + offset) << std::endl;
-                lseek(outFile.fd, static_cast<long>(outSectOffset + inSectOffset + offset), SEEK_SET);
+                lseek(outFile.fd, static_cast<long>(outSectOffset + inSectOffset + relocations[i].r_offset), SEEK_SET);
                 writeRelocation(ELF64_R_TYPE(relocations[i].r_info), outFile, addend);
                 break;
             }
@@ -139,7 +245,7 @@ bool InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64
             if (i == relocations.size() - 1) {
                 //    std::cout << "rinfo " << std::hex << relocations[i].r_info << std::endl;
                 //  std::cout << "setting lseek to " << std::hex << static_cast<long>(shOffset + inSectOffset + offset) << std::endl;
-                lseek(outFile.fd, static_cast<long>(outSectOffset + inSectOffset + offset), SEEK_SET);
+                lseek(outFile.fd, static_cast<long>(outSectOffset + inSectOffset + relocations[i].r_offset), SEEK_SET);
                 writeRelocation(ELF64_R_TYPE(relocations[i].r_info), outFile, addend);
                 break;
             } else {
@@ -148,6 +254,7 @@ bool InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64
         }
     }
     return true;
-}
+}*/
+
 //---------------------------------------------------------------------------
 } // namespace cppld

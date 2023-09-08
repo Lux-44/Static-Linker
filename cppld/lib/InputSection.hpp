@@ -38,11 +38,10 @@ struct InputSection {
     size_t outSectIndex;
     //---------------------------------------------------------------------------
     /// Only filled if this input section is merged into another
-    ///TODO bad idea, to map to insect offset too, since accessing in memory that only has this input section
     /// Holds for each element the mapping of its original offset (r_offset) to its new offset (new inSectOffset+new offset)
     std::unordered_map<Elf64_Off, Elf64_Off> mergeRecords;
     /// If this section has been merged into another, all elements that remain in this section
-    std::vector<char> mergedElements;
+    std::vector<char> remainingElements;
     //TempMemory<char> mergedElements;
     //---------------------------------------------------------------------------
     InputSection(Elf64_Shdr& sectionHdr, const std::shared_ptr<Module>& module) : sectionHdr(sectionHdr), module(module), inSectOffset(0), outSectIndex(0) {}
@@ -52,6 +51,8 @@ struct InputSection {
     InputSection& operator=(InputSection&& other) noexcept = delete;
     InputSection(const InputSection&) = delete;
     InputSection& operator=(const InputSection&) = delete;
+    //---------------------------------------------------------------------------
+    bool writeSection(FDWrapper& outFile, Elf64_Off outSectOffset);
     //---------------------------------------------------------------------------
     /// Write this input section into the output and perform its relocations
     bool writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64_Off shOffset, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset);

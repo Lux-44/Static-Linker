@@ -230,7 +230,7 @@ void SectionTable::generatePhdrs()
         ++phdrNum;
     }
     // RW LOAD segment, data, includes tls and .got
-    if (!(dataSections.empty() && tlsSections.empty() && globOffTable.gotIndex.empty())) {
+    if (!(dataSections.empty() && tlsSections.empty() && globOffTable.gotRelIndex.empty())) {
         // GOT section needs separate writing and is thus handled independently
         std::vector<std::string> tlsdata = tlsSections;
         tlsdata.insert(tlsdata.end(), dataSections.begin(), dataSections.end());
@@ -286,7 +286,7 @@ void SectionTable::assignAddresses()
         }
     }
     // Check if there is a .got section to process
-    if (!globOffTable.gotIndex.empty()) {
+    if (!globOffTable.gotRelIndex.empty()) {
         std::cout << "hi I assign got offsets" << std::endl;
         assignSectionsLoad(vaddr, std::vector<std::string>{".got"}, offset);
         //Adjust sizes of the segment
@@ -324,7 +324,7 @@ bool SectionTable::writeOutputSection(FDWrapper& outFile, std::string& name)
     if (shdr.sh_type == SHT_NOBITS) {
         return true;
     }
-    if (globOffTable.gotIndex.empty()) {
+    if (globOffTable.gotRelIndex.empty()) {
         return sectionMapping[name].writeOutput(outFile, shdr, globOffTable, 0);
     } else {
         return sectionMapping[name].writeOutput(outFile, shdr, globOffTable, outputShdrs[".got"].sh_offset);

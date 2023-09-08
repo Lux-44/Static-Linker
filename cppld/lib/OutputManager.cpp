@@ -102,10 +102,10 @@ void OutputManager::generateShdrs()
     }
 
     // Header for GOT only if at least one relocation requires it
-    if (!sectionTable.globOffTable.gotIndex.empty()) {
+    if (!sectionTable.globOffTable.gotRelIndex.empty()) {
         std::cout << "haiii we need a got" << std::endl;
         // Add a symbol that points to the .got
-        std::string gotSymName{"_GLOBAL_OFFSET_TABLE"};
+        std::string gotSymName{"_GLOBAL_OFFSET_TABLE_"};
         Elf64_Sym gotSym{0, ELF64_ST_INFO(STB_LOCAL, STT_OBJECT), STV_DEFAULT, static_cast<Elf64_Half>(sectionTable.outputShdrs.size()), 0, sectionTable.globOffTable.got.size()};
         std::shared_ptr<InputSection> sectPtr;
         locSymTable.addSymbol(gotSymName, gotSym, sectPtr);
