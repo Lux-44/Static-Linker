@@ -267,7 +267,9 @@ int Linker::link(int argc, char** argv)
             std::cerr << "ERROR: fatal error detected while scanning relocations" << std::endl;
             return 1;
         }
-        outputManager.generateShdrs();
+        if (!outputManager.generateShdrs()) {
+            return 1;
+        }
         outputManager.sectionTable.generatePhdrs();
         outputManager.sectionTable.assignAddresses();
         //TODO here is where merging takes place

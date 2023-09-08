@@ -201,12 +201,13 @@ void SectionTable::groupSections()
     }
 }
 //---------------------------------------------------------------------------
-void SectionTable::addOutputShdr(std::string& name, std::vector<unsigned char>& shstrtab)
+bool SectionTable::addOutputShdr(std::string& name, std::vector<unsigned char>& shstrtab)
 // Adds a single output Shdr taking necessary info from the corresponding input section
 {
     // Determine size and alignment
-    sectionMapping[name].iterateInputSections(name, outputShdrs.size());
-    //iterateInputSections(name, outputShdrs.size());
+    if (!sectionMapping[name].iterateInputSections(name, outputShdrs.size())) {
+        return false;
+    }
 
     outputShdrs[name] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), sectionMapping[name].type,
                                    sectionMapping[name].flags, 0, 0, sectionMapping[name].size, 0, 0, sectionMapping[name].align, 0};
@@ -214,6 +215,7 @@ void SectionTable::addOutputShdr(std::string& name, std::vector<unsigned char>& 
         shstrtab.push_back(ch);
     }
     shstrtab.push_back('\0');
+    return true;
 }
 //---------------------------------------------------------------------------
 void SectionTable::generatePhdrs()

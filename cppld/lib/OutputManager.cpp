@@ -81,7 +81,7 @@ bool OutputManager::writeEhdr(FDWrapper& outFile, size_t shoff, std::string& ent
     return true;
 }
 //---------------------------------------------------------------------------
-void OutputManager::generateShdrs()
+bool OutputManager::generateShdrs()
 // Generates the output section headers, requires information from the symbol tables
 {
     // Generate shdrs in order
@@ -89,16 +89,24 @@ void OutputManager::generateShdrs()
     sectionTable.outputShdrs[""] = Elf64_Shdr{0, SHT_NULL, 0, 0, 0, 0, 0, 0, 0, 0};
 
     for (auto& name : sectionTable.rOnlySections) {
-        sectionTable.addOutputShdr(name, shstrtab);
+        if (!sectionTable.addOutputShdr(name, shstrtab)) {
+            return false;
+        }
     }
     for (auto& name : sectionTable.textSections) {
-        sectionTable.addOutputShdr(name, shstrtab);
+        if (!sectionTable.addOutputShdr(name, shstrtab)) {
+            return false;
+        }
     }
     for (auto& name : sectionTable.tlsSections) {
-        sectionTable.addOutputShdr(name, shstrtab);
+        if (!sectionTable.addOutputShdr(name, shstrtab)) {
+            return false;
+        }
     }
     for (auto& name : sectionTable.dataSections) {
-        sectionTable.addOutputShdr(name, shstrtab);
+        if (!sectionTable.addOutputShdr(name, shstrtab)) {
+            return false;
+        }
     }
 
     // Header for GOT only if at least one relocation requires it
@@ -117,7 +125,9 @@ void OutputManager::generateShdrs()
     }
 
     for (auto& name : sectionTable.noAllocSections) {
-        sectionTable.addOutputShdr(name, shstrtab);
+        if (!sectionTable.addOutputShdr(name, shstrtab)) {
+            return false;
+        }
     }
     // Header for .symtab
     Elf64_Word strtabInd{static_cast<Elf64_Word>(sectionTable.outputShdrs.size() + 1)};
@@ -132,6 +142,7 @@ void OutputManager::generateShdrs()
     std::string shstrtabName{".shstrtab"};
     sectionTable.outputShdrs[shstrtabName] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_STRTAB, 0, 0, 0, shstrtab.size() + 10, 0, 0, 1, 0};
     concatVectorString(shstrtab, shstrtabName);
+    return true;
 }
 //---------------------------------------------------------------------------
 void OutputManager::adjustSymbols()
