@@ -11,9 +11,6 @@ namespace cppld {
 /// Stores and handles the information needed to construct the output file
 class OutputManager {
     //---------------------------------------------------------------------------
-    /// Writes the shdrs to the file
-    void writeShdrs(FDWrapper& outFile);
-    //---------------------------------------------------------------------------
     /// Generates and writes the ELF header of the file
     bool writeEhdr(FDWrapper& outFile, size_t shoff, std::string& entry);
     //---------------------------------------------------------------------------

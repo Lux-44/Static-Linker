@@ -19,39 +19,6 @@ void concatVectorString(std::vector<unsigned char>& vec, std::string& str)
 //---------------------------------------------------------------------------
 } // namespace
 //---------------------------------------------------------------------------
-void OutputManager::writeShdrs(FDWrapper& outFile)
-// Writes the shdrs to the file
-{
-    Elf64_Shdr nullShdr{0, SHT_NULL, 0, 0, 0, 0, 0, 0, 0, 0};
-    //assert(sectionTable.outputShdrs.contains(""));
-    write(outFile.fd, &nullShdr, sizeof(Elf64_Shdr));
-    // write(outFile.fd, &sectionTable.outputShdrs[""], sizeof(Elf64_Shdr));
-    for (auto& name : sectionTable.rOnlySections) {
-        write(outFile.fd, &sectionTable.outputShdrs[name], sizeof(Elf64_Shdr));
-    }
-    for (auto& name : sectionTable.textSections) {
-        write(outFile.fd, &sectionTable.outputShdrs[name], sizeof(Elf64_Shdr));
-    }
-    for (auto& name : sectionTable.tlsSections) {
-        write(outFile.fd, &sectionTable.outputShdrs[name], sizeof(Elf64_Shdr));
-    }
-    for (auto& name : sectionTable.dataSections) {
-        write(outFile.fd, &sectionTable.outputShdrs[name], sizeof(Elf64_Shdr));
-    }
-    if (sectionTable.outputShdrs.contains(".got")) {
-        write(outFile.fd, &sectionTable.outputShdrs[".got"], sizeof(Elf64_Shdr));
-    }
-    for (auto& name : sectionTable.noAllocSections) {
-        write(outFile.fd, &sectionTable.outputShdrs[name], sizeof(Elf64_Shdr));
-    }
-    assert((sectionTable.outputShdrs.contains(".symtab")) && "No shdr .symtab found");
-    write(outFile.fd, &sectionTable.outputShdrs[".symtab"], sizeof(Elf64_Shdr));
-    assert((sectionTable.outputShdrs.contains(".strtab")) && "No shdr .strtab found");
-    write(outFile.fd, &sectionTable.outputShdrs[".strtab"], sizeof(Elf64_Shdr));
-    assert((sectionTable.outputShdrs.contains(".shstrtab")) && "No shdr .shstrtab found");
-    write(outFile.fd, &sectionTable.outputShdrs[".shstrtab"], sizeof(Elf64_Shdr));
-}
-//---------------------------------------------------------------------------
 bool OutputManager::writeEhdr(FDWrapper& outFile, size_t shoff, std::string& entry)
 // Generates and writes the ELF header of the file
 {
@@ -222,9 +189,7 @@ bool OutputManager::writeOutputFile(const std::string& fileName, std::string& en
     }
 
     // Write section headers
-    writeShdrs(outFile);
-
-    //TODO join here
+    sectionTable.writeShdrs(outFile);
 
     // Write ELF header
     return writeEhdr(outFile, shoff, entry);

@@ -1,5 +1,5 @@
-#ifndef H_lib_SectionInfo
-#define H_lib_SectionInfo
+#ifndef H_lib_OutputSection
+#define H_lib_OutputSection
 //---------------------------------------------------------------------------
 #include "lib/InputSection.hpp"
 #include <memory>
@@ -9,7 +9,7 @@
 namespace cppld {
 //---------------------------------------------------------------------------
 /// Handles the information associated with a section
-class SectionInfo {
+class OutputSection {
     //---------------------------------------------------------------------------
     bool processInSect(size_t i, std::string& sectionName, size_t index);
     //---------------------------------------------------------------------------
@@ -39,9 +39,9 @@ class SectionInfo {
     /// Max alignment requirement of input sections
     Elf64_Xword align;
     //---------------------------------------------------------------------------
-    SectionInfo() = default;
+    OutputSection() = default;
     //---------------------------------------------------------------------------
-    SectionInfo(Elf64_Xword flags, Elf64_Word type) : flags(flags), type(type), size(0), align(0) {}
+    OutputSection(Elf64_Xword flags, Elf64_Word type) : flags(flags), type(type), size(0), align(0) {}
     //---------------------------------------------------------------------------
     /// Assigns offset within output section to input sections
     bool iterateInputSections(std::string& sectionName, size_t index);

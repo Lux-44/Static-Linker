@@ -1,4 +1,4 @@
-#include "lib/SectionInfo.hpp"
+#include "lib/OutputSection.hpp"
 #include "lib/Module.hpp"
 #include "lib/TempMemory.hpp"
 #include <cassert>
@@ -23,7 +23,7 @@ size_t getStringLength(const char* section, size_t index, size_t sectionLen)
 //---------------------------------------------------------------------------
 } // namespace
 //---------------------------------------------------------------------------
-bool SectionInfo::mergeStringSections(size_t destIndex, size_t srcIndex)
+bool OutputSection::mergeStringSections(size_t destIndex, size_t srcIndex)
 // Merges input section at srcIndex into section at destIndex (SHF_STRINGS)
 {
     assert(destIndex != srcIndex);
@@ -86,7 +86,7 @@ bool SectionInfo::mergeStringSections(size_t destIndex, size_t srcIndex)
     return true;
 }
 //---------------------------------------------------------------------------
-bool SectionInfo::mergeSections(size_t destIndex, size_t srcIndex)
+bool OutputSection::mergeSections(size_t destIndex, size_t srcIndex)
 // Merges input section at srcIndex into section at destIndex
 {
     assert(destIndex != srcIndex);
@@ -135,7 +135,7 @@ bool SectionInfo::mergeSections(size_t destIndex, size_t srcIndex)
     return true;
 }
 //---------------------------------------------------------------------------
-bool SectionInfo::processInSect(size_t i, std::string& sectionName, size_t index) {
+bool OutputSection::processInSect(size_t i, std::string& sectionName, size_t index) {
     auto& inSect{*(inSects[i])};
     // Update alignment of the output section
     if (inSect.sectionHdr.sh_addralign > align) {
@@ -188,7 +188,7 @@ bool SectionInfo::processInSect(size_t i, std::string& sectionName, size_t index
     return true;
 }
 //---------------------------------------------------------------------------
-bool SectionInfo::iterateInputSections(std::string& sectionName, size_t index)
+bool OutputSection::iterateInputSections(std::string& sectionName, size_t index)
 // Assigns offset within output section to input sections
 {
     for (size_t i{0}; i < inSects.size(); ++i) {
@@ -199,7 +199,7 @@ bool SectionInfo::iterateInputSections(std::string& sectionName, size_t index)
     return true;
 }
 //---------------------------------------------------------------------------
-bool SectionInfo::writeOutput(FDWrapper& outFile, Elf64_Shdr& outShdr, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset)
+bool OutputSection::writeOutput(FDWrapper& outFile, Elf64_Shdr& outShdr, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset)
 // Writes a single output section to the file
 {
     // Set offset according to shdr

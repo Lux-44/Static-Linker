@@ -34,7 +34,7 @@ bool SectionTable::addInputSection(std::shared_ptr<InputSection>& section, std::
             std::cerr << "ERROR: string sections with character size " << section->sectionHdr.sh_entsize << " is not supported, cannot merge section " << sectionName << std::endl;
             return false;
         }*/
-        sectionMapping[sectionName] = SectionInfo{section->sectionHdr.sh_flags, section->sectionHdr.sh_type};
+        sectionMapping[sectionName] = OutputSection{section->sectionHdr.sh_flags, section->sectionHdr.sh_type};
         sectionMapping[sectionName].inSects.push_back(section);
         return true;
     } else if ((section->sectionHdr.sh_flags | SHF_MERGE | SHF_STRINGS) == (sectionMapping[sectionName].flags | SHF_MERGE | SHF_STRINGS)) {
@@ -427,35 +427,37 @@ bool SectionTable::writeOutputSection(FDWrapper& outFile, std::string& name)
     }
 }
 //---------------------------------------------------------------------------
-
-/*bool SectionTable::writeOutputSections(FDWrapper& outFile) {
+void SectionTable::writeShdrs(FDWrapper& outFile)
+// Writes the shdrs to the file
+{
+    //Elf64_Shdr nullShdr{0, SHT_NULL, 0, 0, 0, 0, 0, 0, 0, 0};
+    assert(outputShdrs.contains(""));
+    //write(outFile.fd, &nullShdr, sizeof(Elf64_Shdr));
+    write(outFile.fd, &outputShdrs[""], sizeof(Elf64_Shdr));
     for (auto& name : rOnlySections) {
-        if (!writeOutputSection(outFile, name)) {
-            return false;
-        }
+        write(outFile.fd, &outputShdrs[name], sizeof(Elf64_Shdr));
     }
     for (auto& name : textSections) {
-        if (!writeOutputSection(outFile, name)) {
-            return false;
-        }
+        write(outFile.fd, &outputShdrs[name], sizeof(Elf64_Shdr));
     }
     for (auto& name : tlsSections) {
-        if (!writeOutputSection(outFile, name)) {
-            return false;
-        }
+        write(outFile.fd, &outputShdrs[name], sizeof(Elf64_Shdr));
     }
     for (auto& name : dataSections) {
-        if (!writeOutputSection(outFile, name)) {
-            return false;
-        }
+        write(outFile.fd, &outputShdrs[name], sizeof(Elf64_Shdr));
     }
-
+    if (outputShdrs.contains(".got")) {
+        write(outFile.fd, &outputShdrs[".got"], sizeof(Elf64_Shdr));
+    }
     for (auto& name : noAllocSections) {
-        if (!writeOutputSection(outFile, name)) {
-            return false;
-        }
+        write(outFile.fd, &outputShdrs[name], sizeof(Elf64_Shdr));
     }
-    return true;
-}*/
-
+    assert((outputShdrs.contains(".symtab")) && "No shdr .symtab found");
+    write(outFile.fd, &outputShdrs[".symtab"], sizeof(Elf64_Shdr));
+    assert((outputShdrs.contains(".strtab")) && "No shdr .strtab found");
+    write(outFile.fd, &outputShdrs[".strtab"], sizeof(Elf64_Shdr));
+    assert((outputShdrs.contains(".shstrtab")) && "No shdr .shstrtab found");
+    write(outFile.fd, &outputShdrs[".shstrtab"], sizeof(Elf64_Shdr));
+}
+//---------------------------------------------------------------------------
 } // namespace cppld

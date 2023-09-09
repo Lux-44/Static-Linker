@@ -3,8 +3,8 @@
 //---------------------------------------------------------------------------
 #include "lib/FDWrapper.hpp"
 #include "lib/GlobalOffsetTable.hpp"
+#include "lib/OutputSection.hpp"
 #include "lib/OutputSegment.hpp"
-#include "lib/SectionInfo.hpp"
 #include <array>
 #include <unordered_map>
 //---------------------------------------------------------------------------
@@ -18,7 +18,7 @@ class SectionTable {
     static const Elf64_Xword pageSize{0x1000};
     //---------------------------------------------------------------------------
     /// Mapping of all output section names to their input sections
-    std::unordered_map<std::string, SectionInfo> sectionMapping;
+    std::unordered_map<std::string, OutputSection> sectionMapping;
     //---------------------------------------------------------------------------
     /// Adds the section, returns false on incompatible flags
     bool addInputSection(std::shared_ptr<InputSection>& section, std::string& sectionName);
@@ -78,7 +78,9 @@ class SectionTable {
     //---------------------------------------------------------------------------
     /// Writes a single output section to the file
     bool writeOutputSection(FDWrapper& outFile, std::string& name);
-    // bool writeOutputSections(FDWrapper& outFile);
+    //---------------------------------------------------------------------------
+    /// Writes the shdrs to the file
+    void writeShdrs(FDWrapper& outFile);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

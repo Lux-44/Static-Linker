@@ -40,8 +40,8 @@ TEST(Basic, Multiple_Weak_Symbol_Definitions) {
     std::system("echo '.global _start; .section .text; _start: movq (weaksym), %rax; cmp $2, %rax; setne %dil; mov $60,%eax; syscall' | as -o a.o");
     std::system("echo '.weak weaksym; .section .rodata; weaksym: .8byte 1' | as -o b.o");
     std::system("echo '.weak weaksym; .section .rodata; weaksym: .8byte 2' | as -o c.o");
-    std::system("./ld a.o b.o c.o && ! ./a.out # first weak symbol wins, value 1 != 2");
-    std::system("./ld a.o c.o b.o && ./a.out # first weak symbol wins, value 2 == 2");
+    std::system("./ld a.o b.o c.o && ! ./a.out");
+    std::system("./ld a.o c.o b.o && ./a.out");
     std::system("./ld a.o b.o && ! ./a.out");
     std::system("./ld a.o c.o && ./a.out");
     std::system("! ./ld a.o");
