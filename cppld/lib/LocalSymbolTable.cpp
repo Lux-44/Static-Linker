@@ -13,7 +13,13 @@ std::shared_ptr<SymbolDef> LocalSymbolTable::addSymbol(std::string& name, Elf64_
 }
 //---------------------------------------------------------------------------
 size_t LocalSymbolTable::getSymTabSize()
-/// Returns the size of the symbol table in byte
+/// Returns the size of the symbol table in byte (missing first null entry)
+{
+    return symbolTable.size() * sizeof(Elf64_Sym);
+}
+//---------------------------------------------------------------------------
+size_t LocalSymbolTable::getNumber()
+// Returns the number of symbols
 {
     return symbolTable.size();
 }
@@ -46,7 +52,7 @@ void LocalSymbolTable::adjustSymbols(std::unordered_map<std::string, Elf64_Shdr>
                 assert((outputShdrs.contains(".got")) && "ERROR: A symbol _GLOBAL_OFFSET_TABLE_ exists, but no .got section has been generated");
                 std::cout << "Adjusting got sym" << std::endl;
                 symDef->definition.st_value = outputShdrs[".got"].sh_addr;
-                std::cout << "gave got the addr " << outputShdrs[".got"].sh_addr << std::endl;
+                std::cout << "gave got the addr " << std::hex << outputShdrs[".got"].sh_addr << std::endl;
 
             } else {
                 // Section the symbol used to refer to does not appear in output, becomes abs

@@ -179,6 +179,7 @@ bool Linker::processArchive(std::shared_ptr<FileMapping> fileMap)
             // Some archive modules may not have a symtab, ignore
             if (arMod->extractShdrTabSymTab()) {
                 if (arMod->scanArModule(outputManager)) {
+                    std::cout << "need ar" << std::endl;
                     // Treat as normal module to be linked
                     objModuleTable.push_back(arMod);
                     if (!arMod->processShdrTab(outputManager)) {

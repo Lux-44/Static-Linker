@@ -30,8 +30,11 @@ class LocalSymbolTable {
     /// Adds a symbol, returns a shared pointer to the SymbolDef
     std::shared_ptr<SymbolDef> addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section);
     //---------------------------------------------------------------------------
-    /// Returns the size of the symbol table in byte
+    /// Returns the size of the symbol table in byte (missing first null entry)
     size_t getSymTabSize();
+    //---------------------------------------------------------------------------
+    /// Returns the number of symbols
+    size_t getNumber();
     //---------------------------------------------------------------------------
     /// Returns the size of the string table needed for this symbol table in byte (missing first null byte)
     size_t getStrTabSize();

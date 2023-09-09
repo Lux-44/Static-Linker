@@ -331,14 +331,20 @@ void SectionTable::assignAddresses()
         pHdrs[5].phdr.p_offset = pHdrs[4].phdr.p_offset;
         pHdrs[5].phdr.p_vaddr = pHdrs[4].phdr.p_vaddr;
         pHdrs[5].phdr.p_paddr = pHdrs[4].phdr.p_paddr;
-        // memsz is sum of section sizes
-        // filesz is memsz without NOBITS
-        for (auto& it : tlsSections) {
+
+        pHdrs[5].phdr.p_memsz = outputShdrs[tlsSections.back()].sh_addr;
+        if (outputShdrs[tlsSections.back()].sh_type != SHT_NOBITS) {
+            pHdrs[5].phdr.p_memsz += outputShdrs[tlsSections.back()].sh_size;
+        }
+        pHdrs[5].phdr.p_filesz = outputShdrs[tlsSections.back()].sh_offset + outputShdrs[tlsSections.back()].sh_size;
+
+        /* for (auto& it : tlsSections) {
             pHdrs[5].phdr.p_memsz += outputShdrs[it].sh_size;
             if (outputShdrs[it].sh_type != SHT_NOBITS) {
                 pHdrs[5].phdr.p_filesz += outputShdrs[it].sh_size;
             }
         }
+        */
     }
     // Process the sections not covered by any segment
     assignSectionsNoLoad(noAllocSections, offset);

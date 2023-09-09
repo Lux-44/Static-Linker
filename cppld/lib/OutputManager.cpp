@@ -81,13 +81,14 @@ bool OutputManager::generateShdrs()
         std::cout << "haiii we need a got" << std::endl;
         // Add a symbol that points to the .got
         std::string gotSymName{"_GLOBAL_OFFSET_TABLE_"};
-        Elf64_Sym gotSym{0, ELF64_ST_INFO(STB_LOCAL, STT_OBJECT), STV_DEFAULT, static_cast<Elf64_Half>(sectionTable.outputShdrs.size()), 0, sectionTable.globOffTable.got.size()};
+        std::cout << sectionTable.globOffTable.got.size() << std::endl;
+        Elf64_Sym gotSym{0, ELF64_ST_INFO(STB_LOCAL, STT_OBJECT), STV_DEFAULT, static_cast<Elf64_Half>(sectionTable.outputShdrs.size()), 0, sectionTable.globOffTable.got.size() * sizeof(Elf64_Addr)};
         std::shared_ptr<InputSection> sectPtr;
         locSymTable.addSymbol(gotSymName, gotSym, sectPtr);
 
         // Add a .got shdr
         std::string gotName{".got"};
-        sectionTable.outputShdrs[gotName] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_PROGBITS, 0, 0, 0, sectionTable.globOffTable.got.size() * sizeof(Elf64_Addr), 0, 0, alignof(Elf64_Addr), sizeof(Elf64_Addr)};
+        sectionTable.outputShdrs[gotName] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_PROGBITS, SHF_ALLOC | SHF_WRITE, 0, 0, sectionTable.globOffTable.got.size() * sizeof(Elf64_Addr), 0, 0, alignof(Elf64_Addr), sizeof(Elf64_Addr)};
         concatVectorString(shstrtab, gotName);
     }
 
@@ -99,7 +100,7 @@ bool OutputManager::generateShdrs()
     // Header for .symtab
     Elf64_Word strtabInd{static_cast<Elf64_Word>(sectionTable.outputShdrs.size() + 1)};
     std::string symtabName{".symtab"};
-    sectionTable.outputShdrs[symtabName] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_SYMTAB, 0, 0, 0, sizeof(Elf64_Sym) + locSymTable.getSymTabSize() + globSymTable.getSymTabSize(), strtabInd, static_cast<Elf64_Word>(locSymTable.getSymTabSize() + 1), alignof(Elf64_Sym), sizeof(Elf64_Sym)};
+    sectionTable.outputShdrs[symtabName] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_SYMTAB, 0, 0, 0, sizeof(Elf64_Sym) + locSymTable.getSymTabSize() + globSymTable.getSymTabSize(), strtabInd, static_cast<Elf64_Word>(locSymTable.getNumber() + 1), alignof(Elf64_Sym), sizeof(Elf64_Sym)};
     concatVectorString(shstrtab, symtabName);
     // Header for .strtab
     std::string strtabName{".strtab"};
@@ -165,6 +166,9 @@ bool OutputManager::writeOutputFile(const std::string& fileName, std::string& en
         // Write got
         std::cout << "tryna write got" << std::endl;
         lseek(outFile.fd, static_cast<long>(sectionTable.outputShdrs[".got"].sh_offset), SEEK_SET);
+        for (size_t i{0}; i < sectionTable.globOffTable.got.size(); ++i) {
+            std::cout << sectionTable.globOffTable.got[i] << std::endl;
+        }
         write(outFile.fd, &sectionTable.globOffTable.got[0], sectionTable.globOffTable.got.size());
     }
 
@@ -172,6 +176,7 @@ bool OutputManager::writeOutputFile(const std::string& fileName, std::string& en
     lseek(outFile.fd, static_cast<long>(sectionTable.outputShdrs[".symtab"].sh_offset), SEEK_SET);
     std::vector<unsigned char> strtab;
     locSymTable.writeSymTab(outFile, strtab);
+    std::cout << "writing globals" << std::endl;
     globSymTable.writeSymTab(outFile, strtab);
 
     // Write strtab

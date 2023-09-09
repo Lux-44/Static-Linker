@@ -53,7 +53,7 @@ void writeRelocation(uint32_t type, FDWrapper& outFile, Elf64_Addr addend)
     if (type == R_X86_64_32 || type == R_X86_64_PC32 || type == R_X86_64_PLT32 || type == R_X86_64_REX_GOTPCRELX || type == R_X86_64_GOTPCRELX || type == R_X86_64_GOTPCREL) {
         uint32_t value{0};
         std::memcpy(&value, &addend, sizeof(uint32_t));
-        //std::cout << "writing " << std::hex << value << std::endl;
+        // std::cout << "writing " << std::hex << value << std::endl;
         write(outFile.fd, &value, sizeof(uint32_t));
         return;
     }
@@ -61,7 +61,7 @@ void writeRelocation(uint32_t type, FDWrapper& outFile, Elf64_Addr addend)
         /// Initialize with all 1s for sign-extension
         int32_t value{-1};
         std::memcpy(&value, &addend, sizeof(int32_t));
-        //std::cout << "writing " << std::hex << value << std::endl;
+        //   std::cout << "writing " << std::hex << value << std::endl;
         write(outFile.fd, &value, sizeof(int32_t));
         return;
     }
@@ -99,7 +99,7 @@ bool InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64
     }
 
     for (size_t i{0}; i < relocations.size(); ++i) {
-        //  std::cout << "reloc offs " << std::hex << relocations[i].r_offset << " info " << relocations[i].r_info << " add " << relocations[i].r_addend << std::endl;
+        //std::cout << "reloc offs " << std::hex << relocations[i].r_offset << " info " << relocations[i].r_info << " add " << relocations[i].r_addend << std::endl;
         // Addend initially is a 64 bit signed value but later in the chain is overwritten with a 64 bit unsigned value
         Elf64_Addr addend;
         // Sign is stored externally

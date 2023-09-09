@@ -102,6 +102,10 @@ void GlobalSymbolTable::adjustSymbols(std::unordered_map<std::string, Elf64_Shdr
         auto& symDef{it.second};
 
         if (symDef->section) {
+            // A symbol may be globally referenced and weakly defined, in that case it should be readjusted as weak
+            if (symDef->weakDef) {
+                symDef->definition.st_info = ELF64_ST_INFO(STB_WEAK, ELF64_ST_TYPE(symDef->definition.st_info));
+            }
             symDef->definition.st_shndx = symDef->section->outSectIndex;
             assert((outputShdrs.contains(symDef->section->outSectName)) && "ERROR: A section referenced by a symbol is missing in output");
             symDef->definition.st_value += symDef->section->inSectOffset + outputShdrs[symDef->section->outSectName].sh_addr;
@@ -118,6 +122,8 @@ void GlobalSymbolTable::writeSymTab(FDWrapper& outFile, std::vector<unsigned cha
 // Writes the symbol table to the file, constructs the strtab along with it
 {
     for (auto& it : symbolTable) {
+        std::cout << "writing " << it.first << std::endl;
+
         auto& symDef{it.second};
         symDef->definition.st_name = strtab.size();
 
