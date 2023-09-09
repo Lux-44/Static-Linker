@@ -68,7 +68,8 @@ std::shared_ptr<SymbolDef> GlobalSymbolTable::addSymbol(std::string& name, Elf64
         case STB_WEAK:
             return addWeakSymbol(name, symbol, section);
         default:
-            return std::shared_ptr<SymbolDef>(nullptr);
+            assert(false && "ERROR: attempted to add symbol that is not weak or global to global symbol table");
+            //            return std::shared_ptr<SymbolDef>(nullptr);
             break;
     }
 }

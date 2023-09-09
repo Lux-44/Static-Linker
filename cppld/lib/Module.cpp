@@ -102,6 +102,10 @@ bool Module::processGlobalSyms(OutputManager& outputManager)
         return false;
     }
     for (size_t i{symTabHdr.sh_info}; i < (symTabHdr.sh_size / symTabHdr.sh_entsize); ++i) {
+        if ((ELF64_ST_BIND(symTab[i].st_info) != STB_GLOBAL) && (ELF64_ST_BIND(symTab[i].st_info) != STB_WEAK)) {
+            std::cerr << "ERROR: non-global/weak symbol in global/weak section of symbol table found" << std::endl;
+            return false;
+        }
         if (symTab[i].st_name >= strTabLen) {
             std::cerr << "ERROR: symbol name could not be retrieved, its index is out of bounds of the string table" << std::endl;
             return false;
