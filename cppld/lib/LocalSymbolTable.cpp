@@ -45,7 +45,15 @@ void LocalSymbolTable::adjustSymbols(std::unordered_map<std::string, Elf64_Shdr>
             //TODO add section offset as well, do this before writing
             symDef->definition.st_shndx = symDef->section->outSectIndex;
             assert((outputShdrs.contains(symDef->section->outSectName)) && "ERROR: A section referenced by a symbol is missing in output");
-            symDef->definition.st_value += symDef->section->inSectOffset + outputShdrs[symDef->section->outSectName].sh_addr;
+            if (!symDef->section->mergeRecords.empty()) {
+                std::cout << "adjusting merged" << std::endl;
+
+                auto recordKey{symDef->definition.st_value - symDef->definition.st_value % symDef->section->sectionHdr.sh_entsize};
+                assert(symDef->section->mergeRecords.contains(recordKey));
+                symDef->definition.st_value = symDef->section->mergeRecords[recordKey] + symDef->definition.st_value % symDef->section->sectionHdr.sh_entsize + outputShdrs[symDef->section->outSectName].sh_addr;
+            } else {
+                symDef->definition.st_value += symDef->section->inSectOffset + outputShdrs[symDef->section->outSectName].sh_addr;
+            }
         } else {
             if (it.name == "_GLOBAL_OFFSET_TABLE_") {
                 // The symbol is supposed to be linked to the .got

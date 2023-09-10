@@ -71,8 +71,10 @@ void writeRelocation(uint32_t type, FDWrapper& outFile, Elf64_Addr addend)
 //---------------------------------------------------------------------------
 } // namespace
 //---------------------------------------------------------------------------
-bool InputSection::writeSection(FDWrapper& outFile, Elf64_Off outSectOffset) {
-    if (remainingElements.size() != 0) {
+bool InputSection::writeSection(FDWrapper& outFile, Elf64_Off outSectOffset)
+// Writes the section to file (before relocations are applied)
+{
+    if (!remainingElements.empty()) {
         // Set the file offset according to the inout section's internal offset
         lseek(outFile.fd, static_cast<long>(outSectOffset + inSectOffset), SEEK_SET);
         // Write the elements that have not been merged into another input section
@@ -92,7 +94,7 @@ bool InputSection::writeSection(FDWrapper& outFile, Elf64_Off outSectOffset) {
 }
 //---------------------------------------------------------------------------
 bool InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64_Off outSectOffset, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset)
-// Write this input section into the output and perform its relocations
+// Writea this input section into the output and perform its relocations
 {
     if (!writeSection(outFile, outSectOffset)) {
         return false;
@@ -114,19 +116,19 @@ bool InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64
         Elf64_Addr rOffset{relocations[i].r_offset};
         // Obtain location within the section
         Elf64_Addr inSectLoc;
-        if (remainingElements.size() != 0) {
+        if (relocations[i].r_offset >= sectionHdr.sh_size) {
+            std::cerr << "ERROR: relocation offset is outside the referenced section" << std::endl;
+            return false;
+        }
+        if (!mergeRecords.empty()) {
             // Get the next smaller offset that will be in merge record
             auto recordKey{rOffset - rOffset % sectionHdr.sh_entsize};
+            // If the key is not in the merge records something went unexpectedly wrong during merging
+            assert(mergeRecords.contains(recordKey));
             // Reference is either within this input section or before, never after
-            assert(mergeRecords[recordKey] < inSectOffset + mergeRecords.size());
-            // Check if it is in my input section or other
-            if (mergeRecords[recordKey] >= inSectOffset) {
-                // Is in the same input section
-                inSectLoc = inSectOffset + relocations[i].r_offset;
-            } else {
-                // Is in a different input section
-                inSectLoc = mergeRecords[recordKey] + rOffset % sectionHdr.sh_entsize;
-            }
+            assert(mergeRecords[recordKey] < inSectOffset + remainingElements.size());
+            // Retrieve through the merge records
+            inSectLoc = mergeRecords[recordKey] + rOffset % sectionHdr.sh_entsize;
         } else {
             inSectLoc = inSectOffset + relocations[i].r_offset;
         }
@@ -134,7 +136,10 @@ bool InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64
         // Retrieve symbol value
         Elf64_Addr symVal;
         if (auto modPtr = module.lock()) {
-            assert(modPtr->symbolRefs.contains(ELF64_R_SYM(relocations[i].r_info)));
+            if (!modPtr->symbolRefs.contains(ELF64_R_SYM(relocations[i].r_info))) {
+                std::cerr << "ERROR: relocation references symbol that is missing" << std::endl;
+                return false;
+            }
             symVal = modPtr->symbolRefs[ELF64_R_SYM(relocations[i].r_info)]->definition.st_value;
         } else {
             std::cerr << "ERROR: unable to access symbols when writing section " << outSectName << std::endl;

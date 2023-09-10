@@ -135,21 +135,22 @@ bool OutputSection::mergeSections(size_t destIndex, size_t srcIndex)
     return true;
 }
 //---------------------------------------------------------------------------
-bool OutputSection::processInSect(size_t i, std::string& sectionName, size_t index) {
+bool OutputSection::processInSect(size_t i, size_t index) {
     auto& inSect{*(inSects[i])};
-    // Update alignment of the output section
-    if (inSect.sectionHdr.sh_addralign > align) {
-        align = inSect.sectionHdr.sh_addralign;
-    }
-
     // Check if padding before input section necessary
     if (inSect.sectionHdr.sh_addralign != 0 && (size % inSect.sectionHdr.sh_addralign) != 0) {
         size += inSect.sectionHdr.sh_addralign - (size % inSect.sectionHdr.sh_addralign);
     }
+    // Update alignment of the output section
+    if (inSect.sectionHdr.sh_addralign > align) {
+        align = inSect.sectionHdr.sh_addralign;
+    }
     // Offset of the input section is current size of the óutput section
     inSect.inSectOffset = size;
     inSect.outSectIndex = index;
-    inSect.outSectName = sectionName;
+    if (inSect.sectionHdr.sh_entsize != entsize) {
+        entsize = 0;
+    }
 
     // Check if the input section may be merged into previous input sections
     if ((inSect.sectionHdr.sh_flags & SHF_MERGE) != 0) {
@@ -188,11 +189,13 @@ bool OutputSection::processInSect(size_t i, std::string& sectionName, size_t ind
     return true;
 }
 //---------------------------------------------------------------------------
-bool OutputSection::iterateInputSections(std::string& sectionName, size_t index)
+bool OutputSection::iterateInputSections(size_t index)
 // Assigns offset within output section to input sections
 {
+    assert(!inSects.empty() && "ERROR: attempting to generate output section without corresponding input sections");
+    entsize = inSects[0]->sectionHdr.sh_entsize;
     for (size_t i{0}; i < inSects.size(); ++i) {
-        if (!processInSect(i, sectionName, index)) {
+        if (!processInSect(i, index)) {
             return false;
         }
     }

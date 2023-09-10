@@ -62,6 +62,7 @@ std::shared_ptr<SymbolDef> GlobalSymbolTable::addWeakSymbol(std::string& name, E
 std::shared_ptr<SymbolDef> GlobalSymbolTable::addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section)
 // Adds a global or weak symbol, returns a shared pointer to the SymbolDef
 {
+    std::cout << "adding " << name << std::endl;
     switch (ELF64_ST_BIND(symbol.st_info)) {
         case STB_GLOBAL:
             return addGlobalSymbol(name, symbol, section);
@@ -108,7 +109,17 @@ void GlobalSymbolTable::adjustSymbols(std::unordered_map<std::string, Elf64_Shdr
             }
             symDef->definition.st_shndx = symDef->section->outSectIndex;
             assert((outputShdrs.contains(symDef->section->outSectName)) && "ERROR: A section referenced by a symbol is missing in output");
-            symDef->definition.st_value += symDef->section->inSectOffset + outputShdrs[symDef->section->outSectName].sh_addr;
+            // TODO what if merged
+            if (!symDef->section->mergeRecords.empty()) {
+                // Due to merging, symbol location may not be as expected
+                std::cout << "adjusting merged" << std::endl;
+                auto recordKey{symDef->definition.st_value - symDef->definition.st_value % symDef->section->sectionHdr.sh_entsize};
+                assert(symDef->section->mergeRecords.contains(recordKey));
+                symDef->definition.st_value = symDef->section->mergeRecords[recordKey] + symDef->definition.st_value % symDef->section->sectionHdr.sh_entsize + outputShdrs[symDef->section->outSectName].sh_addr;
+            } else {
+                symDef->definition.st_value += symDef->section->inSectOffset + outputShdrs[symDef->section->outSectName].sh_addr;
+            }
+
         } else {
             if (symDef->definition.st_shndx != SHN_UNDEF) {
                 // Section the symbol used to refer to does not appear in output, becomes abs
@@ -122,8 +133,6 @@ void GlobalSymbolTable::writeSymTab(FDWrapper& outFile, std::vector<unsigned cha
 // Writes the symbol table to the file, constructs the strtab along with it
 {
     for (auto& it : symbolTable) {
-        std::cout << "writing " << it.first << std::endl;
-
         auto& symDef{it.second};
         symDef->definition.st_name = strtab.size();
 

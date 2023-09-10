@@ -249,6 +249,10 @@ int Linker::link(int argc, char** argv)
             std::cerr << "ERROR: unable to parse arguments" << std::endl;
             return 1;
         }
+        if (settings.inputFiles.empty()) {
+            std::cerr << "ERROR: no input files provided, terminating" << std::endl;
+            return 0;
+        }
         for (auto& fileSpecs : settings.inputFiles) {
             if (!processFile(fileSpecs)) {
                 std::cerr << "ERROR: unable to link the file " << fileSpecs.name << std::endl;

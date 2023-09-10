@@ -75,13 +75,17 @@ bool Module::processLocalSyms(OutputManager& outputManager)
                 std::cerr << "ERROR: STT_GNU_IFUNC is unsupported" << std::endl;
                 return false;
             }
-            // Placeholder
-            std::string symName{"0"};
-            if (auto length{getStringLength(strTab, symTab[i].st_name, strTabLen)}; length != 0) {
-                symName = std::string{strTab + symTab[i].st_name, length};
-            }
+
             // If the section is lost, gets empty section ptr
             std::shared_ptr<InputSection> sectPtr{sections.contains(symTab[i].st_shndx) ? sections[symTab[i].st_shndx] : std::shared_ptr<InputSection>()};
+            // Placeholder name
+            std::string symName{"empty name"};
+            if (auto length{getStringLength(strTab, symTab[i].st_name, strTabLen)}; length != 0) {
+                symName = std::string{strTab + symTab[i].st_name, length};
+            } else if (ELF64_ST_TYPE(symTab[i].st_info) == STT_SECTION && sectPtr) {
+                // If the symbol is referring to a section and has no name, get name from section
+                symName = sectPtr->outSectName;
+            }
             // Insertion should always take place and a nullptr should not be returned
             assert(symbolRefs.emplace(i, outputManager.locSymTable.addSymbol(symName, symTab[i], sectPtr)).second && "ERROR: insertion of symbol reference failed");
             assert(symbolRefs[i] && "ERROR: symbol reference is nullptr");
