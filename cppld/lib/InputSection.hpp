@@ -15,6 +15,7 @@ namespace cppld {
 //---------------------------------------------------------------------------
 /// Forward declarations
 class Module;
+class OutputSection;
 //---------------------------------------------------------------------------
 /// Handles information associated with an input section
 class InputSection {
@@ -27,20 +28,17 @@ class InputSection {
     /// The header of the section
     Elf64_Shdr sectionHdr;
     //---------------------------------------------------------------------------
-    /// Needs weak_ptr to module for access to mapped memory
-    std::weak_ptr<Module> module;
+    /// weak_ptr to module for access to mapped memory
+    std::weak_ptr<Module> modulePtr;
+    //---------------------------------------------------------------------------
+    /// weak_ptr to output section for access to name and index
+    std::weak_ptr<OutputSection> outSectPtr;
     //---------------------------------------------------------------------------
     /// all the relocations that need to be applied to this section
     std::vector<Elf64_Rela> relocations;
     //---------------------------------------------------------------------------
-    /// Name of the section this input section ends up in, needed for symbol resolution
-    std::string outSectName;
-    //---------------------------------------------------------------------------
     /// The offset of this input section within the ouput section
     size_t inSectOffset;
-    //---------------------------------------------------------------------------
-    /// The index of the output section that this input section ends up in
-    size_t outSectIndex;
     //---------------------------------------------------------------------------
     /// Only filled if this input section is merged into another
     /// Holds for each element the mapping of its original offset (r_offset) to its new offset (new inSectOffset+new offset)
@@ -49,7 +47,7 @@ class InputSection {
     /// If this section has been merged into another, all elements that remain in this section
     std::vector<char> remainingElements;
     //---------------------------------------------------------------------------
-    InputSection(Elf64_Shdr& sectionHdr, const std::shared_ptr<Module>& module) : sectionHdr(sectionHdr), module(module), inSectOffset(0), outSectIndex(0) {}
+    InputSection(Elf64_Shdr& sectionHdr, const std::shared_ptr<Module>& module) : sectionHdr(sectionHdr), modulePtr(module), inSectOffset(0) {}
     //---------------------------------------------------------------------------
     // An input section should not be moved or copied
     InputSection(InputSection&&) noexcept = delete;

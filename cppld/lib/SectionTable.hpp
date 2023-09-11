@@ -18,7 +18,7 @@ class SectionTable {
     static const Elf64_Xword pageSize{0x1000};
     //---------------------------------------------------------------------------
     /// Mapping of all output section names to their input sections
-    std::unordered_map<std::string, OutputSection> sectionMapping;
+    std::unordered_map<std::string, std::shared_ptr<OutputSection>> sectionMapping;
     //---------------------------------------------------------------------------
     /// Adds the section, returns false on incompatible flags
     bool addInputSection(std::shared_ptr<InputSection>& section, std::string& sectionName);
@@ -68,7 +68,7 @@ class SectionTable {
     void groupSections();
     //---------------------------------------------------------------------------
     /// Adds a single output Shdr taking necessary info the corresponding input section
-    bool addOutputShdr(std::string& name, std::vector<unsigned char>& shstrtab);
+    void addOutputShdr(std::string& name, std::vector<unsigned char>& shstrtab);
     //---------------------------------------------------------------------------
     /// Generates the needed program headers (missing offset, vaddr, paddr, filesz, memsz)
     void generatePhdrs();

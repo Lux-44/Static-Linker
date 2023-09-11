@@ -9,9 +9,7 @@
 namespace cppld {
 //---------------------------------------------------------------------------
 /// Handles the information associated with a section
-class OutputSection {
-    //---------------------------------------------------------------------------
-    bool processInSect(size_t i, size_t index);
+class OutputSection : public std::enable_shared_from_this<OutputSection> {
     //---------------------------------------------------------------------------
     /// Merges input section at srcIndex into section at destIndex
     bool mergeSections(size_t destIndex, size_t srcIndex);
@@ -42,12 +40,16 @@ class OutputSection {
     /// If all input sections have the same entsize, it is used in the output
     Elf64_Xword entsize;
     //---------------------------------------------------------------------------
+    std::string outSectName;
+    //---------------------------------------------------------------------------
+    size_t outSectIndex;
+    //---------------------------------------------------------------------------
     OutputSection() = default;
     //---------------------------------------------------------------------------
-    OutputSection(Elf64_Xword flags, Elf64_Word type) : flags(flags), type(type), size(0), align(0), entsize(0) {}
+    OutputSection(Elf64_Xword flags, Elf64_Word type, std::string& outSectName) : flags(flags), type(type), size(0), align(0), entsize(0), outSectName(outSectName) {}
     //---------------------------------------------------------------------------
-    /// Assigns offset within output section to input sections
-    bool iterateInputSections(size_t index);
+    /// Process the last added input section
+    bool processInSectBack();
     //---------------------------------------------------------------------------
     /// Writes a single output section to the file
     bool writeOutput(FDWrapper& outFile, Elf64_Shdr& outShdr, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset);

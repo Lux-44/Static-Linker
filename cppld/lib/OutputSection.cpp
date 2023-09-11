@@ -31,7 +31,7 @@ bool OutputSection::mergeStringSections(size_t destIndex, size_t srcIndex)
     // Access memory of both
     const char* destMem;
     Elf64_Xword destSize;
-    if (auto destPtr = inSects[destIndex]->module.lock()) {
+    if (auto destPtr = inSects[destIndex]->modulePtr.lock()) {
         destMem = destPtr->getRawAccess() + inSects[destIndex]->sectionHdr.sh_offset;
         destSize = inSects[destIndex]->sectionHdr.sh_size;
     } else {
@@ -41,7 +41,7 @@ bool OutputSection::mergeStringSections(size_t destIndex, size_t srcIndex)
 
     const char* srcMem;
     Elf64_Xword srcSize;
-    if (auto srcPtr = inSects[srcIndex]->module.lock()) {
+    if (auto srcPtr = inSects[srcIndex]->modulePtr.lock()) {
         srcMem = srcPtr->getRawAccess() + inSects[srcIndex]->sectionHdr.sh_offset;
         srcSize = inSects[srcIndex]->sectionHdr.sh_size;
     } else {
@@ -94,7 +94,7 @@ bool OutputSection::mergeSections(size_t destIndex, size_t srcIndex)
     // Access memory of both
     const char* destMem;
     Elf64_Xword destSize;
-    if (auto destPtr = inSects[destIndex]->module.lock()) {
+    if (auto destPtr = inSects[destIndex]->modulePtr.lock()) {
         destMem = destPtr->getRawAccess() + inSects[destIndex]->sectionHdr.sh_offset;
         destSize = inSects[destIndex]->sectionHdr.sh_size;
     } else {
@@ -104,7 +104,7 @@ bool OutputSection::mergeSections(size_t destIndex, size_t srcIndex)
 
     const char* srcMem;
     Elf64_Xword srcSize;
-    if (auto srcPtr = inSects[srcIndex]->module.lock()) {
+    if (auto srcPtr = inSects[srcIndex]->modulePtr.lock()) {
         srcMem = srcPtr->getRawAccess() + inSects[srcIndex]->sectionHdr.sh_offset;
         srcSize = inSects[srcIndex]->sectionHdr.sh_size;
     } else {
@@ -135,8 +135,11 @@ bool OutputSection::mergeSections(size_t destIndex, size_t srcIndex)
     return true;
 }
 //---------------------------------------------------------------------------
-bool OutputSection::processInSect(size_t i, size_t index) {
-    auto& inSect{*(inSects[i])};
+bool OutputSection::processInSectBack()
+// Process the last added input section
+{
+    assert(!inSects.empty());
+    auto& inSect{*(inSects.back())};
     // Check if padding before input section necessary
     if (inSect.sectionHdr.sh_addralign != 0 && (size % inSect.sectionHdr.sh_addralign) != 0) {
         size += inSect.sectionHdr.sh_addralign - (size % inSect.sectionHdr.sh_addralign);
@@ -147,14 +150,14 @@ bool OutputSection::processInSect(size_t i, size_t index) {
     }
     // Offset of the input section is current size of the óutput section
     inSect.inSectOffset = size;
-    inSect.outSectIndex = index;
+    // inSect.outSectIndex = outSectInd;
     if (inSect.sectionHdr.sh_entsize != entsize) {
         entsize = 0;
     }
 
     // Check if the input section may be merged into previous input sections
     if ((inSect.sectionHdr.sh_flags & SHF_MERGE) != 0) {
-        std::cout << "have merge section " << i << std::endl;
+        //  std::cout << "have merge section " << inSectInd << std::endl;
 
         // Check if there has already been a merge input section with same flags and entsize
         if (mergeOptions.contains(inSect.sectionHdr.sh_flags)) {
@@ -164,41 +167,28 @@ bool OutputSection::processInSect(size_t i, size_t index) {
                 // Merging can only occur if entry sizes match
                 if (inSects[it->second]->sectionHdr.sh_entsize == inSect.sectionHdr.sh_entsize) {
                     // Attempt to merge
-                    if ((inSects[i]->sectionHdr.sh_flags & SHF_STRINGS) != 0) {
-                        if (!mergeStringSections(it->second, i)) {
+                    if ((inSect.sectionHdr.sh_flags & SHF_STRINGS) != 0) {
+                        if (!mergeStringSections(it->second, inSects.size() - 1)) {
                             return false;
                         }
                     } else {
-                        if (!mergeSections(it->second, i)) {
+                        if (!mergeSections(it->second, inSects.size() - 1)) {
                             return false;
                         }
                     }
                     // Irrespective of anything got actually merged, the size of the input section is now the size of elements still in this section
-                    size += inSects[i]->remainingElements.size();
+                    size += inSect.remainingElements.size();
                     return true;
                 }
             }
             // If no options match, record as future option
-            mergeOptions.emplace(inSect.sectionHdr.sh_flags, i);
+            mergeOptions.emplace(inSect.sectionHdr.sh_flags, inSects.size() - 1);
         } else {
             // Record as future merge option
-            mergeOptions.emplace(inSect.sectionHdr.sh_flags, i);
+            mergeOptions.emplace(inSect.sectionHdr.sh_flags, inSects.size() - 1);
         }
     }
     size += inSect.sectionHdr.sh_size;
-    return true;
-}
-//---------------------------------------------------------------------------
-bool OutputSection::iterateInputSections(size_t index)
-// Assigns offset within output section to input sections
-{
-    assert(!inSects.empty() && "ERROR: attempting to generate output section without corresponding input sections");
-    entsize = inSects[0]->sectionHdr.sh_entsize;
-    for (size_t i{0}; i < inSects.size(); ++i) {
-        if (!processInSect(i, index)) {
-            return false;
-        }
-    }
     return true;
 }
 //---------------------------------------------------------------------------
@@ -209,7 +199,7 @@ bool OutputSection::writeOutput(FDWrapper& outFile, Elf64_Shdr& outShdr, GlobalO
     lseek(outFile.fd, static_cast<long>(outShdr.sh_offset), SEEK_SET);
     // Iterate over input sections
     for (auto& inSect : inSects) {
-        assert(inSect->module.lock());
+        assert(inSect->modulePtr.lock());
         if (!inSect->writeAndRelocate(outShdr.sh_addr, outFile, outShdr.sh_offset, globOffTable, gotOffset)) {
             return false;
         }

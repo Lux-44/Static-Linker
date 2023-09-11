@@ -83,10 +83,10 @@ bool InputSection::writeSection(FDWrapper& outFile, Elf64_Off outSectOffset)
         // Set the file offset according to the inout section's internal offset
         lseek(outFile.fd, static_cast<long>(outSectOffset + inSectOffset), SEEK_SET);
         // Access and write the mapped memory through the module
-        if (auto modPtr = module.lock()) {
+        if (auto modPtr = modulePtr.lock()) {
             write(outFile.fd, modPtr->getRawAccess() + sectionHdr.sh_offset, sectionHdr.sh_size);
         } else {
-            std::cerr << "ERROR: unable to access memory when writing section " << outSectName << std::endl;
+            std::cerr << "ERROR: unable to access memory when writing section " << std::endl;
             return false;
         }
     }
@@ -135,14 +135,14 @@ bool InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64
 
         // Retrieve symbol value
         Elf64_Addr symVal;
-        if (auto modPtr = module.lock()) {
+        if (auto modPtr = modulePtr.lock()) {
             if (!modPtr->symbolRefs.contains(ELF64_R_SYM(relocations[i].r_info))) {
                 std::cerr << "ERROR: relocation references symbol that is missing" << std::endl;
                 return false;
             }
             symVal = modPtr->symbolRefs[ELF64_R_SYM(relocations[i].r_info)]->definition.st_value;
         } else {
-            std::cerr << "ERROR: unable to access symbols when writing section " << outSectName << std::endl;
+            std::cerr << "ERROR: unable to access symbols when writing section " << std::endl;
             return false;
         }
 

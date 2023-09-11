@@ -1,4 +1,5 @@
 #include "lib/GlobalSymbolTable.hpp"
+#include "lib/OutputSection.hpp"
 #include <cassert>
 #include <iostream>
 #include <stdexcept>
@@ -107,19 +108,22 @@ void GlobalSymbolTable::adjustSymbols(std::unordered_map<std::string, Elf64_Shdr
             if (symDef->weakDef) {
                 symDef->definition.st_info = ELF64_ST_INFO(STB_WEAK, ELF64_ST_TYPE(symDef->definition.st_info));
             }
-            symDef->definition.st_shndx = symDef->section->outSectIndex;
-            assert((outputShdrs.contains(symDef->section->outSectName)) && "ERROR: A section referenced by a symbol is missing in output");
+            std::shared_ptr<OutputSection> outSectPtr;
+            // The weak ptr should not be expired since all output sections are held onto until the end
+            assert((outSectPtr = symDef->section->outSectPtr.lock()) && "ERROR: failed to access output section while adjusting symbols");
+            symDef->definition.st_shndx = outSectPtr->outSectIndex;
+
+            assert((outputShdrs.contains(outSectPtr->outSectName)) && "ERROR: A section referenced by a symbol is missing in output");
             // TODO what if merged
             if (!symDef->section->mergeRecords.empty()) {
                 // Due to merging, symbol location may not be as expected
                 std::cout << "adjusting merged" << std::endl;
                 auto recordKey{symDef->definition.st_value - symDef->definition.st_value % symDef->section->sectionHdr.sh_entsize};
                 assert(symDef->section->mergeRecords.contains(recordKey));
-                symDef->definition.st_value = symDef->section->mergeRecords[recordKey] + symDef->definition.st_value % symDef->section->sectionHdr.sh_entsize + outputShdrs[symDef->section->outSectName].sh_addr;
+                symDef->definition.st_value = symDef->section->mergeRecords[recordKey] + symDef->definition.st_value % symDef->section->sectionHdr.sh_entsize + outputShdrs[outSectPtr->outSectName].sh_addr;
             } else {
-                symDef->definition.st_value += symDef->section->inSectOffset + outputShdrs[symDef->section->outSectName].sh_addr;
+                symDef->definition.st_value += symDef->section->inSectOffset + outputShdrs[outSectPtr->outSectName].sh_addr;
             }
-
         } else {
             if (symDef->definition.st_shndx != SHN_UNDEF) {
                 // Section the symbol used to refer to does not appear in output, becomes abs

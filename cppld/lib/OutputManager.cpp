@@ -56,24 +56,16 @@ bool OutputManager::generateShdrs()
     sectionTable.outputShdrs[""] = Elf64_Shdr{0, SHT_NULL, 0, 0, 0, 0, 0, 0, 0, 0};
 
     for (auto& name : sectionTable.rOnlySections) {
-        if (!sectionTable.addOutputShdr(name, shstrtab)) {
-            return false;
-        }
+        sectionTable.addOutputShdr(name, shstrtab);
     }
     for (auto& name : sectionTable.textSections) {
-        if (!sectionTable.addOutputShdr(name, shstrtab)) {
-            return false;
-        }
+        sectionTable.addOutputShdr(name, shstrtab);
     }
     for (auto& name : sectionTable.tlsSections) {
-        if (!sectionTable.addOutputShdr(name, shstrtab)) {
-            return false;
-        }
+        sectionTable.addOutputShdr(name, shstrtab);
     }
     for (auto& name : sectionTable.dataSections) {
-        if (!sectionTable.addOutputShdr(name, shstrtab)) {
-            return false;
-        }
+        sectionTable.addOutputShdr(name, shstrtab);
     }
 
     // Header for GOT only if at least one relocation requires it
@@ -93,9 +85,7 @@ bool OutputManager::generateShdrs()
     }
 
     for (auto& name : sectionTable.noAllocSections) {
-        if (!sectionTable.addOutputShdr(name, shstrtab)) {
-            return false;
-        }
+        sectionTable.addOutputShdr(name, shstrtab);
     }
     // Header for .symtab
     Elf64_Word strtabInd{static_cast<Elf64_Word>(sectionTable.outputShdrs.size() + 1)};

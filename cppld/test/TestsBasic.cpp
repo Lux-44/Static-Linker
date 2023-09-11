@@ -116,3 +116,41 @@ TEST(Basic, Multiple_Symobls_Sections_Relocations) {
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------
+TEST(Basic, Mixed_Relocations) {
+    std::system("echo '.global _start; .section .text; _start: mov (sym0), %eax; mov (sym0), %edi; add (sym1), %edi; add (sym2), %edi; add (sym3), %edi; add (sym1), %edi; cmp $7, %edi; je func' | as -o a.o");
+    std::system("echo '.global sym0; .global sym1; .global sym2; .global sym3; .global func2; .section .data; sym0: .8byte 0x0; sym1: .8byte 0x1; .section .text; func2: mov $0, %edi; ret; sym2: .8byte 0x2; sym3: .8byte 0x3' | as -o b.o");
+    std::system("echo '.global func; .global func2; .section .text; func: call func2; mov $60,%eax; call func2; syscall' | as -o c.o");
+    int ret{std::system("./ld a.o b.o c.o && ./a.out")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}
+//---------------------------------------------------------------------------
+TEST(Basic, Recursion) {
+    std::system("echo '.global _start; .global _exit; .section .text; _start: mov $1000, %edi; call func2; _exit: mov $60,%eax; syscall' | as -o a.o");
+    std::system("echo '.global sym3; .global func2; .section .data; sym3: .8byte 0x3; .section .text; func2: mov (sym3), %eax; dec %edi; mov %eax, (sym3); cmp $0, %edi; jne func2; call _exit' | as -o b.o");
+    int ret{std::system("./ld a.o b.o && ./a.out")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}
+//---------------------------------------------------------------------------
+TEST(Basic, Stack) {
+    std::system("echo '.global _start; .global func; .global sym; .section .rodata; sym: .8byte 0x40; .section .text; _start: call func; mov $0, %edi; mov $60,%eax; syscall; func: pushq %rbp; movq %rsp, %rbp; subq (sym), %rsp; movq %rbp, %rsp; popq %rbp; ret' | as -o a.o");
+    int ret{std::system("./ld a.o && ./a.out")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}
+//---------------------------------------------------------------------------
+TEST(Basic, Archive_Search) {
+    std::system("echo '.global _start; .section .text; _start: mov (symc0), %edx;  mov (symf1), %edx; call func; xor %edi, %edi; mov $60, %eax; syscall' | as -o a.o");
+    std::system("echo '.global symb0; .section .text; symb0: .8byte 0x40' | as -o b.o");
+    std::system("echo '.global symc0; .global symc1; .section .rodata; symc0: .8byte 0x40; symc1: .8byte 0x40' | as -o c.o");
+    std::system("echo '.global symd0; .section .rodata; symd0: .8byte 0x40' | as -o d.o");
+    std::system("echo '.global syme0; .section .rodata; syme0: .8byte 0x40' | as -o e.o");
+    std::system("echo '.global symf0; .global symf1; .section .rodata; symf0: .8byte 0x40; symf1: .8byte 0x40' | as -o f.o");
+    std::system("echo '.global func; .section .text; func: mov (symd0), %edx;  mov (syme0), %edx; mov (symb0), %edx; ret' | as -o g.o");
+    std::system("ar rc zero.a b.o");
+    std::system("ar rc one.a c.o d.o");
+    std::system("ar rc two.a e.o f.o");
+    int ret{std::system("./ld a.o zero.a one.a two.a g.o && ./a.out")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+    ret = std::system("! ./ld a.o one.a two.a g.o");
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}
+//---------------------------------------------------------------------------
