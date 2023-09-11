@@ -192,7 +192,7 @@ bool OutputSection::processInSectBack()
     return true;
 }
 //---------------------------------------------------------------------------
-bool OutputSection::writeOutput(FDWrapper& outFile, Elf64_Shdr& outShdr, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset)
+bool OutputSection::writeOutput(FDWrapper& outFile, Elf64_Shdr& outShdr, GlobalOffsetTable& globOffTable, Elf64_Addr gotOffset)
 // Writes a single output section to the file
 {
     // Set offset according to shdr

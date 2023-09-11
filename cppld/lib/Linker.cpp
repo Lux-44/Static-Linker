@@ -97,8 +97,8 @@ bool Linker::processFile(CommandLineParser::FileSpecs& fileSpecs)
                 FDWrapper file{path, O_RDONLY};
                 auto fileMap{std::make_shared<FileMapping>(file)};
                 fileTable.push_back(fileMap);
-                std::cout << path << std::endl;
                 if (isArchive(fileTable.back()->getRawAccess(), fileTable.back()->mapSize)) {
+                    std::cout << "linking " << path << std::endl;
                     return processArchive(fileMap);
                 } else {
                     std::cerr << "ERROR: file " + path + " is not a valid archive file" << std::endl;
@@ -113,7 +113,7 @@ bool Linker::processFile(CommandLineParser::FileSpecs& fileSpecs)
         // May be an object or archive file
         // Open file
         FDWrapper file{fileSpecs.name, O_RDONLY};
-        std::cout << fileSpecs.name << std::endl;
+        std::cout << "linking " << fileSpecs.name << std::endl;
 
         // Create a file mapping and store it
         auto fileMap{std::make_shared<FileMapping>(file)};
@@ -133,8 +133,6 @@ bool Linker::processObject(std::shared_ptr<FileMapping> fileMap)
 // Attempts to process the file as an ELF object file, returns true iff successful
 {
     auto objMod{std::make_shared<ObjectModule>(fileMap)};
-
-    std::cout << "module made" << std::endl;
 
     // TODO figure out if ignore or error
     if (objMod->extractShdrTabSymTab()) {
@@ -174,12 +172,10 @@ bool Linker::processArchive(std::shared_ptr<FileMapping> fileMap)
         if (isValidELF(objMem.getRawAccess(), objMemSize)) {
             // Make it a Module
             auto arMod{std::make_shared<ArchiveModule>(std::move(objMem))};
-
-            // only extract symtab
             // Some archive modules may not have a symtab, ignore
             if (arMod->extractShdrTabSymTab()) {
                 if (arMod->scanArModule(outputManager)) {
-                    std::cout << "need ar" << std::endl;
+                    //  std::cout << "need ar" << std::endl;
                     // Treat as normal module to be linked
                     objModuleTable.push_back(arMod);
                     if (!arMod->processShdrTab(outputManager)) {

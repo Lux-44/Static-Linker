@@ -154,11 +154,7 @@ bool OutputManager::writeOutputFile(const std::string& fileName, std::string& en
 
     if (sectionTable.outputShdrs.contains(".got")) {
         // Write got
-        std::cout << "tryna write got" << std::endl;
         lseek(outFile.fd, static_cast<long>(sectionTable.outputShdrs[".got"].sh_offset), SEEK_SET);
-        for (size_t i{0}; i < sectionTable.globOffTable.got.size(); ++i) {
-            std::cout << sectionTable.globOffTable.got[i] << std::endl;
-        }
         write(outFile.fd, &sectionTable.globOffTable.got[0], sectionTable.globOffTable.got.size());
     }
 
@@ -166,7 +162,6 @@ bool OutputManager::writeOutputFile(const std::string& fileName, std::string& en
     lseek(outFile.fd, static_cast<long>(sectionTable.outputShdrs[".symtab"].sh_offset), SEEK_SET);
     std::vector<unsigned char> strtab;
     locSymTable.writeSymTab(outFile, strtab);
-    std::cout << "writing globals" << std::endl;
     globSymTable.writeSymTab(outFile, strtab);
 
     // Write strtab

@@ -63,7 +63,7 @@ std::shared_ptr<SymbolDef> GlobalSymbolTable::addWeakSymbol(std::string& name, E
 std::shared_ptr<SymbolDef> GlobalSymbolTable::addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section)
 // Adds a global or weak symbol, returns a shared pointer to the SymbolDef
 {
-    std::cout << "adding " << name << std::endl;
+    // std::cout << "adding " << name << std::endl;
     switch (ELF64_ST_BIND(symbol.st_info)) {
         case STB_GLOBAL:
             return addGlobalSymbol(name, symbol, section);

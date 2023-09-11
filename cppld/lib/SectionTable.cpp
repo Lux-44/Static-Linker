@@ -339,7 +339,7 @@ bool SectionTable::writeOutputSection(FDWrapper& outFile, std::string& name)
     if (globOffTable.gotRelIndex.empty()) {
         return sectionMapping[name]->writeOutput(outFile, shdr, globOffTable, 0);
     } else {
-        return sectionMapping[name]->writeOutput(outFile, shdr, globOffTable, outputShdrs[".got"].sh_offset);
+        return sectionMapping[name]->writeOutput(outFile, shdr, globOffTable, outputShdrs[".got"].sh_addr);
     }
 }
 //---------------------------------------------------------------------------
