@@ -54,7 +54,7 @@ class Module : public std::enable_shared_from_this<Module> {
     /// The file's symbol table header
     Elf64_Shdr symTabHdr;
     //---------------------------------------------------------------------------
-    //TODO can we merge names and sects?
+    /// All symbols the module's symbol table references
     std::unordered_map<Elf64_Xword, std::shared_ptr<SymbolDef>> symbolRefs;
     //---------------------------------------------------------------------------
     /// Provides raw pointer access to the mapped memory of this file

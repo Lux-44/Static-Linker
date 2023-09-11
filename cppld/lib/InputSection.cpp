@@ -83,12 +83,10 @@ bool InputSection::writeSection(FDWrapper& outFile, Elf64_Off outSectOffset)
         // Set the file offset according to the inout section's internal offset
         lseek(outFile.fd, static_cast<long>(outSectOffset + inSectOffset), SEEK_SET);
         // Access and write the mapped memory through the module
-        if (auto modPtr = modulePtr.lock()) {
-            write(outFile.fd, modPtr->getRawAccess() + sectionHdr.sh_offset, sectionHdr.sh_size);
-        } else {
-            std::cerr << "ERROR: unable to access memory when writing section " << std::endl;
-            return false;
-        }
+        std::shared_ptr<Module> modPtr;
+        // weak_ptr should never be expired since all modules are held onto until the end
+        assert((modPtr = modulePtr.lock()) && "ERROR: unable to access memory when writing section");
+        write(outFile.fd, modPtr->getRawAccess() + sectionHdr.sh_offset, sectionHdr.sh_size);
     }
     return true;
 }
@@ -135,16 +133,14 @@ bool InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64
 
         // Retrieve symbol value
         Elf64_Addr symVal;
-        if (auto modPtr = modulePtr.lock()) {
-            if (!modPtr->symbolRefs.contains(ELF64_R_SYM(relocations[i].r_info))) {
-                std::cerr << "ERROR: relocation references symbol that is missing" << std::endl;
-                return false;
-            }
-            symVal = modPtr->symbolRefs[ELF64_R_SYM(relocations[i].r_info)]->definition.st_value;
-        } else {
-            std::cerr << "ERROR: unable to access symbols when writing section " << std::endl;
+        std::shared_ptr<Module> modPtr;
+        // weak_ptr should never be expired since all modules are held onto until the end
+        assert((modPtr = modulePtr.lock()) && "ERROR: unable to access symbols when writing section ");
+        if (!modPtr->symbolRefs.contains(ELF64_R_SYM(relocations[i].r_info))) {
+            std::cerr << "ERROR: relocation references symbol that is missing" << std::endl;
             return false;
         }
+        symVal = modPtr->symbolRefs[ELF64_R_SYM(relocations[i].r_info)]->definition.st_value;
 
         // Check if GOT relocation
         if (ELF64_R_TYPE(relocations[i].r_info) == R_X86_64_REX_GOTPCRELX || ELF64_R_TYPE(relocations[i].r_info) == R_X86_64_GOTPCREL || ELF64_R_TYPE(relocations[i].r_info) == R_X86_64_GOTPCRELX) {
