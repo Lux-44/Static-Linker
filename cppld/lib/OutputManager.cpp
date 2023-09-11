@@ -179,7 +179,7 @@ bool OutputManager::writeOutputFile(const std::string& fileName, std::string& en
 
     long shoff{lseek(outFile.fd, 0, SEEK_CUR)};
     if (alignof(Elf64_Shdr) != 0 && shoff % alignof(Elf64_Shdr) != 0) {
-        shoff += static_cast<long>(alignof(Elf64_Shdr)) - shoff % alignof(Elf64_Shdr);
+        shoff += static_cast<long>(alignof(Elf64_Shdr) - shoff % alignof(Elf64_Shdr));
         lseek(outFile.fd, shoff, SEEK_SET);
     }
 
