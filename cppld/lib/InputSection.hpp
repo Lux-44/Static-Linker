@@ -39,6 +39,7 @@ class InputSection {
     //---------------------------------------------------------------------------
     /// The offset of this input section within the ouput section
     size_t inSectOffset;
+    size_t paddingOffset;
     //---------------------------------------------------------------------------
     /// Only filled if this input section is merged into another
     /// Holds for each element the mapping of its original offset (r_offset) to its new offset (new inSectOffset+new offset)
@@ -47,7 +48,7 @@ class InputSection {
     /// If this section has been merged into another, all elements that remain in this section
     std::vector<char> remainingElements;
     //---------------------------------------------------------------------------
-    InputSection(Elf64_Shdr& sectionHdr, const std::shared_ptr<Module>& module) : sectionHdr(sectionHdr), modulePtr(module), inSectOffset(0) {}
+    InputSection(Elf64_Shdr& sectionHdr, const std::shared_ptr<Module>& module) : sectionHdr(sectionHdr), modulePtr(module), inSectOffset(0), paddingOffset(0) {}
     //---------------------------------------------------------------------------
     // An input section should not be moved or copied
     InputSection(InputSection&&) noexcept = delete;

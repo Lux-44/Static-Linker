@@ -155,7 +155,7 @@ bool OutputManager::writeOutputFile(const std::string& fileName, std::string& en
     if (sectionTable.outputShdrs.contains(".got")) {
         // Write got
         lseek(outFile.fd, static_cast<long>(sectionTable.outputShdrs[".got"].sh_offset), SEEK_SET);
-        write(outFile.fd, &sectionTable.globOffTable.got[0], sectionTable.globOffTable.got.size());
+        write(outFile.fd, &sectionTable.globOffTable.got[0], sectionTable.globOffTable.got.size() * sizeof(Elf64_Addr));
     }
 
     // Write symtab

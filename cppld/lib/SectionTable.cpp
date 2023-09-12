@@ -107,6 +107,7 @@ void SectionTable::assignSectionsNoLoad(const std::vector<std::string>& sections
 // Assigns offsets to a vector of sections
 {
     for (auto& it : sections) {
+        assert(outputShdrs.contains(it));
         Elf64_Shdr& sHdr{outputShdrs[it]};
         // Empty sections are ignored for adressing
         if (sHdr.sh_size == 0) {
@@ -131,6 +132,7 @@ void SectionTable::assignSectionsLoad(Elf64_Addr& vaddr, const std::vector<std::
 // Assigns addresses and offsets to a vector of sections
 {
     for (auto& it : sections) {
+        assert(outputShdrs.contains(it));
         Elf64_Shdr& sHdr{outputShdrs[it]};
 
         // Empty sections are ignored for adressing
@@ -150,6 +152,7 @@ void SectionTable::assignSectionsLoad(Elf64_Addr& vaddr, const std::vector<std::
         // Assign vaddr and offset
         sHdr.sh_addr = vaddr;
         sHdr.sh_offset = offset;
+
         // TLS & NOBITS does not occupy virtual memory
         if (!(sHdr.sh_type == SHT_NOBITS && (sHdr.sh_flags & SHF_TLS) != 0)) {
             vaddr += sHdr.sh_size;
@@ -294,8 +297,8 @@ void SectionTable::assignAddresses()
     }
     // Check if there is a .got section to process
     if (!globOffTable.gotRelIndex.empty()) {
-        std::cout << "hi I assign got offsets" << std::endl;
         assignSectionsLoad(vaddr, std::vector<std::string>{".got"}, offset);
+        //outputShdrs[".got"].sh_offset=
         //Adjust sizes of the segment
         pHdrs[4].phdr.p_filesz = offset - pHdrs[4].phdr.p_offset;
         pHdrs[4].phdr.p_memsz = vaddr - pHdrs[4].phdr.p_vaddr;

@@ -142,6 +142,7 @@ bool OutputSection::processInSectBack()
     auto& inSect{*(inSects.back())};
     // Check if padding before input section necessary
     if (inSect.sectionHdr.sh_addralign != 0 && (size % inSect.sectionHdr.sh_addralign) != 0) {
+        inSect.paddingOffset = size;
         size += inSect.sectionHdr.sh_addralign - (size % inSect.sectionHdr.sh_addralign);
     }
     // Update alignment of the output section
@@ -167,7 +168,7 @@ bool OutputSection::processInSectBack()
                 // Merging can only occur if entry sizes match
                 if (inSects[it->second]->sectionHdr.sh_entsize == inSect.sectionHdr.sh_entsize) {
                     // Attempt to merge
-                    if ((inSect.sectionHdr.sh_flags & SHF_STRINGS) != 0) {
+                    /* if ((inSect.sectionHdr.sh_flags & SHF_STRINGS) != 0) {
                         if (!mergeStringSections(it->second, inSects.size() - 1)) {
                             return false;
                         }
@@ -178,7 +179,7 @@ bool OutputSection::processInSectBack()
                     }
                     // Irrespective of anything got actually merged, the size of the input section is now the size of elements still in this section
                     size += inSect.remainingElements.size();
-                    return true;
+                    return true;*/
                 }
             }
             // If no options match, record as future option
@@ -197,9 +198,9 @@ bool OutputSection::writeOutput(FDWrapper& outFile, Elf64_Shdr& outShdr, GlobalO
 {
     // Set offset according to shdr
     lseek(outFile.fd, static_cast<long>(outShdr.sh_offset), SEEK_SET);
+    std::cout << "writing outsect " << outSectName << std::endl;
     // Iterate over input sections
     for (auto& inSect : inSects) {
-        assert(inSect->modulePtr.lock());
         if (!inSect->writeAndRelocate(outShdr.sh_addr, outFile, outShdr.sh_offset, globOffTable, gotOffset)) {
             return false;
         }

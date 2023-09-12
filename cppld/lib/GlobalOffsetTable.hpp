@@ -13,8 +13,9 @@ struct GlobalOffsetTable {
     struct RelaWrapper {
         //---------------------------------------------------------------------------
         Elf64_Rela rela;
+        //---------------------------------------------------------------------------
         size_t index;
-
+        //---------------------------------------------------------------------------
         bool compRela(const Elf64_Rela& other) const {
             return rela.r_offset == other.r_offset && rela.r_info == other.r_info && rela.r_addend == other.r_addend;
         }
