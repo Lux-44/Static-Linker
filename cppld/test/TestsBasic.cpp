@@ -167,3 +167,12 @@ TEST(Basic, Test_File1) {
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------
+TEST(Basic, BSS) {
+    std::system("echo '.global _start; .section .text; _start: movq (globsym), %rdi; movq (othersym), %rax; syscall' | as -o a.o");
+    std::system("echo '.global globsym; .section .bss; globsym: .8byte 0x0;' | as -o b.o");
+    std::system("echo '.global othersym; .section .data; othersym: .8byte 60;' | as -o c.o");
+
+    int ret{std::system("./ld a.o b.o c.o && ./a.out")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}
+//---------------------------------------------------------------------------

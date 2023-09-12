@@ -81,7 +81,6 @@ void SectionTable::assignLoadSegment(Elf64_Addr& vaddr, OutputSegment& segment, 
     // Increase offset so it is properly aligned with vaddr
     if (segment.phdr.p_align != 0 && offset % segment.phdr.p_align != 0) {
         offset += segment.phdr.p_align - offset % segment.phdr.p_align;
-        //  offset=vaddr-initVaddr;
     }
 
     segment.phdr.p_offset = offset;
@@ -149,6 +148,16 @@ void SectionTable::assignSectionsLoad(Elf64_Addr& vaddr, const std::vector<std::
             offset += sHdr.sh_addralign - (offset % sHdr.sh_addralign);
         }
 
+        auto vaddrMod{vaddr % pageSize};
+        auto offMod{offset % pageSize};
+        if (vaddrMod != offMod) {
+            if (vaddrMod > offMod) {
+                offset += vaddrMod - offMod;
+            } else {
+                // Go to next page and then add
+                offset += (pageSize - offMod) + vaddrMod;
+            }
+        }
         // Assign vaddr and offset
         sHdr.sh_addr = vaddr;
         sHdr.sh_offset = offset;
@@ -202,12 +211,25 @@ void SectionTable::groupSections()
 {
     for (auto& it : sectionMapping) {
         if ((it.second->flags & SHF_TLS) != 0) {
-            tlsSections.push_back(it.first);
+            // Push NOBITS to the back, everything else to the front
+            if (it.second->type == SHT_NOBITS) {
+                tlsSections.emplace_back(it.first);
+            } else {
+                tlsSections.emplace(tlsSections.begin(), it.first);
+            }
         } else if ((it.second->flags & SHF_ALLOC) != 0) {
             if ((it.second->flags & SHF_WRITE) != 0) {
-                dataSections.push_back(it.first);
+                if (it.second->type == SHT_NOBITS) {
+                    dataSections.emplace_back(it.first);
+                } else {
+                    dataSections.emplace(dataSections.begin(), it.first);
+                }
             } else if ((it.second->flags & SHF_EXECINSTR) != 0) {
-                textSections.push_back(it.first);
+                if (it.second->type == SHT_NOBITS) {
+                    textSections.emplace_back(it.first);
+                } else {
+                    textSections.emplace(textSections.begin(), it.first);
+                }
             } else {
                 rOnlySections.push_back(it.first);
             }
@@ -289,6 +311,11 @@ void SectionTable::assignAddresses()
     vaddr += sizeof(Elf64_Ehdr) + sizeof(Elf64_Phdr) * phdrNum;
     offset += sizeof(Elf64_Ehdr) + sizeof(Elf64_Phdr) * phdrNum;
 
+    // Check if there is a .got section to process
+    if (!globOffTable.gotRelIndex.empty()) {
+        pHdrs[4].sections.emplace(pHdrs[4].sections.begin(), ".got");
+    }
+
     // The R, RE, and RW segments may be empty but otherwise get processed normally
     for (size_t i{2}; i < 5; ++i) {
         if (pHdrs[i].phdr.p_type == PT_LOAD) {
@@ -296,13 +323,14 @@ void SectionTable::assignAddresses()
         }
     }
     // Check if there is a .got section to process
-    if (!globOffTable.gotRelIndex.empty()) {
+    /*if (!globOffTable.gotRelIndex.empty()) {
+        auto tmpOff{offset};
+        auto tmpVaddr{vaddr};
         assignSectionsLoad(vaddr, std::vector<std::string>{".got"}, offset);
-        //outputShdrs[".got"].sh_offset=
         //Adjust sizes of the segment
-        pHdrs[4].phdr.p_filesz = offset - pHdrs[4].phdr.p_offset;
-        pHdrs[4].phdr.p_memsz = vaddr - pHdrs[4].phdr.p_vaddr;
-    }
+        pHdrs[4].phdr.p_filesz += offset - tmpOff;
+        pHdrs[4].phdr.p_memsz += vaddr - tmpVaddr;
+    }*/
 
     // If a TLS segment exists, it receives the same vaddr and offset as the RW segment where the TLS sections are placed
     if (pHdrs[5].phdr.p_type == PT_TLS) {
@@ -334,15 +362,23 @@ void SectionTable::assignAddresses()
 bool SectionTable::writeOutputSection(FDWrapper& outFile, std::string& name)
 // Writes a single output section to the file
 {
-    Elf64_Shdr& shdr{outputShdrs[name]};
-    // If NOBITS, do not write
-    if (shdr.sh_type == SHT_NOBITS) {
+    if (name == ".got") {
+        /*assert(outputShdrs.contains(".got"));
+        // Write got
+        lseek(outFile.fd, static_cast<long>(outputShdrs[".got"].sh_offset), SEEK_SET);
+        write(outFile.fd, &globOffTable.got[0], globOffTable.got.size() * sizeof(Elf64_Addr));*/
         return true;
-    }
-    if (globOffTable.gotRelIndex.empty()) {
-        return sectionMapping[name]->writeOutput(outFile, shdr, globOffTable, 0);
     } else {
-        return sectionMapping[name]->writeOutput(outFile, shdr, globOffTable, outputShdrs[".got"].sh_addr);
+        Elf64_Shdr& shdr{outputShdrs[name]};
+        // If NOBITS, do not write
+        if (shdr.sh_type == SHT_NOBITS) {
+            return true;
+        }
+        if (globOffTable.gotRelIndex.empty()) {
+            return sectionMapping[name]->writeOutput(outFile, shdr, globOffTable, 0);
+        } else {
+            return sectionMapping[name]->writeOutput(outFile, shdr, globOffTable, outputShdrs[".got"].sh_addr);
+        }
     }
 }
 //---------------------------------------------------------------------------
@@ -362,12 +398,13 @@ void SectionTable::writeShdrs(FDWrapper& outFile)
     for (auto& name : tlsSections) {
         write(outFile.fd, &outputShdrs[name], sizeof(Elf64_Shdr));
     }
-    for (auto& name : dataSections) {
-        write(outFile.fd, &outputShdrs[name], sizeof(Elf64_Shdr));
-    }
     if (outputShdrs.contains(".got")) {
         write(outFile.fd, &outputShdrs[".got"], sizeof(Elf64_Shdr));
     }
+    for (auto& name : dataSections) {
+        write(outFile.fd, &outputShdrs[name], sizeof(Elf64_Shdr));
+    }
+
     for (auto& name : noAllocSections) {
         write(outFile.fd, &outputShdrs[name], sizeof(Elf64_Shdr));
     }

@@ -151,7 +151,7 @@ bool OutputManager::writeOutputFile(const std::string& fileName, std::string& en
             return false;
         }
     }
-
+    // Write got last
     if (sectionTable.outputShdrs.contains(".got")) {
         // Write got
         lseek(outFile.fd, static_cast<long>(sectionTable.outputShdrs[".got"].sh_offset), SEEK_SET);
