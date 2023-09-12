@@ -275,7 +275,7 @@ void SectionTable::generatePhdrs()
     }
     // R TLS segment
     if (!tlsSections.empty()) {
-        pHdrs[5] = OutputSegment{Elf64_Phdr{PT_TLS, PF_R, 0, 0, 0, 0, 0, 0}, tlsSections};
+        pHdrs[5] = OutputSegment{Elf64_Phdr{PT_TLS, PF_R, 0, 0, 0, 0, 0, 0x8}, tlsSections};
         ++phdrNum;
     }
     // RW GNU_STACK segment (offset, vaddr, paddr, filesize, memsize  = 0) (always needed)
@@ -310,7 +310,10 @@ void SectionTable::assignAddresses()
 
     // Check if there is a .got section to process
     if (!globOffTable.gotRelIndex.empty()) {
-        pHdrs[4].sections.emplace(pHdrs[4].sections.begin(), ".got");
+        pHdrs[4].sections.emplace(pHdrs[4].sections.begin() + tlsSections.size(), ".got");
+    }
+    for (auto& it : pHdrs[4].sections) {
+        std::cout << it << std::endl;
     }
 
     // The R, RE, and RW segments may be empty but otherwise get processed normally
@@ -319,15 +322,6 @@ void SectionTable::assignAddresses()
             assignLoadSegment(vaddr, pHdrs[i], offset);
         }
     }
-    // Check if there is a .got section to process
-    /*if (!globOffTable.gotRelIndex.empty()) {
-        auto tmpOff{offset};
-        auto tmpVaddr{vaddr};
-        assignSectionsLoad(vaddr, std::vector<std::string>{".got"}, offset);
-        //Adjust sizes of the segment
-        pHdrs[4].phdr.p_filesz += offset - tmpOff;
-        pHdrs[4].phdr.p_memsz += vaddr - tmpVaddr;
-    }*/
 
     // If a TLS segment exists, it receives the same vaddr and offset as the RW segment where the TLS sections are placed
     if (pHdrs[5].phdr.p_type == PT_TLS) {
@@ -336,19 +330,10 @@ void SectionTable::assignAddresses()
         pHdrs[5].phdr.p_vaddr = pHdrs[4].phdr.p_vaddr;
         pHdrs[5].phdr.p_paddr = pHdrs[4].phdr.p_paddr;
 
-        pHdrs[5].phdr.p_memsz = outputShdrs[tlsSections.back()].sh_addr;
-        if (outputShdrs[tlsSections.back()].sh_type != SHT_NOBITS) {
-            pHdrs[5].phdr.p_memsz += outputShdrs[tlsSections.back()].sh_size;
-        }
-        pHdrs[5].phdr.p_filesz = outputShdrs[tlsSections.back()].sh_offset + outputShdrs[tlsSections.back()].sh_size;
+        //TODO tentatively not broken
+        pHdrs[5].phdr.p_filesz = outputShdrs[tlsSections.back()].sh_offset + outputShdrs[tlsSections.back()].sh_size - pHdrs[5].phdr.p_offset;
 
-        /* for (auto& it : tlsSections) {
-            pHdrs[5].phdr.p_memsz += outputShdrs[it].sh_size;
-            if (outputShdrs[it].sh_type != SHT_NOBITS) {
-                pHdrs[5].phdr.p_filesz += outputShdrs[it].sh_size;
-            }
-        }
-        */
+        pHdrs[5].phdr.p_memsz = outputShdrs[tlsSections.back()].sh_addr + outputShdrs[tlsSections.back()].sh_size - pHdrs[5].phdr.p_vaddr;
     }
     // Process the sections not covered by any segment
     assignSectionsNoLoad(noAllocSections, offset);
@@ -389,6 +374,7 @@ void SectionTable::writeShdrs(FDWrapper& outFile)
     for (auto& name : textSections) {
         write(outFile.fd, &outputShdrs[name], sizeof(Elf64_Shdr));
     }
+
     for (auto& name : tlsSections) {
         write(outFile.fd, &outputShdrs[name], sizeof(Elf64_Shdr));
     }
