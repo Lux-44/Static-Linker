@@ -163,7 +163,7 @@ TEST(Basic, Mixed_Circ) {
 //---------------------------------------------------------------------------
 TEST(Basic, Test_File1) {
     std::system("echo '.global _start; .section .text; _start: call main; mov $60,%eax; syscall' | as -o a.o");
-    int ret{std::system("./ld a.o test-files/test1.o && ./a.out")};
+    int ret{std::system("./ld a.o ../cppld/test/test-files/test1.o && ./a.out")};
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------
