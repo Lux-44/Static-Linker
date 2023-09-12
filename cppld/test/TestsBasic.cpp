@@ -167,11 +167,19 @@ TEST(Basic, Test_File1) {
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------
-TEST(Basic, BSS) {
+TEST(Basic, BSS1) {
     std::system("echo '.global _start; .section .text; _start: movq (globsym), %rdi; movq (othersym), %rax; syscall' | as -o a.o");
     std::system("echo '.global globsym; .section .bss; globsym: .8byte 0x0;' | as -o b.o");
     std::system("echo '.global othersym; .section .data; othersym: .8byte 60;' | as -o c.o");
 
+    int ret{std::system("./ld a.o b.o c.o && ./a.out")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}
+//---------------------------------------------------------------------------
+TEST(Basic, BSS2) {
+    std::system("echo '.global _start; .section .text; _start: movq (globsym0), %rdi; movq (othersym), %rax; movq (globsym1), %rsi; movq (globsym2), %r12; movq (globsym3), %r13; syscall' | as -o a.o");
+    std::system("echo '.global globsym0; .global globsym1; .global globsym2; .global globsym3; .section .bss; globsym0: .8byte 0x0; globsym1: .8byte 0x0; globsym3: .8byte 0x0;globsym2: .8byte 0x0;' | as -o b.o");
+    std::system("echo '.global othersym; .section .data; othersym: .8byte 60;' | as -o c.o");
     int ret{std::system("./ld a.o b.o c.o && ./a.out")};
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
