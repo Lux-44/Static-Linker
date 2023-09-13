@@ -22,6 +22,12 @@ struct GlobalOffsetTable {
         //---------------------------------------------------------------------------
     };
     //---------------------------------------------------------------------------
+    /// The name of the got section
+    const std::string gotSectName{".got"};
+    //---------------------------------------------------------------------------
+    /// The name of its associated symbol
+    const std::string gotSymName{"_GLOBAL_OFFSET_TABLE_"};
+    //---------------------------------------------------------------------------
     /// The global offset table, first 3 entries are reserved
     std::vector<Elf64_Addr> got{0, 0, 0};
     //---------------------------------------------------------------------------

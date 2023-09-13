@@ -12,16 +12,16 @@ class Linker {
     /// The settings obtained from parsing the command line arguments
     CommandLineParser::Settings settings;
     //---------------------------------------------------------------------------
-    /// Stores all File Mappings
+    /// Stores all File Mappings, stored as shared_ptr because shared ownership with object modules
     std::vector<std::shared_ptr<FileMapping>> fileTable;
     //---------------------------------------------------------------------------
-    /// Stores all objects that are linked
+    /// Stores all modules that are linked, stored as shared_ptr because shared ownership with input sections
     std::vector<std::shared_ptr<Module>> objModuleTable;
     //---------------------------------------------------------------------------
-    /// Stores all archive modules that have to be searched
+    /// Stores all archive modules that are not yet linked, stored as shared_ptr because shared ownership with input sections
     std::vector<std::shared_ptr<ArchiveModule>> arModuleTable;
     //---------------------------------------------------------------------------
-    /// Wraps information needed to create the output file
+    /// Handles the output file
     OutputManager outputManager;
     //---------------------------------------------------------------------------
     /// Attempts to open the file and determine if it is an object or archive
@@ -33,6 +33,7 @@ class Linker {
     /// Attempts to process the file as an archive file, returns true iff successful
     bool processArchive(std::shared_ptr<FileMapping> fileMap);
     //---------------------------------------------------------------------------
+    /// Search all unlinked archive modules
     bool archiveSearch();
     //---------------------------------------------------------------------------
     /// Scans relocations of all modules for undefined symbols and determines needed GOT entries
@@ -40,7 +41,7 @@ class Linker {
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
-    /// Handles the process of linking, catches exceptions and returns -1 in case of an error
+    /// Handles the process of linking, returns 1 in case of an error
     int link(int argc, char** argv);
     //---------------------------------------------------------------------------
 };

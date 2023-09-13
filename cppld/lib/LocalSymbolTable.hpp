@@ -40,7 +40,7 @@ class LocalSymbolTable {
     size_t getStrTabSize();
     //---------------------------------------------------------------------------
     /// Iterate over the symbol table and adjust values and shndxs
-    void adjustSymbols(std::unordered_map<std::string, Elf64_Shdr>& outputShdrs);
+    void adjustSymbols(const std::string& gotSectName, std::unordered_map<std::string, Elf64_Shdr>& outputShdrs, const std::string& gotSymName);
     //---------------------------------------------------------------------------
     /// Writes the symbol table to the file with an additional null entry, constructs the strtab along with it
     void writeSymTab(FDWrapper& outFile, std::vector<unsigned char>& strtab);

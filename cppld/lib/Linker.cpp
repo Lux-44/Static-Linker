@@ -12,21 +12,17 @@ namespace cppld {
 namespace {
 //---------------------------------------------------------------------------
 bool isValidELF(const char* objMemory, size_t objSize)
-// Checks if the first 8 byte of an elf header provide the correct magic, class, lsbf encoding, version
+// Checks if the elf header for validity
 {
     if (objSize < sizeof(Elf64_Ehdr)) {
         return false;
     }
-
     std::string_view ident{objMemory, 8};
-
     if (!(ident[EI_MAG0] == ELFMAG0 && ident[EI_MAG1] == ELFMAG1 && ident[EI_MAG2] == ELFMAG2 && ident[EI_MAG3] == ELFMAG3 && ident[EI_CLASS] == ELFCLASS64 && ident[EI_DATA] == ELFDATA2LSB && ident[EI_VERSION] == EV_CURRENT)) {
         return false;
     }
-
     const Elf64_Ehdr* header = reinterpret_cast<const Elf64_Ehdr*>(objMemory);
-    // Check for invalid header attributes
-    if (header->e_type != ET_REL || header->e_shoff == 0 || header->e_shstrndx == SHN_UNDEF) {
+    if (header->e_type != ET_REL || header->e_machine != EM_X86_64 || header->e_version != EV_CURRENT || header->e_shoff == 0 || header->e_shnum == 0 || header->e_shstrndx == SHN_UNDEF) {
         return false;
     }
     return true;
@@ -38,7 +34,6 @@ bool isArchive(const char* arMemory, size_t arSize)
     if (arSize < SARMAG) {
         return false;
     }
-
     std::string_view ident{arMemory, SARMAG};
     for (size_t i{0}; i < SARMAG; ++i) {
         if (ident[i] != ARMAG[i]) {
@@ -49,7 +44,7 @@ bool isArchive(const char* arMemory, size_t arSize)
 }
 //---------------------------------------------------------------------------
 size_t findNextArHdr(std::shared_ptr<FileMapping>& mapping, size_t offset)
-// Returns the offset of the next archive header in the file from the provided offset or 0 if no such header found
+// Returns the file offset of the next archive header from the provided offset or 0 if no such header found
 {
     const char* it{mapping->getRawAccess()};
     for (size_t i{offset}; i < mapping->mapSize; ++i) {
@@ -66,19 +61,19 @@ size_t findNextArHdr(std::shared_ptr<FileMapping>& mapping, size_t offset)
 bool Linker::processFile(CommandLineParser::FileSpecs& fileSpecs)
 // Attempts to open the file and determine if it is an object or archive
 {
-    if (fileSpecs.pathSearch) {
+    if (fileSpecs.pathSearchEnabled) {
         // Is intended as an archive file
         for (auto& searchPath : settings.searchDirs) {
             // Try opening the file
             std::string path;
-            if (fileSpecs.dynamicEnabled) {
+            if (fileSpecs.dynEnabled) {
                 // Test if there is a shared lib of the same name
                 if (searchPath.back() == '/') {
                     path = searchPath + "lib" + fileSpecs.name + ".so";
                 } else {
                     path = searchPath + "/lib" + fileSpecs.name + ".so";
                 }
-                int fd(open(path.c_str(), O_RDONLY));
+                int fd{open(path.c_str(), O_RDONLY)};
                 if (fd >= 0) {
                     std::cerr << "ERROR: shared library " + path + " found, linking against shared libraries is not supported" << std::endl;
                     close(fd);
@@ -90,15 +85,15 @@ bool Linker::processFile(CommandLineParser::FileSpecs& fileSpecs)
             } else {
                 path = searchPath + "/lib" + fileSpecs.name + ".a";
             }
-            int fd(open(path.c_str(), O_RDONLY));
+            int fd{open(path.c_str(), O_RDONLY)};
             if (fd >= 0) {
                 // File found, close and wrap it properly
                 close(fd);
                 FDWrapper file{path, O_RDONLY};
+                // Create a file mapping and store it
                 auto fileMap{std::make_shared<FileMapping>(file)};
                 fileTable.push_back(fileMap);
                 if (isArchive(fileTable.back()->getRawAccess(), fileTable.back()->mapSize)) {
-                    std::cout << "linking " << path << std::endl;
                     return processArchive(fileMap);
                 } else {
                     std::cerr << "ERROR: file " + path + " is not a valid archive file" << std::endl;
@@ -113,8 +108,6 @@ bool Linker::processFile(CommandLineParser::FileSpecs& fileSpecs)
         // May be an object or archive file
         // Open file
         FDWrapper file{fileSpecs.name, O_RDONLY};
-        std::cout << "linking " << fileSpecs.name << std::endl;
-
         // Create a file mapping and store it
         auto fileMap{std::make_shared<FileMapping>(file)};
         fileTable.push_back(fileMap);
@@ -132,18 +125,19 @@ bool Linker::processFile(CommandLineParser::FileSpecs& fileSpecs)
 bool Linker::processObject(std::shared_ptr<FileMapping> fileMap)
 // Attempts to process the file as an ELF object file, returns true iff successful
 {
-    auto objMod{std::make_shared<ObjectModule>(fileMap)};
+    std::shared_ptr<ObjectModule> objMod{std::make_shared<ObjectModule>(fileMap)};
 
-    // TODO figure out if ignore or error
     if (objMod->extractShdrTabSymTab()) {
         if (!objMod->processShdrTab(outputManager)) {
             return false;
         }
-
         if (!objMod->processSymTab(outputManager)) {
             return false;
         }
         objModuleTable.push_back(objMod);
+    } else {
+        // If it has no symbol table, ignore the file
+        std::cerr << "WARNING: object file without symbol table detected, file is ignored" << std::endl;
     }
 
     return true;
@@ -160,10 +154,13 @@ bool Linker::processArchive(std::shared_ptr<FileMapping> fileMap)
         }
 
         const ar_hdr* arHdr{reinterpret_cast<const ar_hdr*>(fileMap->getRawAccess() + archOffset)};
-        //TODO find safer way to do this
-        size_t objMemSize{std::stoul(arHdr->ar_size)};
-
-        // TODO possibly one more if odd bound
+        size_t objMemSize;
+        try {
+            objMemSize = std::stoul(arHdr->ar_size);
+        } catch (std::logic_error& e) {
+            std::cout << "ERROR: archive could not be processed: " << e.what() << std::endl;
+            return false;
+        }
         archOffset += sizeof(ar_hdr);
 
         // Now at the beginning of object
@@ -171,11 +168,10 @@ bool Linker::processArchive(std::shared_ptr<FileMapping> fileMap)
         objMem.copyInto(fileMap->getRawAccess() + archOffset, objMemSize);
         if (isValidELF(objMem.getRawAccess(), objMemSize)) {
             // Make it a Module
-            auto arMod{std::make_shared<ArchiveModule>(std::move(objMem))};
+            std::shared_ptr<ArchiveModule> arMod{std::make_shared<ArchiveModule>(std::move(objMem))};
             // Some archive modules may not have a symtab, ignore
             if (arMod->extractShdrTabSymTab()) {
                 if (arMod->scanArModule(outputManager)) {
-                    //  std::cout << "need ar" << std::endl;
                     // Treat as normal module to be linked
                     objModuleTable.push_back(arMod);
                     if (!arMod->processShdrTab(outputManager)) {
@@ -195,7 +191,9 @@ bool Linker::processArchive(std::shared_ptr<FileMapping> fileMap)
     return true;
 }
 //---------------------------------------------------------------------------
-bool Linker::archiveSearch() {
+bool Linker::archiveSearch()
+// Search all unlinked archive modules
+{
     // Iterate as long as there are archives to search and there has been a change in the last iteration
     bool changed{true};
     while (!arModuleTable.empty() && changed) {
@@ -206,7 +204,6 @@ bool Linker::archiveSearch() {
             if ((*it)->symTabHdr.sh_type != SHT_NULL && (*it)->scanArModule(outputManager)) {
                 // If it defines a global undef symbol, add to objects and remove from the search
                 objModuleTable.push_back(*it);
-
                 if (!(*it)->processShdrTab(outputManager)) {
                     return false;
                 }
@@ -236,10 +233,11 @@ bool Linker::scanRelocations()
 }
 //---------------------------------------------------------------------------
 int Linker::link(int argc, char** argv)
-// Handles the process of linking, catches exceptions and returns -1 in case of an error
+// Handles the process of linking, returns 1 in case of an error
 {
     // Some functions called throughout the linking process may throw an std::runtime_error
     try {
+        // Parse arguments
         settings = CommandLineParser::parseArguments(argc, argv);
         if (errno == EINVAL) {
             std::cerr << "ERROR: unable to parse arguments" << std::endl;
@@ -249,21 +247,21 @@ int Linker::link(int argc, char** argv)
             std::cerr << "ERROR: no input files provided, terminating" << std::endl;
             return 0;
         }
+        // Process input files
         for (auto& fileSpecs : settings.inputFiles) {
             if (!processFile(fileSpecs)) {
                 std::cerr << "ERROR: unable to link the file " << fileSpecs.name << std::endl;
                 return 1;
             }
         }
-        std::cout << "files done" << std::endl;
-
-        //TODO do archive search
+        // Search not yet linked archives
         if (!archiveSearch()) {
             std::cerr << "ERROR: fatal error detected while searching archives" << std::endl;
             return 1;
         }
-
+        // Process sections based on their flags
         outputManager.sectionTable.groupSections();
+        // Scan relocations for illegal attributes or global undefined symbols
         if (!scanRelocations()) {
             std::cerr << "ERROR: fatal error detected while scanning relocations" << std::endl;
             return 1;
@@ -273,16 +271,16 @@ int Linker::link(int argc, char** argv)
         }
         outputManager.sectionTable.generatePhdrs();
         outputManager.sectionTable.assignAddresses();
-        //TODO here is where merging takes place
+        // Adjust symbols with final addresses
         outputManager.adjustSymbols();
-        //TODO here is where we need different writing for merged
+        // Write the final output file
         if (!outputManager.writeOutputFile(settings.outputFile, settings.entrySymbol)) {
             std::cerr << "ERROR: unable to create output file" << std::endl;
             return 1;
         }
         return 0;
     } catch (std::runtime_error& e) {
-        std::cerr << e.what() << std::endl;
+        std::cerr << "ERROR: runtime error caught: " << e.what() << std::endl;
         return 1;
     }
 }

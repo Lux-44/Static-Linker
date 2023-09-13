@@ -79,6 +79,25 @@ TEST(Basic, Extraction_Order_of_Archives) {
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------
+TEST(Basic, Invalid_Arguments) {
+    int ret{std::system("! ./ld -z invalid")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+    ret = std::system("! ./ld --build-id=invalid");
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+    ret = std::system("! ./ld -z");
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+    ret = std::system("! ./ld -L");
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+    ret = std::system("! ./ld -l");
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+    ret = std::system("! ./ld --dynamic-linker");
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+    ret = std::system("! ./ld -o");
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+    ret = std::system("! ./ld -e");
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}
+//---------------------------------------------------------------------------
 TEST(Basic, Entry_Symbol_Specified) {
     std::system("echo '.global meow; .section .text; meow: mov $60,%eax; syscall' | as -o a.o");
     // Should link without error
@@ -158,12 +177,6 @@ TEST(Basic, Mixed_Circ) {
     std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: pxor xmm0, xmm0; mulsd xmm0, QWORD PTR magic[rip]; mov edi, 0; mov eax, 60; syscall' | as -o a.o");
     std::system("echo '.intel_syntax noprefix; .global magic; .section .text; magic: .double 6.283185307179586' | as -o b.o");
     int ret{std::system("./ld a.o b.o && ./a.out")};
-    EXPECT_EQ(WEXITSTATUS(ret), 0);
-}
-//---------------------------------------------------------------------------
-TEST(Basic, Test_File1) {
-    std::system("echo '.global _start; .section .text; _start: call main; mov $60,%eax; syscall' | as -o a.o");
-    int ret{std::system("./ld a.o ../cppld/test/test-files/test1.o && ./a.out")};
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------

@@ -5,62 +5,45 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** argv) {
+CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** argv)
+// Parses the command line arguments
+{
     Settings settings;
-    /*for (int i{0}; i < argc; ++i) {
-        std::cout << argv[i] << std::endl;
-    }*/
     int c;
     while (true) {
         int option_index = 0;
         static struct option long_options[] =
             {
                 {"output", required_argument, nullptr, 'o'},
-
                 {"entry", required_argument, nullptr, 'e'},
-
                 {"library", required_argument, nullptr, 'l'},
-
                 {"library-path", required_argument, nullptr, 'L'},
-
-                {"Bstatic", no_argument, &settings.dynamicEnabled, 0},
-                {"dn", no_argument, &settings.dynamicEnabled, 0},
-                {"non_shared", no_argument, &settings.dynamicEnabled, 0},
-                {"static", no_argument, &settings.dynamicEnabled, 0},
-
-                {"Bdynamic", no_argument, &settings.dynamicEnabled, 1},
-                {"dy", no_argument, &settings.dynamicEnabled, 1},
-                {"call_shared", no_argument, &settings.dynamicEnabled, 1},
-
+                {"Bstatic", no_argument, &settings.dynEnabled, 0},
+                {"dn", no_argument, &settings.dynEnabled, 0},
+                {"non_shared", no_argument, &settings.dynEnabled, 0},
+                {"static", no_argument, &settings.dynEnabled, 0},
+                {"Bdynamic", no_argument, &settings.dynEnabled, 1},
+                {"dy", no_argument, &settings.dynEnabled, 1},
+                {"call_shared", no_argument, &settings.dynEnabled, 1},
                 {"push-state", no_argument, nullptr, 0},
                 {"pop-state", no_argument, nullptr, 0},
                 {"eh-frame-hdr", no_argument, nullptr, 0},
-
                 {"build-id", optional_argument, nullptr, 0},
                 {"z", required_argument, nullptr, 'z'},
-
-                // Ignore
                 {"no-eh-frame-hdr", no_argument, nullptr, 0},
-
                 {"start-group", no_argument, nullptr, 0},
                 {"end-group", no_argument, nullptr, 0},
-
                 {"plugin", required_argument, nullptr, 0},
                 {"plugin-opt", required_argument, nullptr, 0},
-
                 {"add-needed", no_argument, nullptr, 0},
                 {"no-add-needed", no_argument, nullptr, 0},
-
                 {"as-needed", no_argument, nullptr, 0},
                 {"no-as-needed", no_argument, nullptr, 0},
-
                 {"dynamic-linker", required_argument, nullptr, 0},
                 {"no-dynamic-linker", no_argument, nullptr, 0},
-
                 {"nostdlib", no_argument, nullptr, 0},
                 {"m", no_argument, nullptr, 0},
                 {"hash-style", no_argument, nullptr, 0},
-
                 {nullptr, 0, nullptr, 0}};
 
         c = getopt_long_only(argc, argv, "-:o:e:l:L:z:", long_options, &option_index);
@@ -70,10 +53,10 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
         switch (c) {
             case 0:
                 if (std::string_view(long_options[option_index].name) == "push-state") {
-                    settings.dynStack.push(settings.dynamicEnabled);
+                    settings.dynStack.push(settings.dynEnabled);
                 } else if (std::string_view(long_options[option_index].name) == "pop-state") {
                     if (!settings.dynStack.empty()) {
-                        settings.dynamicEnabled = settings.dynStack.top();
+                        settings.dynEnabled = settings.dynStack.top();
                         settings.dynStack.pop();
                     }
                 } else if (std::string_view(long_options[option_index].name) == "eh-frame-hdr") {
@@ -101,7 +84,7 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
 
             case 'l':
                 std::cout << "lib " << optarg << std::endl;
-                settings.inputFiles.emplace_back(optarg, settings.dynamicEnabled, true);
+                settings.inputFiles.emplace_back(optarg, settings.dynEnabled, true);
                 break;
 
             case 'L':
@@ -111,12 +94,14 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
 
             case 'z':
                 std::cout << "z " << optarg << std::endl;
-                //TODO temporarily disabled
-                /*if (std::string_view{optarg} != "now" && std::string_view{optarg} != "noexecstack") {
+                // relro is added as an ignored argument to enable testing with musl
+                if (std::string_view{optarg} == "relro") {
+                    std::cerr << "WARNING: relro is and unsupported argument for -z that is ignored for testing purposes" << std::endl;
+                } else if (std::string_view{optarg} != "now" && std::string_view{optarg} != "noexecstack") {
                     std::cerr << "ERROR: unsupported argument " << optarg << " for -z" << std::endl;
                     errno = EINVAL;
                     return settings;
-                }*/
+                }
                 break;
 
             case '?':
@@ -133,7 +118,7 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
 
             case 1:
                 // File or archive
-                settings.inputFiles.emplace_back(optarg, settings.dynamicEnabled, false);
+                settings.inputFiles.emplace_back(optarg, settings.dynEnabled, false);
                 std::cout << "emplacing " << optarg << std::endl;
                 break;
 
@@ -143,7 +128,6 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
                 return settings;
         }
     }
-
     return settings;
 }
 //---------------------------------------------------------------------------

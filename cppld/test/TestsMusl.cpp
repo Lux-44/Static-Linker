@@ -6,7 +6,7 @@ TEST(Musl, Hello_Korrektor) {
 }
 //---------------------------------------------------------------------------
 TEST(Musl, TLS) {
-    int ret{std::system("musl-gcc -B ../ci_cppld -static -o a.out ../cppld/test/test-files/testThreads.cpp && ./a.out")};
+    int ret{std::system("musl-gcc -B ../ci_cppld -static -o a.out ../cppld/test/test-files/testTLS1.cpp && ./a.out")};
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------

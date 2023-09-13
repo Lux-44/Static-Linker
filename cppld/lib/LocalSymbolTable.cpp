@@ -36,7 +36,7 @@ size_t LocalSymbolTable::getStrTabSize()
     return size;
 }
 //---------------------------------------------------------------------------
-void LocalSymbolTable::adjustSymbols(std::unordered_map<std::string, Elf64_Shdr>& outputShdrs)
+void LocalSymbolTable::adjustSymbols(const std::string& gotSectName, std::unordered_map<std::string, Elf64_Shdr>& outputShdrs, const std::string& gotSymName)
 // Iterate over the symbol table and adjust values and shndxs
 {
     for (auto& it : symbolTable) {
@@ -51,7 +51,6 @@ void LocalSymbolTable::adjustSymbols(std::unordered_map<std::string, Elf64_Shdr>
             assert((outputShdrs.contains(outSectPtr->outSectName)) && "ERROR: A section referenced by a symbol is missing in output");
             if (!symDef->section->mergeRecords.empty()) {
                 std::cout << "adjusting merged" << std::endl;
-
                 auto recordKey{symDef->definition.st_value - symDef->definition.st_value % symDef->section->sectionHdr.sh_entsize};
                 assert(symDef->section->mergeRecords.contains(recordKey));
                 symDef->definition.st_value = symDef->section->mergeRecords[recordKey] + symDef->definition.st_value % symDef->section->sectionHdr.sh_entsize + outputShdrs[outSectPtr->outSectName].sh_addr;
@@ -59,12 +58,12 @@ void LocalSymbolTable::adjustSymbols(std::unordered_map<std::string, Elf64_Shdr>
                 symDef->definition.st_value += symDef->section->inSectOffset + outputShdrs[outSectPtr->outSectName].sh_addr;
             }
         } else {
-            if (it.name == "_GLOBAL_OFFSET_TABLE_") {
+            if (it.name == gotSymName) {
                 // The symbol is supposed to be linked to the .got
-                assert((outputShdrs.contains(".got")) && "ERROR: A symbol _GLOBAL_OFFSET_TABLE_ exists, but no .got section has been generated");
+                assert((outputShdrs.contains(gotSectName)) && "ERROR: A symbol _GLOBAL_OFFSET_TABLE_ exists, but no .got section has been generated");
                 std::cout << "Adjusting got sym" << std::endl;
-                symDef->definition.st_value = outputShdrs[".got"].sh_addr;
-                std::cout << "gave got the addr " << std::hex << outputShdrs[".got"].sh_addr << std::endl;
+                symDef->definition.st_value = outputShdrs[gotSectName].sh_addr;
+                // std::cout << "gave got the addr " << std::hex << outputShdrs[".got"].sh_addr << std::endl;
 
             } else {
                 // Section the symbol used to refer to does not appear in output, becomes abs

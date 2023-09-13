@@ -32,10 +32,10 @@ bool OutputManager::writeEhdr(FDWrapper& outFile, size_t shoff, std::string& ent
                                    ET_EXEC,
                                    EM_X86_64,
                                    EV_CURRENT,
-                                   entryAddr, //entry
-                                   sectionTable.pHdrs[0].phdr.p_offset, //phoff
-                                   shoff, //shoff
-                                   0,
+                                   entryAddr, // entry
+                                   sectionTable.pHdrs[0].phdr.p_offset, // phoff
+                                   shoff, // shoff
+                                   0, // flags
                                    sizeof(Elf64_Ehdr),
                                    sizeof(Elf64_Phdr),
                                    static_cast<Elf64_Half>(sectionTable.phdrNum),
@@ -106,7 +106,7 @@ bool OutputManager::generateShdrs()
 void OutputManager::adjustSymbols()
 // Adjusts the symbols in the symbol tables after address assignment
 {
-    locSymTable.adjustSymbols(sectionTable.outputShdrs);
+    locSymTable.adjustSymbols(sectionTable.globOffTable.gotSectName, sectionTable.outputShdrs, sectionTable.globOffTable.gotSymName);
     globSymTable.adjustSymbols(sectionTable.outputShdrs);
 }
 //---------------------------------------------------------------------------
