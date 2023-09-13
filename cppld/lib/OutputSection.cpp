@@ -193,17 +193,5 @@ bool OutputSection::processInSectBack()
     return true;
 }
 //---------------------------------------------------------------------------
-void OutputSection::writeOutput(FDWrapper& outFile, Elf64_Shdr& outShdr, GlobalOffsetTable& globOffTable, Elf64_Addr gotOffset)
-// Writes a single output section to the file
-{
-    // Set offset according to shdr
-    lseek(outFile.fd, static_cast<long>(outShdr.sh_offset), SEEK_SET);
-    std::cout << "writing outsect " << outSectName << std::endl;
-    // Iterate over input sections
-    for (auto& inSect : inSects) {
-        inSect->writeAndRelocate(outShdr.sh_addr, outFile, outShdr.sh_offset, globOffTable, gotOffset);
-    }
-}
-//---------------------------------------------------------------------------
 } // namespace cppld
 //---------------------------------------------------------------------------

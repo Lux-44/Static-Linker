@@ -47,4 +47,9 @@ FDWrapper& FDWrapper::operator=(FDWrapper&& other) noexcept
     return *this;
 }
 //---------------------------------------------------------------------------
+void FDWrapper::writeThreadSafe(const void* buf, size_t count) {
+    std::unique_lock lock(mutex);
+    write(fd, buf, count);
+}
+//---------------------------------------------------------------------------
 } // namespace cppld

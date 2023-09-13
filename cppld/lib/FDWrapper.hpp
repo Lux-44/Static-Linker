@@ -30,6 +30,8 @@ struct FDWrapper {
     /// Move assignment
     FDWrapper& operator=(FDWrapper&&) noexcept;
     //---------------------------------------------------------------------------
+    void writeThreadSafe(const void* buf, size_t count);
+    //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
 } // namespace cppld

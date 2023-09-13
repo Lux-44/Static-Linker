@@ -51,9 +51,6 @@ class OutputSection : public std::enable_shared_from_this<OutputSection> {
     /// Process the last added input section
     bool processInSectBack();
     //---------------------------------------------------------------------------
-    /// Writes a single output section to the file
-    void writeOutput(FDWrapper& outFile, Elf64_Shdr& outShdr, GlobalOffsetTable& globOffTable, Elf64_Addr gotOffset);
-    //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
 } // namespace cppld
