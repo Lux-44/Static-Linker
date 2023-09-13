@@ -275,7 +275,7 @@ void SectionTable::generatePhdrs()
     }
     // R TLS segment
     if (!tlsSections.empty()) {
-        pHdrs[5] = OutputSegment{Elf64_Phdr{PT_TLS, PF_R, 0, 0, 0, 0, 0, 0x8}, tlsSections};
+        pHdrs[5] = OutputSegment{Elf64_Phdr{PT_TLS, PF_R, 0, 0, 0, 0, 0, 0}, tlsSections};
         ++phdrNum;
     }
     // RW GNU_STACK segment (offset, vaddr, paddr, filesize, memsize  = 0) (always needed)
@@ -330,8 +330,20 @@ void SectionTable::assignAddresses()
         pHdrs[5].phdr.p_vaddr = pHdrs[4].phdr.p_vaddr;
         pHdrs[5].phdr.p_paddr = pHdrs[4].phdr.p_paddr;
 
-        //TODO tentatively not broken
-        pHdrs[5].phdr.p_filesz = outputShdrs[tlsSections.back()].sh_offset + outputShdrs[tlsSections.back()].sh_size - pHdrs[5].phdr.p_offset;
+        // If TLS only contains NOBITS
+        if (outputShdrs[tlsSections[0]].sh_type == SHT_NOBITS) {
+            pHdrs[5].phdr.p_filesz = outputShdrs[tlsSections[0]].sh_offset - pHdrs[5].phdr.p_offset;
+        }
+        for (size_t i{0}; i < tlsSections.size(); ++i) {
+            // Get align for tls segment
+            if (outputShdrs[tlsSections[i]].sh_addralign > pHdrs[5].phdr.p_align) {
+                pHdrs[5].phdr.p_align = outputShdrs[tlsSections[i]].sh_addralign;
+            }
+            // Find last non-NOBITS section if it exists to set file size
+            if ((outputShdrs[tlsSections[i]].sh_type != SHT_NOBITS && i == tlsSections.size() - 1) || (outputShdrs[tlsSections[i]].sh_type != SHT_NOBITS && outputShdrs[tlsSections[i + 1]].sh_type == SHT_NOBITS)) {
+                pHdrs[5].phdr.p_filesz = outputShdrs[tlsSections[i]].sh_offset + outputShdrs[tlsSections[i]].sh_size - pHdrs[5].phdr.p_offset;
+            }
+        }
 
         pHdrs[5].phdr.p_memsz = outputShdrs[tlsSections.back()].sh_addr + outputShdrs[tlsSections.back()].sh_size - pHdrs[5].phdr.p_vaddr;
     }
