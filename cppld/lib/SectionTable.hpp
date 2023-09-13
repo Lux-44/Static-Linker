@@ -57,7 +57,6 @@ class SectionTable {
     size_t phdrNum;
     //---------------------------------------------------------------------------
     GlobalOffsetTable globOffTable;
-
     //---------------------------------------------------------------------------
     /// Adds the section, returns false in case of incompatible or invalid flags
     bool sortInputSection(std::shared_ptr<InputSection>& section, std::string_view sectionName);

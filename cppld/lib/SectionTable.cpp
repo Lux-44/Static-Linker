@@ -310,7 +310,7 @@ void SectionTable::assignAddresses()
 
     // Check if there is a .got section to process
     if (!globOffTable.gotRelIndex.empty()) {
-        pHdrs[4].sections.emplace(pHdrs[4].sections.begin() + tlsSections.size(), ".got");
+        pHdrs[4].sections.emplace(pHdrs[4].sections.begin() + tlsSections.size(), globOffTable.gotSectName);
     }
     for (auto& it : pHdrs[4].sections) {
         std::cout << it << std::endl;
@@ -344,7 +344,7 @@ void SectionTable::assignAddresses()
 bool SectionTable::writeOutputSection(FDWrapper& outFile, std::string& name)
 // Writes a single output section to the file
 {
-    if (name == ".got") {
+    if (name == globOffTable.gotSectName) {
         // got is written last
         return true;
     } else {
@@ -356,7 +356,7 @@ bool SectionTable::writeOutputSection(FDWrapper& outFile, std::string& name)
         if (globOffTable.gotRelIndex.empty()) {
             return sectionMapping[name]->writeOutput(outFile, shdr, globOffTable, 0);
         } else {
-            return sectionMapping[name]->writeOutput(outFile, shdr, globOffTable, outputShdrs[".got"].sh_addr);
+            return sectionMapping[name]->writeOutput(outFile, shdr, globOffTable, outputShdrs[globOffTable.gotSectName].sh_addr);
         }
     }
 }
@@ -378,8 +378,8 @@ void SectionTable::writeShdrs(FDWrapper& outFile)
     for (auto& name : tlsSections) {
         write(outFile.fd, &outputShdrs[name], sizeof(Elf64_Shdr));
     }
-    if (outputShdrs.contains(".got")) {
-        write(outFile.fd, &outputShdrs[".got"], sizeof(Elf64_Shdr));
+    if (outputShdrs.contains(globOffTable.gotSectName)) {
+        write(outFile.fd, &outputShdrs[globOffTable.gotSectName], sizeof(Elf64_Shdr));
     }
     for (auto& name : dataSections) {
         write(outFile.fd, &outputShdrs[name], sizeof(Elf64_Shdr));

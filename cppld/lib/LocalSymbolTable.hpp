@@ -16,7 +16,7 @@ class LocalSymbolTable {
     //---------------------------------------------------------------------------
     /// Stores a symbol name and its definition
     struct LocalSymEntry {
-        std::string name;
+        const std::string name;
         std::shared_ptr<SymbolDef> symDef;
     };
     //---------------------------------------------------------------------------
@@ -28,7 +28,7 @@ class LocalSymbolTable {
     public:
     //---------------------------------------------------------------------------
     /// Adds a symbol, returns a shared pointer to the SymbolDef
-    std::shared_ptr<SymbolDef> addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section);
+    std::shared_ptr<SymbolDef> addSymbol(const std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section);
     //---------------------------------------------------------------------------
     /// Returns the size of the symbol table in byte (missing first null entry)
     size_t getSymTabSize();

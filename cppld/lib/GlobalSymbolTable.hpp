@@ -15,15 +15,15 @@ class GlobalSymbolTable {
     std::unordered_map<std::string, std::shared_ptr<SymbolDef>> symbolTable;
     //---------------------------------------------------------------------------
     /// Adds a global symbol, returns a shared pointer to the SymbolDef, throws an std::runtime_error in case of definition conflicts
-    std::shared_ptr<SymbolDef> addGlobalSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section);
+    std::shared_ptr<SymbolDef> addGlobalSymbol(const std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section);
     //---------------------------------------------------------------------------
     /// Adds a weak symbol, returns a shared pointer to the SymbolDef
-    std::shared_ptr<SymbolDef> addWeakSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section);
+    std::shared_ptr<SymbolDef> addWeakSymbol(const std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section);
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
     /// Adds a global or weak symbol, returns a shared pointer to the SymbolDef
-    std::shared_ptr<SymbolDef> addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section);
+    std::shared_ptr<SymbolDef> addSymbol(const std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section);
     //---------------------------------------------------------------------------
     /// Returns true iff there is a symbol of the provided name which is globally undefined
     bool isGlobalUndef(const std::string& name);

@@ -8,7 +8,7 @@ namespace cppld {
 //---------------------------------------------------------------------------
 namespace { // Helper functions
 //---------------------------------------------------------------------------
-void concatVectorString(std::vector<unsigned char>& vec, std::string& str)
+void concatVectorString(std::vector<unsigned char>& vec, const std::string& str)
 // Concatenates string chars + terminating null byte onto vector of unsigned chars
 {
     for (auto& ch : str) {
@@ -70,18 +70,19 @@ bool OutputManager::generateShdrs()
 
     // Header for GOT only if at least one relocation requires it
     if (!sectionTable.globOffTable.gotRelIndex.empty()) {
-        std::cout << "haiii we need a got" << std::endl;
+        //  std::cout << "haiii we need a got" << std::endl;
         // Add a symbol that points to the .got
-        std::string gotSymName{"_GLOBAL_OFFSET_TABLE_"};
+        //   std::string gotSymName{"_GLOBAL_OFFSET_TABLE_"};
         std::cout << sectionTable.globOffTable.got.size() << std::endl;
         Elf64_Sym gotSym{0, ELF64_ST_INFO(STB_LOCAL, STT_OBJECT), STV_DEFAULT, static_cast<Elf64_Half>(sectionTable.outputShdrs.size()), 0, sectionTable.globOffTable.got.size() * sizeof(Elf64_Addr)};
         std::shared_ptr<InputSection> sectPtr;
-        locSymTable.addSymbol(gotSymName, gotSym, sectPtr);
+        locSymTable.addSymbol(sectionTable.globOffTable.gotSymName, gotSym, sectPtr);
 
         // Add a .got shdr
-        std::string gotName{".got"};
-        sectionTable.outputShdrs[gotName] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_PROGBITS, SHF_ALLOC | SHF_WRITE, 0, 0, sectionTable.globOffTable.got.size() * sizeof(Elf64_Addr), 0, 0, alignof(Elf64_Addr), sizeof(Elf64_Addr)};
-        concatVectorString(shstrtab, gotName);
+        //std::string gotName{".got"};
+        //TODO what if there is a got alreadey
+        sectionTable.outputShdrs[sectionTable.globOffTable.gotSectName] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_PROGBITS, SHF_ALLOC | SHF_WRITE, 0, 0, sectionTable.globOffTable.got.size() * sizeof(Elf64_Addr), 0, 0, alignof(Elf64_Addr), sizeof(Elf64_Addr)};
+        concatVectorString(shstrtab, sectionTable.globOffTable.gotSectName);
     }
 
     for (auto& name : sectionTable.noAllocSections) {
@@ -152,9 +153,9 @@ bool OutputManager::writeOutputFile(const std::string& fileName, std::string& en
         }
     }
     // Write got last
-    if (sectionTable.outputShdrs.contains(".got")) {
+    if (sectionTable.outputShdrs.contains(sectionTable.globOffTable.gotSectName)) {
         // Write got
-        lseek(outFile.fd, static_cast<long>(sectionTable.outputShdrs[".got"].sh_offset), SEEK_SET);
+        lseek(outFile.fd, static_cast<long>(sectionTable.outputShdrs[sectionTable.globOffTable.gotSectName].sh_offset), SEEK_SET);
         write(outFile.fd, &sectionTable.globOffTable.got[0], sectionTable.globOffTable.got.size() * sizeof(Elf64_Addr));
     }
 

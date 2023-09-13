@@ -5,7 +5,7 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-std::shared_ptr<SymbolDef> LocalSymbolTable::addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section)
+std::shared_ptr<SymbolDef> LocalSymbolTable::addSymbol(const std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section)
 // Adds a symbol, returns a shared pointer to the SymbolDef
 {
     auto symbolDef{std::make_shared<SymbolDef>(symbol, section)};

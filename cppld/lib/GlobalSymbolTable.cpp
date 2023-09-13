@@ -6,7 +6,7 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-std::shared_ptr<SymbolDef> GlobalSymbolTable::addGlobalSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section)
+std::shared_ptr<SymbolDef> GlobalSymbolTable::addGlobalSymbol(const std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section)
 // Adds a global symbol, returns a shared pointer to the SymbolDef, throws an std::runtime_error in case of definition conflicts
 {
     if (!symbolTable.contains(name)) {
@@ -40,7 +40,7 @@ std::shared_ptr<SymbolDef> GlobalSymbolTable::addGlobalSymbol(std::string& name,
     return symbolDef;
 }
 //---------------------------------------------------------------------------
-std::shared_ptr<SymbolDef> GlobalSymbolTable::addWeakSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section)
+std::shared_ptr<SymbolDef> GlobalSymbolTable::addWeakSymbol(const std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section)
 // Adds a weak symbol, returns a shared pointer to the SymbolDef
 {
     if (!symbolTable.contains(name)) {
@@ -64,7 +64,7 @@ std::shared_ptr<SymbolDef> GlobalSymbolTable::addWeakSymbol(std::string& name, E
     return symbolDef;
 }
 //---------------------------------------------------------------------------
-std::shared_ptr<SymbolDef> GlobalSymbolTable::addSymbol(std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section)
+std::shared_ptr<SymbolDef> GlobalSymbolTable::addSymbol(const std::string& name, Elf64_Sym& symbol, std::shared_ptr<InputSection>& section)
 // Adds a global or weak symbol, returns a shared pointer to the SymbolDef
 {
     switch (ELF64_ST_BIND(symbol.st_info)) {
