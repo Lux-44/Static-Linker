@@ -71,7 +71,7 @@ void writeRelocation(uint32_t type, FDWrapper& outFile, Elf64_Addr addend)
 //---------------------------------------------------------------------------
 } // namespace
 //---------------------------------------------------------------------------
-bool InputSection::writeSection(FDWrapper& outFile, Elf64_Off outSectOffset)
+void InputSection::writeSection(FDWrapper& outFile, Elf64_Off outSectOffset)
 // Writes the section to file (before relocations are applied)
 {
     // Write padding null bytes
@@ -93,16 +93,13 @@ bool InputSection::writeSection(FDWrapper& outFile, Elf64_Off outSectOffset)
         assert((modPtr = modulePtr.lock()) && "ERROR: unable to access memory when writing section");
         write(outFile.fd, modPtr->getRawAccess() + sectionHdr.sh_offset, sectionHdr.sh_size);
     }
-    return true;
 }
 //---------------------------------------------------------------------------
-bool InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64_Off outSectOffset, GlobalOffsetTable& globOffTable, Elf64_Addr gotOffset)
+void InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64_Off outSectOffset, GlobalOffsetTable& globOffTable, Elf64_Addr gotOffset)
 // Writea this input section into the output and perform its relocations
 {
     //std::cout << "new insect-----------------------------------------------------" << std::endl;
-    if (!writeSection(outFile, outSectOffset)) {
-        return false;
-    }
+    writeSection(outFile, outSectOffset);
 
     for (size_t i{0}; i < relocations.size(); ++i) {
         //std::cout << "reloc offs " << std::hex << relocations[i].r_offset << " info " << relocations[i].r_info << " add " << relocations[i].r_addend << std::endl;
@@ -120,10 +117,7 @@ bool InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64
         Elf64_Addr rOffset{relocations[i].r_offset};
         // Obtain location within the section
         Elf64_Addr inSectLoc;
-        if (relocations[i].r_offset >= sectionHdr.sh_size) {
-            std::cerr << "ERROR: relocation offset is outside the referenced section" << std::endl;
-            return false;
-        }
+
         if (!mergeRecords.empty()) {
             // Get the next smaller offset that will be in merge record
             auto recordKey{rOffset - rOffset % sectionHdr.sh_entsize};
@@ -142,10 +136,7 @@ bool InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64
         std::shared_ptr<Module> modPtr;
         // weak_ptr should never be expired since all modules are held onto until the end
         assert((modPtr = modulePtr.lock()) && "ERROR: unable to access symbols when writing section ");
-        if (!modPtr->symbolRefs.contains(ELF64_R_SYM(relocations[i].r_info))) {
-            std::cerr << "ERROR: relocation references symbol that is missing" << std::endl;
-            return false;
-        }
+
         symVal = modPtr->symbolRefs[ELF64_R_SYM(relocations[i].r_info)]->definition.st_value;
 
         // Check if GOT relocation
@@ -175,7 +166,6 @@ bool InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64
 
         writeRelocation(ELF64_R_TYPE(relocations[i].r_info), outFile, addend);
     }
-    return true;
 }
 /*
 bool InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64_Off outSectOffset, GlobalOffsetTable& globOffTable, Elf64_Off gotOffset)

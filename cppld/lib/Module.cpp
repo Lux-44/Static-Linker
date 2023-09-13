@@ -145,7 +145,7 @@ bool Module::processGlobalSyms(OutputManager& outputManager)
     return true;
 }
 //---------------------------------------------------------------------------
-bool Module::processRelocationSection(OutputManager& outputManager, Elf64_Shdr& sectionHdr)
+bool Module::processRelocationSection(OutputManager& outputManager, Elf64_Shdr& relocHdr)
 // Extracts the individual relocations from memory and stores them in the corresponding input section
 {
     /// Supported relocation types
@@ -153,31 +153,41 @@ bool Module::processRelocationSection(OutputManager& outputManager, Elf64_Shdr& 
     /// Supported GOT relocation types
     std::unordered_set<size_t> supportedGOTRelocs{R_X86_64_REX_GOTPCRELX, R_X86_64_GOTPCRELX, R_X86_64_GOTPCREL};
     // Allocate memory
-    TempMemory<Elf64_Rela> relocMemory{sectionHdr.sh_size};
-    relocMemory.copyInto(getRawAccess() + sectionHdr.sh_offset, sectionHdr.sh_size);
-    if (sectionHdr.sh_entsize == 0) {
+    TempMemory<Elf64_Rela> relocMemory{relocHdr.sh_size};
+    relocMemory.copyInto(getRawAccess() + relocHdr.sh_offset, relocHdr.sh_size);
+    if (relocHdr.sh_entsize == 0) {
         std::cerr << "ERROR: relocation sections with an entry size of 0 are not supported" << std::endl;
         return false;
     }
-    for (size_t i{0}; i < (sectionHdr.sh_size / sectionHdr.sh_entsize); ++i) {
+    if (!sections.contains(relocHdr.sh_info)) {
+        std::cerr << "ERROR: Relocation references invalid section" << std::endl;
+    }
+
+    for (size_t i{0}; i < (relocHdr.sh_size / relocHdr.sh_entsize); ++i) {
+        if (relocMemory[i].r_offset >= sections[relocHdr.sh_info]->sectionHdr.sh_size) {
+            std::cerr << "ERROR: relocation offset is outside the referenced section" << std::endl;
+            return false;
+        }
+
+        if (!symbolRefs.contains(ELF64_R_SYM(relocMemory[i].r_info))) {
+            std::cerr << "ERROR: relocation references symbol that is missing" << std::endl;
+            return false;
+        }
+        if (ELF64_ST_BIND(symbolRefs[ELF64_R_SYM(relocMemory[i].r_info)]->definition.st_info) == STB_GLOBAL && symbolRefs[ELF64_R_SYM(relocMemory[i].r_info)]->definition.st_shndx == SHN_UNDEF) {
+            std::cerr << "ERROR: undefined but referenced global symbol " << std::endl;
+            return false;
+        }
         if (supportedGOTRelocs.contains(ELF64_R_TYPE(relocMemory[i].r_info))) {
             // Push back mapping of relocation to got index
             outputManager.sectionTable.globOffTable.gotRelIndex.push_back(GlobalOffsetTable::RelaWrapper{relocMemory[i], outputManager.sectionTable.globOffTable.got.size()});
             // Increase got size
             outputManager.sectionTable.globOffTable.got.push_back(0);
-        } else if (supportedRelocs.contains(ELF64_R_TYPE(relocMemory[i].r_info))) {
-            assert(symbolRefs.contains(ELF64_R_SYM(relocMemory[i].r_info)));
-            if (ELF64_ST_BIND(symbolRefs[ELF64_R_SYM(relocMemory[i].r_info)]->definition.st_info) == STB_GLOBAL && symbolRefs[ELF64_R_SYM(relocMemory[i].r_info)]->definition.st_shndx == SHN_UNDEF) {
-                std::cerr << "ERROR: undefined but referenced global symbol " << std::endl;
-                return false;
-            }
-        } else {
+        } else if (!supportedRelocs.contains(ELF64_R_TYPE(relocMemory[i].r_info))) {
             std::cerr << "ERROR: unsupported relocation type " << std::hex << ELF64_R_TYPE(relocMemory[i].r_info) << std::endl;
             return false;
         }
         // Determine appropriate section
-        assert(sections.contains(sectionHdr.sh_info) && "ERROR: Relocation references invalid section");
-        sections[sectionHdr.sh_info]->relocations.push_back(relocMemory[i]);
+        sections[relocHdr.sh_info]->relocations.push_back(relocMemory[i]);
     }
     return true;
 }
@@ -234,8 +244,8 @@ bool Module::processSymTab(OutputManager& outputManager)
 bool Module::scanRelocations(OutputManager& outputManager)
 // Scans relocations for undefined symbols and determines needed GOT entries
 {
-    for (auto& sectionHdr : relocSections) {
-        if (!processRelocationSection(outputManager, sectionHdr)) {
+    for (auto& relocHdr : relocSections) {
+        if (!processRelocationSection(outputManager, relocHdr)) {
             return false;
         }
     }

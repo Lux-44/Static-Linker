@@ -353,22 +353,20 @@ void SectionTable::assignAddresses()
     assignSectionsNoLoad(std::vector<std::string>{".symtab", ".strtab", ".shstrtab"}, offset);
 }
 //---------------------------------------------------------------------------
-bool SectionTable::writeOutputSection(FDWrapper& outFile, std::string& name)
+void SectionTable::writeOutputSection(FDWrapper& outFile, std::string& name)
 // Writes a single output section to the file
 {
-    if (name == globOffTable.gotSectName) {
-        // got is written last
-        return true;
-    } else {
+    // got is written last
+    if (name != globOffTable.gotSectName) {
         Elf64_Shdr& shdr{outputShdrs[name]};
         // If NOBITS, do not write
         if (shdr.sh_type == SHT_NOBITS) {
-            return true;
+            return;
         }
         if (globOffTable.gotRelIndex.empty()) {
-            return sectionMapping[name]->writeOutput(outFile, shdr, globOffTable, 0);
+            sectionMapping[name]->writeOutput(outFile, shdr, globOffTable, 0);
         } else {
-            return sectionMapping[name]->writeOutput(outFile, shdr, globOffTable, outputShdrs[globOffTable.gotSectName].sh_addr);
+            sectionMapping[name]->writeOutput(outFile, shdr, globOffTable, outputShdrs[globOffTable.gotSectName].sh_addr);
         }
     }
 }

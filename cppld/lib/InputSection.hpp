@@ -21,7 +21,7 @@ class OutputSection;
 class InputSection {
     //---------------------------------------------------------------------------
     /// Writes the section to file (before relocations are applied)
-    bool writeSection(FDWrapper& outFile, Elf64_Off outSectOffset);
+    void writeSection(FDWrapper& outFile, Elf64_Off outSectOffset);
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
@@ -39,6 +39,8 @@ class InputSection {
     //---------------------------------------------------------------------------
     /// The offset of this input section within the ouput section
     size_t inSectOffset;
+    //---------------------------------------------------------------------------
+    /// The offset before the input section offset where padding begins
     size_t paddingOffset;
     //---------------------------------------------------------------------------
     /// Only filled if this input section is merged into another
@@ -57,7 +59,7 @@ class InputSection {
     InputSection& operator=(const InputSection&) = delete;
     //---------------------------------------------------------------------------
     /// Writea this input section into the output and perform its relocations
-    bool writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64_Off shOffset, GlobalOffsetTable& globOffTable, Elf64_Addr gotOffset);
+    void writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64_Off shOffset, GlobalOffsetTable& globOffTable, Elf64_Addr gotOffset);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

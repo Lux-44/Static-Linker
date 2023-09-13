@@ -124,34 +124,25 @@ bool OutputManager::writeOutputFile(const std::string& fileName, std::string& en
             write(outFile.fd, &outSeg.phdr, sizeof(Elf64_Phdr));
         }
     }
-
+    // TODO start threads here
     // Write sections
     for (auto& name : sectionTable.rOnlySections) {
-        if (!sectionTable.writeOutputSection(outFile, name)) {
-            return false;
-        }
+        sectionTable.writeOutputSection(outFile, name);
     }
     for (auto& name : sectionTable.textSections) {
-        if (!sectionTable.writeOutputSection(outFile, name)) {
-            return false;
-        }
+        sectionTable.writeOutputSection(outFile, name);
     }
     for (auto& name : sectionTable.tlsSections) {
-        if (!sectionTable.writeOutputSection(outFile, name)) {
-            return false;
-        }
+        sectionTable.writeOutputSection(outFile, name);
     }
     for (auto& name : sectionTable.dataSections) {
-        if (!sectionTable.writeOutputSection(outFile, name)) {
-            return false;
-        }
+        sectionTable.writeOutputSection(outFile, name);
     }
 
     for (auto& name : sectionTable.noAllocSections) {
-        if (!sectionTable.writeOutputSection(outFile, name)) {
-            return false;
-        }
+        sectionTable.writeOutputSection(outFile, name);
     }
+    // TODO join threads here
     // Write got last
     if (sectionTable.outputShdrs.contains(sectionTable.globOffTable.gotSectName)) {
         // Write got

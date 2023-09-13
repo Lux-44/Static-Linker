@@ -77,7 +77,7 @@ class SectionTable {
     void assignAddresses();
     //---------------------------------------------------------------------------
     /// Writes a single output section to the file
-    bool writeOutputSection(FDWrapper& outFile, std::string& name);
+    void writeOutputSection(FDWrapper& outFile, std::string& name);
     //---------------------------------------------------------------------------
     /// Writes the shdrs to the file
     void writeShdrs(FDWrapper& outFile);

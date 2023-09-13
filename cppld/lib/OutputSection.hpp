@@ -52,7 +52,7 @@ class OutputSection : public std::enable_shared_from_this<OutputSection> {
     bool processInSectBack();
     //---------------------------------------------------------------------------
     /// Writes a single output section to the file
-    bool writeOutput(FDWrapper& outFile, Elf64_Shdr& outShdr, GlobalOffsetTable& globOffTable, Elf64_Addr gotOffset);
+    void writeOutput(FDWrapper& outFile, Elf64_Shdr& outShdr, GlobalOffsetTable& globOffTable, Elf64_Addr gotOffset);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

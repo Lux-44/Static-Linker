@@ -180,6 +180,13 @@ TEST(Basic, Mixed_Circ) {
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------
+/*TEST(Basic, Consecutive_Relocations) {
+    std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: lea rdi, str1; lea rsi,str2;  movsq [rdi+1], [rsi+1]; mov edi, 0; mov eax, 60; syscall' | as -o a.o");
+    std::system("echo '.global str1; .global str2; .section .data; str1: .string \"str1str1str1str1\"; str2: .string \"str2str2str2str2\"' | as -o b.o");
+    int ret{std::system("./ld a.o b.o && ./a.out")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}*/
+//---------------------------------------------------------------------------
 TEST(Basic, BSS1) {
     std::system("echo '.global _start; .section .text; _start: movq (globsym), %rdi; movq (othersym), %rax; syscall' | as -o a.o");
     std::system("echo '.global globsym; .section .bss; globsym: .8byte 0x0;' | as -o b.o");
