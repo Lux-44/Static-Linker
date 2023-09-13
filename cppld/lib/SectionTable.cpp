@@ -310,7 +310,7 @@ void SectionTable::assignAddresses()
 
     // Check if there is a .got section to process
     if (!globOffTable.gotRelIndex.empty()) {
-        pHdrs[4].sections.emplace(pHdrs[4].sections.begin() + tlsSections.size(), globOffTable.gotSectName);
+        pHdrs[4].sections.emplace(pHdrs[4].sections.begin() + tlsSections.size(), gotSectName);
     }
     for (auto& it : pHdrs[4].sections) {
         std::cout << it << std::endl;
@@ -350,14 +350,14 @@ void SectionTable::assignAddresses()
     // Process the sections not covered by any segment
     assignSectionsNoLoad(noAllocSections, offset);
     // Process symtab and strtabs
-    assignSectionsNoLoad(std::vector<std::string>{".symtab", ".strtab", ".shstrtab"}, offset);
+    assignSectionsNoLoad(std::vector<std::string>{symtabName, strtabName, shstrtabName}, offset);
 }
 //---------------------------------------------------------------------------
 void SectionTable::writeOutputSection(FDWrapper& outFile, std::string& name)
 // Writes a single output section to the file
 {
     // got is written last
-    if (name != globOffTable.gotSectName) {
+    if (name != gotSectName) {
         Elf64_Shdr& shdr{outputShdrs[name]};
         // If NOBITS, do not write
         if (shdr.sh_type == SHT_NOBITS) {
@@ -366,7 +366,7 @@ void SectionTable::writeOutputSection(FDWrapper& outFile, std::string& name)
         if (globOffTable.gotRelIndex.empty()) {
             sectionMapping[name]->writeOutput(outFile, shdr, globOffTable, 0);
         } else {
-            sectionMapping[name]->writeOutput(outFile, shdr, globOffTable, outputShdrs[globOffTable.gotSectName].sh_addr);
+            sectionMapping[name]->writeOutput(outFile, shdr, globOffTable, outputShdrs[gotSectName].sh_addr);
         }
     }
 }
@@ -388,8 +388,8 @@ void SectionTable::writeShdrs(FDWrapper& outFile)
     for (auto& name : tlsSections) {
         write(outFile.fd, &outputShdrs[name], sizeof(Elf64_Shdr));
     }
-    if (outputShdrs.contains(globOffTable.gotSectName)) {
-        write(outFile.fd, &outputShdrs[globOffTable.gotSectName], sizeof(Elf64_Shdr));
+    if (outputShdrs.contains(gotSectName)) {
+        write(outFile.fd, &outputShdrs[gotSectName], sizeof(Elf64_Shdr));
     }
     for (auto& name : dataSections) {
         write(outFile.fd, &outputShdrs[name], sizeof(Elf64_Shdr));
@@ -398,12 +398,12 @@ void SectionTable::writeShdrs(FDWrapper& outFile)
     for (auto& name : noAllocSections) {
         write(outFile.fd, &outputShdrs[name], sizeof(Elf64_Shdr));
     }
-    assert((outputShdrs.contains(".symtab")) && "No shdr .symtab found");
-    write(outFile.fd, &outputShdrs[".symtab"], sizeof(Elf64_Shdr));
-    assert((outputShdrs.contains(".strtab")) && "No shdr .strtab found");
-    write(outFile.fd, &outputShdrs[".strtab"], sizeof(Elf64_Shdr));
-    assert((outputShdrs.contains(".shstrtab")) && "No shdr .shstrtab found");
-    write(outFile.fd, &outputShdrs[".shstrtab"], sizeof(Elf64_Shdr));
+    assert((outputShdrs.contains(symtabName)) && "No shdr .symtab found");
+    write(outFile.fd, &outputShdrs[symtabName], sizeof(Elf64_Shdr));
+    assert((outputShdrs.contains(strtabName)) && "No shdr .strtab found");
+    write(outFile.fd, &outputShdrs[strtabName], sizeof(Elf64_Shdr));
+    assert((outputShdrs.contains(shstrtabName)) && "No shdr .shstrtab found");
+    write(outFile.fd, &outputShdrs[shstrtabName], sizeof(Elf64_Shdr));
 }
 //---------------------------------------------------------------------------
 } // namespace cppld

@@ -168,7 +168,7 @@ bool OutputSection::processInSectBack()
                 // Merging can only occur if entry sizes match
                 if (inSects[it->second]->sectionHdr.sh_entsize == inSect.sectionHdr.sh_entsize) {
                     // Attempt to merge
-                    /* if ((inSect.sectionHdr.sh_flags & SHF_STRINGS) != 0) {
+                    if ((inSect.sectionHdr.sh_flags & SHF_STRINGS) != 0) {
                         if (!mergeStringSections(it->second, inSects.size() - 1)) {
                             return false;
                         }
@@ -179,7 +179,7 @@ bool OutputSection::processInSectBack()
                     }
                     // Irrespective of anything got actually merged, the size of the input section is now the size of elements still in this section
                     size += inSect.remainingElements.size();
-                    return true;*/
+                    return true;
                 }
             }
             // If no options match, record as future option

@@ -49,6 +49,17 @@ class SectionTable {
     /// The final output shdrs mapped by their names
     std::unordered_map<std::string, Elf64_Shdr> outputShdrs;
     //---------------------------------------------------------------------------
+    /// The name of the symtab section
+    std::string symtabName{".symtab"};
+    /// The name of the strtab section
+    std::string strtabName{".strtab"};
+    /// The name of the shstrtab section
+    std::string shstrtabName{".shstrtab"};
+    /// The name of the got section
+    std::string gotSectName{".got"};
+    /// The name of its associated symbol
+    std::string gotSymName{"_GLOBAL_OFFSET_TABLE_"};
+    //---------------------------------------------------------------------------
     /// A maximum of 7 program headers will be generated and their order is fixed
     /// PHDR, R LOAD for PHDR, (R LOAD), (RE LOAD), (RW LOAD), (R TLS), RW GNU_STACK
     std::array<OutputSegment, 7> pHdrs;
