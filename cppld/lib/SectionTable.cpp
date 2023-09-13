@@ -368,7 +368,7 @@ void SectionTable::writeOutputSection(FDWrapper& outFile, std::string& name)
             return;
         }
         for (auto& inSect : sectionMapping[name]->inSects) {
-            inSect->writeAndRelocate(shdr.sh_addr, outFile, shdr.sh_offset, globOffTable, 0);
+            inSect->writeAndRelocate(shdr.sh_addr, outFile, shdr.sh_offset, globOffTable, gotAddr);
         }
     }
 }
