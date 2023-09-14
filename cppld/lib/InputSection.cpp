@@ -40,21 +40,20 @@ Elf64_Addr performGotComputation(Elf64_Addr location, bool signedAdd, Elf64_Addr
     return gotInd * sizeof(Elf64_Addr) + gotOffset + addend - location;
 }
 //---------------------------------------------------------------------------
-void writeRelocation(uint32_t type, FDWrapper& outFile, Elf64_Addr addend)
+void writeRelocation(FDWrapper& outFile, uint32_t type, Elf64_Addr addend, off_t offset)
 // Truncate and reinterpret the value according to type of last relocation of the chain
 {
     if (type == R_X86_64_64) {
-        //  std::cout << "writing " << std::hex << addend << std::endl;
-        write(outFile.fd, &addend, sizeof(Elf64_Addr));
+        outFile.writeThreadSafe(&addend, offset, sizeof(Elf64_Addr));
         //     std::cout << "writing " << std::hex << addend << std::endl;
-
         return;
     }
     if (type == R_X86_64_32 || type == R_X86_64_PC32 || type == R_X86_64_PLT32 || type == R_X86_64_REX_GOTPCRELX || type == R_X86_64_GOTPCRELX || type == R_X86_64_GOTPCREL) {
         uint32_t value{0};
         std::memcpy(&value, &addend, sizeof(uint32_t));
         //   std::cout << "writing " << std::hex << value << std::endl;
-        write(outFile.fd, &value, sizeof(uint32_t));
+        outFile.writeThreadSafe(&value, offset, sizeof(uint32_t));
+
         return;
     }
     if (type == R_X86_64_32S) {
@@ -62,7 +61,8 @@ void writeRelocation(uint32_t type, FDWrapper& outFile, Elf64_Addr addend)
         int32_t value{-1};
         std::memcpy(&value, &addend, sizeof(int32_t));
         // std::cout << "writing " << std::hex << value << std::endl;
-        write(outFile.fd, &value, sizeof(int32_t));
+        outFile.writeThreadSafe(&value, offset, sizeof(int32_t));
+
         return;
     }
     // Shouldn't be reachable, relocation types are filtered earlier
@@ -76,22 +76,19 @@ void InputSection::writeSection(FDWrapper& outFile, Elf64_Off outSectOffset)
 {
     // Write padding null bytes
     if (paddingOffset != 0) {
-        lseek(outFile.fd, static_cast<long>(outSectOffset + paddingOffset), SEEK_SET);
         std::vector<unsigned char> padding(inSectOffset - paddingOffset, 0);
-        write(outFile.fd, &padding[0], padding.size());
+        outFile.writeThreadSafe(&padding[0], static_cast<long>(outSectOffset + paddingOffset), padding.size());
     }
-
     // Set the file offset according to the inout section's internal offset
-    lseek(outFile.fd, static_cast<long>(outSectOffset + inSectOffset), SEEK_SET);
     if (!remainingElements.empty()) {
         // Write the elements that have not been merged into another input section
-        write(outFile.fd, &remainingElements[0], remainingElements.size());
+        outFile.writeThreadSafe(&remainingElements[0], static_cast<long>(outSectOffset + inSectOffset), remainingElements.size());
     } else {
         // Access and write the mapped memory through the module
         std::shared_ptr<Module> modPtr;
         // weak_ptr should never be expired since all modules are held onto until the end
         assert((modPtr = modulePtr.lock()) && "ERROR: unable to access memory when writing section");
-        write(outFile.fd, modPtr->getRawAccess() + sectionHdr.sh_offset, sectionHdr.sh_size);
+        outFile.writeThreadSafe(modPtr->getRawAccess() + sectionHdr.sh_offset, static_cast<long>(outSectOffset + inSectOffset), sectionHdr.sh_size);
     }
 }
 //---------------------------------------------------------------------------
@@ -162,9 +159,7 @@ void InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64
         // Write relocation
         //        std::cout << "setting lseek to " << std::hex << static_cast<long>(outSectOffset + inSectLoc) << std::endl;
 
-        lseek(outFile.fd, static_cast<long>(outSectOffset + inSectLoc), SEEK_SET);
-
-        writeRelocation(ELF64_R_TYPE(relocations[i].r_info), outFile, addend);
+        writeRelocation(outFile, ELF64_R_TYPE(relocations[i].r_info), addend, static_cast<long>(outSectOffset + inSectLoc));
     }
 }
 /*

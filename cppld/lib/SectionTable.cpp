@@ -353,22 +353,25 @@ void SectionTable::assignAddresses()
     assignSectionsNoLoad(std::vector<std::string>{symtabName, strtabName, shstrtabName}, offset);
 }
 //---------------------------------------------------------------------------
-void SectionTable::writeOutputSection(FDWrapper& outFile, std::string& name)
+void SectionTable::writeOutputSection(FDWrapper& outFile, std::vector<std::thread>& threadPool, std::string& name)
 // Writes a single output section to the file
 {
     Elf64_Addr gotAddr{0};
     if (!globOffTable.gotRelIndex.empty()) {
         gotAddr = outputShdrs[gotSectName].sh_addr;
     }
+    auto& got{globOffTable};
     // got is written last
     if (name != gotSectName) {
         Elf64_Shdr& shdr{outputShdrs[name]};
         // If NOBITS, do not write
-        if (shdr.sh_type == SHT_NOBITS) {
-            return;
-        }
-        for (auto& inSect : sectionMapping[name]->inSects) {
-            inSect->writeAndRelocate(shdr.sh_addr, outFile, shdr.sh_offset, globOffTable, gotAddr);
+        if (shdr.sh_type != SHT_NOBITS) {
+            for (auto& inSect : sectionMapping[name]->inSects) {
+                threadPool.emplace_back([&inSect, &outFile, &shdr, &got, &gotAddr] {
+                    inSect->writeAndRelocate(shdr.sh_addr, outFile, shdr.sh_offset, got, gotAddr);
+                });
+                // inSect->writeAndRelocate(shdr.sh_addr, outFile, shdr.sh_offset, globOffTable, gotAddr);
+            }
         }
     }
 }

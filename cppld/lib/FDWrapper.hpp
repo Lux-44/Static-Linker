@@ -30,7 +30,7 @@ struct FDWrapper {
     /// Move assignment
     FDWrapper& operator=(FDWrapper&&) noexcept;
     //---------------------------------------------------------------------------
-    void writeThreadSafe(const void* buf, size_t count);
+    void writeThreadSafe(const void* buf, off_t offset, size_t count);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

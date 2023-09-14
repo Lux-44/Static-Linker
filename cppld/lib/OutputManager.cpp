@@ -121,24 +121,28 @@ bool OutputManager::writeOutputFile(const std::string& fileName, std::string& en
         }
     }
     // TODO start threads here
+    std::vector<std::thread> threadPool;
     // Write sections
     for (auto& name : sectionTable.rOnlySections) {
-        sectionTable.writeOutputSection(outFile, name);
+        sectionTable.writeOutputSection(outFile, threadPool, name);
     }
     for (auto& name : sectionTable.textSections) {
-        sectionTable.writeOutputSection(outFile, name);
+        sectionTable.writeOutputSection(outFile, threadPool, name);
     }
     for (auto& name : sectionTable.tlsSections) {
-        sectionTable.writeOutputSection(outFile, name);
+        sectionTable.writeOutputSection(outFile, threadPool, name);
     }
     for (auto& name : sectionTable.dataSections) {
-        sectionTable.writeOutputSection(outFile, name);
+        sectionTable.writeOutputSection(outFile, threadPool, name);
     }
-
     for (auto& name : sectionTable.noAllocSections) {
-        sectionTable.writeOutputSection(outFile, name);
+        sectionTable.writeOutputSection(outFile, threadPool, name);
     }
     // TODO join threads here
+    for (auto& t : threadPool) {
+        t.join();
+    }
+
     // Write got last
     if (sectionTable.outputShdrs.contains(sectionTable.gotSectName)) {
         // Write got
