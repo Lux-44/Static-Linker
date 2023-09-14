@@ -367,7 +367,7 @@ void SectionTable::writeOutputSection(FDWrapper& outFile, std::vector<std::threa
         // If NOBITS, do not write
         if (shdr.sh_type != SHT_NOBITS) {
             for (auto& inSect : sectionMapping[name]->inSects) {
-                threadPool.emplace_back([&inSect, &outFile, &shdr, &got, &gotAddr] {
+                threadPool.emplace_back([&inSect, &outFile, &shdr, &got, gotAddr] {
                     inSect->writeAndRelocate(shdr.sh_addr, outFile, shdr.sh_offset, got, gotAddr);
                 });
                 // inSect->writeAndRelocate(shdr.sh_addr, outFile, shdr.sh_offset, globOffTable, gotAddr);
