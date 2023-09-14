@@ -84,7 +84,7 @@ void SectionTable::assignLoadSegment(Elf64_Addr& vaddr, OutputSegment& segment, 
     segment.phdr.p_vaddr = vaddr;
     segment.phdr.p_paddr = vaddr;
 
-    assignSectionsLoad(vaddr, segment.sections, offset);
+    assignSectionsLoad(vaddr, segment.nameIndex, segment.nameCount, offset);
     // File size is difference in offsets
     segment.phdr.p_filesz = offset - segment.phdr.p_offset;
     // Mem size is difference in vaddrs
@@ -99,10 +99,12 @@ void SectionTable::assignLoadSegment(Elf64_Addr& vaddr, OutputSegment& segment, 
     }
 }
 //---------------------------------------------------------------------------
-void SectionTable::assignSectionsNoLoad(const std::vector<std::string>& sections, Elf64_Addr& offset)
+void SectionTable::assignSectionsNoLoad(size_t nameIndex, size_t nameCount, Elf64_Addr& offset)
 // Assigns offsets to a vector of sections
 {
-    for (auto& it : sections) {
+    for (size_t i{0}; i < nameCount; ++i) {
+        auto& it{outSectNames[nameIndex + i]};
+        // for (auto& it : sections) {
         assert(outputShdrs.contains(it));
         Elf64_Shdr& sHdr{outputShdrs[it]};
         // Empty sections are ignored for adressing
@@ -124,10 +126,12 @@ void SectionTable::assignSectionsNoLoad(const std::vector<std::string>& sections
     }
 }
 //---------------------------------------------------------------------------
-void SectionTable::assignSectionsLoad(Elf64_Addr& vaddr, const std::vector<std::string>& sections, Elf64_Addr& offset)
+void SectionTable::assignSectionsLoad(Elf64_Addr& vaddr, size_t nameIndex, size_t nameCount, Elf64_Addr& offset)
 // Assigns addresses and offsets to a vector of sections
 {
-    for (auto& it : sections) {
+    for (size_t i{0}; i < nameCount; ++i) {
+        auto& it{outSectNames[nameIndex + i]};
+        // for (auto& it : sections) {
         assert(outputShdrs.contains(it));
         Elf64_Shdr& sHdr{outputShdrs[it]};
 
@@ -206,6 +210,16 @@ size_t SectionTable::getShStrTabSize()
 void SectionTable::groupSections()
 // Sorts and groups the input sections depending on their flags
 {
+    std::vector<std::string> rOnlySections;
+    /// RE text segment
+    std::vector<std::string> textSections;
+    /// R segment of sections with SHF_TLS (.tdata belongs in data segment)
+    std::vector<std::string> tlsSections;
+    /// RW data segment (hypothetically RWX would also end up in here)
+    std::vector<std::string> dataSections;
+    /// sections without alloc flag, excluding symtab, strtab, shstrtab
+    std::vector<std::string> noAllocSections;
+
     for (auto& it : sectionMapping) {
         if ((it.second->flags & SHF_TLS) != 0) {
             // Push NOBITS to the back, everything else to the front
@@ -234,6 +248,24 @@ void SectionTable::groupSections()
             noAllocSections.push_back(it.first);
         }
     }
+    rOnlySegment = NameSegment{0, rOnlySections.size()};
+    outSectNames.insert(outSectNames.end(), rOnlySections.begin(), rOnlySections.end());
+    textSegment = NameSegment{outSectNames.size(), textSections.size()};
+    outSectNames.insert(outSectNames.end(), textSections.begin(), textSections.end());
+    tlsSegment = NameSegment{outSectNames.size(), tlsSections.size()};
+    outSectNames.insert(outSectNames.end(), tlsSections.begin(), tlsSections.end());
+    if (!globOffTable.gotRelIndex.empty()) {
+        gotSegment = NameSegment{outSectNames.size(), 1};
+        outSectNames.emplace_back(gotSectName);
+    }
+    dataSegment = NameSegment{outSectNames.size(), dataSections.size()};
+    outSectNames.insert(outSectNames.end(), dataSections.begin(), dataSections.end());
+    noAllocSegment = NameSegment{outSectNames.size(), noAllocSections.size()};
+    outSectNames.insert(outSectNames.end(), noAllocSections.begin(), noAllocSections.end());
+    synthSegment = NameSegment{outSectNames.size(), 3};
+    outSectNames.emplace_back(symtabName);
+    outSectNames.emplace_back(strtabName);
+    outSectNames.emplace_back(shstrtabName);
 }
 //---------------------------------------------------------------------------
 void SectionTable::addOutputShdr(std::string& name, std::vector<unsigned char>& shstrtab)
@@ -255,27 +287,58 @@ void SectionTable::generatePhdrs()
     pHdrs[1] = OutputSegment{Elf64_Phdr{PT_LOAD, PF_R, 0, 0, 0, 0, 0, pageSize}};
 
     // R LOAD segment, includes elf header and program headers (always needed)
-    if (!rOnlySections.empty()) {
+    /*if (!rOnlySections.empty()) {
         pHdrs[2] = OutputSegment{Elf64_Phdr{PT_LOAD, PF_R, 0, 0, 0, 0, 0, pageSize}, rOnlySections};
+        ++phdrNum;
+    }*/
+    if (rOnlySegment.size != 0) {
+        //       std::cout << "ronly " << rndex << " " << ronlySize << std::endl;
+        pHdrs[2] = OutputSegment{Elf64_Phdr{PT_LOAD, PF_R, 0, 0, 0, 0, 0, pageSize}, rOnlySegment.index, rOnlySegment.size};
         ++phdrNum;
     }
     // RE LOAD segment, text
-    if (!textSections.empty()) {
+    /*if (!textSections.empty()) {
         pHdrs[3] = OutputSegment{Elf64_Phdr{PT_LOAD, PF_R | PF_X, 0, 0, 0, 0, 0, pageSize}, textSections};
+        ++phdrNum;
+    }*/
+    if (textSegment.size != 0) {
+        //   std::cout << "text " << textIndex << " " << textSize << std::endl;
+        pHdrs[3] = OutputSegment{Elf64_Phdr{PT_LOAD, PF_R | PF_X, 0, 0, 0, 0, 0, pageSize}, textSegment.index, textSegment.size};
         ++phdrNum;
     }
     // RW LOAD segment, data, includes tls and .got
-    if (!(dataSections.empty() && tlsSections.empty() && globOffTable.gotRelIndex.empty())) {
+    /*if (!(dataSections.empty() && tlsSections.empty() && globOffTable.gotRelIndex.empty())) {
         // GOT section needs separate writing and is thus handled independently
         std::vector<std::string> tlsdata = tlsSections;
         tlsdata.insert(tlsdata.end(), dataSections.begin(), dataSections.end());
 
         pHdrs[4] = OutputSegment{Elf64_Phdr{PT_LOAD, PF_R | PF_W, 0, 0, 0, 0, 0, pageSize}, tlsdata};
         ++phdrNum;
+    }*/
+    if (!(dataSegment.size == 0 && tlsSegment.size == 0 && gotSegment.size == 0)) {
+        // GOT section needs separate writing and is thus handled independently
+        size_t index;
+
+        if (tlsSegment.size != 0) {
+            index = tlsSegment.index;
+        } else if (gotSegment.size != 0) {
+            index = gotSegment.index;
+        } else {
+            index = dataSegment.index;
+        }
+        std::cout << "tlsgotdata " << index << " " << tlsSegment.size + gotSegment.size + dataSegment.size << std::endl;
+
+        pHdrs[4] = OutputSegment{Elf64_Phdr{PT_LOAD, PF_R | PF_W, 0, 0, 0, 0, 0, pageSize}, index, tlsSegment.size + gotSegment.size + dataSegment.size};
+        ++phdrNum;
     }
     // R TLS segment
-    if (!tlsSections.empty()) {
+    /*if (!tlsSections.empty()) {
         pHdrs[5] = OutputSegment{Elf64_Phdr{PT_TLS, PF_R, 0, 0, 0, 0, 0, 0}, tlsSections};
+        ++phdrNum;
+    }*/
+    if (tlsSegment.size != 0) {
+        std::cout << "tls " << tlsSegment.index << " " << tlsSegment.size << std::endl;
+        pHdrs[5] = OutputSegment{Elf64_Phdr{PT_TLS, PF_R, 0, 0, 0, 0, 0, 0}, tlsSegment.index, tlsSegment.size};
         ++phdrNum;
     }
     // RW GNU_STACK segment (offset, vaddr, paddr, filesize, memsize  = 0) (always needed)
@@ -309,12 +372,12 @@ void SectionTable::assignAddresses()
     offset += sizeof(Elf64_Ehdr) + sizeof(Elf64_Phdr) * phdrNum;
 
     // Check if there is a .got section to process
-    if (!globOffTable.gotRelIndex.empty()) {
+    /*if (!globOffTable.gotRelIndex.empty()) {
         pHdrs[4].sections.emplace(pHdrs[4].sections.begin() + tlsSections.size(), gotSectName);
-    }
-    for (auto& it : pHdrs[4].sections) {
+    }*/
+    /*for (auto& it : pHdrs[4].sections) {
         std::cout << it << std::endl;
-    }
+    }*/
 
     // The R, RE, and RW segments may be empty but otherwise get processed normally
     for (size_t i{2}; i < 5; ++i) {
@@ -331,10 +394,13 @@ void SectionTable::assignAddresses()
         pHdrs[5].phdr.p_paddr = pHdrs[4].phdr.p_paddr;
 
         // If TLS only contains NOBITS
-        if (outputShdrs[tlsSections[0]].sh_type == SHT_NOBITS) {
+        /*if (outputShdrs[tlsSections[0]].sh_type == SHT_NOBITS) {
             pHdrs[5].phdr.p_filesz = outputShdrs[tlsSections[0]].sh_offset - pHdrs[5].phdr.p_offset;
+        }*/
+        if (outputShdrs[outSectNames[tlsSegment.index]].sh_type == SHT_NOBITS) {
+            pHdrs[5].phdr.p_filesz = outputShdrs[outSectNames[tlsSegment.index]].sh_offset - pHdrs[5].phdr.p_offset;
         }
-        for (size_t i{0}; i < tlsSections.size(); ++i) {
+        /*for (size_t i{0}; i < tlsSections.size(); ++i) {
             // Get align for tls segment
             if (outputShdrs[tlsSections[i]].sh_addralign > pHdrs[5].phdr.p_align) {
                 pHdrs[5].phdr.p_align = outputShdrs[tlsSections[i]].sh_addralign;
@@ -343,14 +409,26 @@ void SectionTable::assignAddresses()
             if ((outputShdrs[tlsSections[i]].sh_type != SHT_NOBITS && i == tlsSections.size() - 1) || (outputShdrs[tlsSections[i]].sh_type != SHT_NOBITS && outputShdrs[tlsSections[i + 1]].sh_type == SHT_NOBITS)) {
                 pHdrs[5].phdr.p_filesz = outputShdrs[tlsSections[i]].sh_offset + outputShdrs[tlsSections[i]].sh_size - pHdrs[5].phdr.p_offset;
             }
+        }*/
+        for (size_t i{0}; i < tlsSegment.size; ++i) {
+            // Get align for tls segment
+            if (outputShdrs[outSectNames[tlsSegment.index + i]].sh_addralign > pHdrs[5].phdr.p_align) {
+                pHdrs[5].phdr.p_align = outputShdrs[outSectNames[tlsSegment.index + i]].sh_addralign;
+            }
+            // Find last non-NOBITS section if it exists to set file size
+            if ((outputShdrs[outSectNames[tlsSegment.index + i]].sh_type != SHT_NOBITS && i == tlsSegment.size - 1) || (outputShdrs[outSectNames[tlsSegment.index + i]].sh_type != SHT_NOBITS && outputShdrs[outSectNames[tlsSegment.index + i + 1]].sh_type == SHT_NOBITS)) {
+                pHdrs[5].phdr.p_filesz = outputShdrs[outSectNames[tlsSegment.index + i]].sh_offset + outputShdrs[outSectNames[tlsSegment.index + i]].sh_size - pHdrs[5].phdr.p_offset;
+            }
         }
 
-        pHdrs[5].phdr.p_memsz = outputShdrs[tlsSections.back()].sh_addr + outputShdrs[tlsSections.back()].sh_size - pHdrs[5].phdr.p_vaddr;
+        pHdrs[5].phdr.p_memsz = outputShdrs[outSectNames[tlsSegment.index + tlsSegment.size - 1]].sh_addr + outputShdrs[outSectNames[tlsSegment.index + tlsSegment.size - 1]].sh_size - pHdrs[5].phdr.p_vaddr;
     }
     // Process the sections not covered by any segment
-    assignSectionsNoLoad(noAllocSections, offset);
+    assignSectionsNoLoad(noAllocSegment.index, noAllocSegment.size, offset);
+    //assignSectionsNoLoad(noAllocSections, offset);
     // Process symtab and strtabs
-    assignSectionsNoLoad(std::vector<std::string>{symtabName, strtabName, shstrtabName}, offset);
+    assignSectionsNoLoad(synthSegment.index, synthSegment.size, offset);
+    // assignSectionsNoLoad(std::vector<std::string>{symtabName, strtabName, shstrtabName}, offset);
 }
 //---------------------------------------------------------------------------
 void SectionTable::writeOutputSection(FDWrapper& outFile, std::vector<std::thread>& threadPool, std::string& name)
@@ -373,42 +451,19 @@ void SectionTable::writeOutputSection(FDWrapper& outFile, std::vector<std::threa
                 // inSect->writeAndRelocate(shdr.sh_addr, outFile, shdr.sh_offset, globOffTable, gotAddr);
             }
         }
+    } else {
+        std::cout << "ALARM writing got like norml" << std::endl;
     }
 }
 //---------------------------------------------------------------------------
 void SectionTable::writeShdrs(FDWrapper& outFile)
 // Writes the shdrs to the file
 {
-    //Elf64_Shdr nullShdr{0, SHT_NULL, 0, 0, 0, 0, 0, 0, 0, 0};
     assert(outputShdrs.contains(""));
-    //write(outFile.fd, &nullShdr, sizeof(Elf64_Shdr));
     write(outFile.fd, &outputShdrs[""], sizeof(Elf64_Shdr));
-    for (auto& name : rOnlySections) {
+    for (auto& name : outSectNames) {
         write(outFile.fd, &outputShdrs[name], sizeof(Elf64_Shdr));
     }
-    for (auto& name : textSections) {
-        write(outFile.fd, &outputShdrs[name], sizeof(Elf64_Shdr));
-    }
-
-    for (auto& name : tlsSections) {
-        write(outFile.fd, &outputShdrs[name], sizeof(Elf64_Shdr));
-    }
-    if (outputShdrs.contains(gotSectName)) {
-        write(outFile.fd, &outputShdrs[gotSectName], sizeof(Elf64_Shdr));
-    }
-    for (auto& name : dataSections) {
-        write(outFile.fd, &outputShdrs[name], sizeof(Elf64_Shdr));
-    }
-
-    for (auto& name : noAllocSections) {
-        write(outFile.fd, &outputShdrs[name], sizeof(Elf64_Shdr));
-    }
-    assert((outputShdrs.contains(symtabName)) && "No shdr .symtab found");
-    write(outFile.fd, &outputShdrs[symtabName], sizeof(Elf64_Shdr));
-    assert((outputShdrs.contains(strtabName)) && "No shdr .strtab found");
-    write(outFile.fd, &outputShdrs[strtabName], sizeof(Elf64_Shdr));
-    assert((outputShdrs.contains(shstrtabName)) && "No shdr .shstrtab found");
-    write(outFile.fd, &outputShdrs[shstrtabName], sizeof(Elf64_Shdr));
 }
 //---------------------------------------------------------------------------
 } // namespace cppld

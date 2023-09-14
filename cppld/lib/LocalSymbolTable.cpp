@@ -51,9 +51,10 @@ void LocalSymbolTable::adjustSymbols(const std::string& gotSectName, std::unorde
             assert((outputShdrs.contains(outSectPtr->outSectName)) && "ERROR: A section referenced by a symbol is missing in output");
             if (!symDef->section->mergeRecords.empty()) {
                 std::cout << "adjusting merged" << std::endl;
-                auto recordKey{symDef->definition.st_value - symDef->definition.st_value % symDef->section->sectionHdr.sh_entsize};
-                assert(symDef->section->mergeRecords.contains(recordKey));
-                symDef->definition.st_value = symDef->section->mergeRecords[recordKey] + symDef->definition.st_value % symDef->section->sectionHdr.sh_entsize + outputShdrs[outSectPtr->outSectName].sh_addr;
+                // auto recordKey{symDef->definition.st_value - symDef->definition.st_value % symDef->section->sectionHdr.sh_entsize};
+                assert(symDef->section->mergeRecords.contains(symDef->definition.st_value));
+                symDef->definition.st_value = symDef->section->mergeRecords[symDef->definition.st_value];
+                //symDef->definition.st_value = symDef->section->mergeRecords[recordKey] + symDef->definition.st_value % symDef->section->sectionHdr.sh_entsize + outputShdrs[outSectPtr->outSectName].sh_addr;
             } else {
                 symDef->definition.st_value += symDef->section->inSectOffset + outputShdrs[outSectPtr->outSectName].sh_addr;
             }

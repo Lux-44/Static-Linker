@@ -31,7 +31,6 @@ std::shared_ptr<SymbolDef> GlobalSymbolTable::addGlobalSymbol(const std::string&
             // If the symbol is weakly defined, or globally undefined, overwrite definition
             symbolDef->definition = symbol;
             symbolDef->section = section;
-            std::cout << "defing glob " << name << std::endl;
 
             // The definition is not weak
             symbolDef->weakDef = false;
@@ -52,7 +51,6 @@ std::shared_ptr<SymbolDef> GlobalSymbolTable::addWeakSymbol(const std::string& n
     // If weak symbol provides definition, but symbol table holds none, add definition
     if (symbol.st_shndx != SHN_UNDEF && symbolDef->definition.st_shndx == SHN_UNDEF) {
         // Do not overwrite the binding
-        std::cout << "defing weak " << name << std::endl;
 
         auto temp = ELF64_ST_BIND(symbolDef->definition.st_info);
         symbolDef->definition = symbol;
@@ -120,9 +118,10 @@ void GlobalSymbolTable::adjustSymbols(std::unordered_map<std::string, Elf64_Shdr
             if (!symDef->section->mergeRecords.empty()) {
                 // Due to merging, symbol location may not be as expected
                 std::cout << "adjusting merged" << std::endl;
-                auto recordKey{symDef->definition.st_value - symDef->definition.st_value % symDef->section->sectionHdr.sh_entsize};
-                assert(symDef->section->mergeRecords.contains(recordKey));
-                symDef->definition.st_value = symDef->section->mergeRecords[recordKey] + symDef->definition.st_value % symDef->section->sectionHdr.sh_entsize + outputShdrs[outSectPtr->outSectName].sh_addr;
+                // auto recordKey{symDef->definition.st_value - symDef->definition.st_value % symDef->section->sectionHdr.sh_entsize};
+                assert(symDef->section->mergeRecords.contains(symDef->definition.st_value));
+                symDef->definition.st_value = symDef->section->mergeRecords[symDef->definition.st_value];
+                // symDef->definition.st_value = symDef->section->mergeRecords[recordKey] + symDef->definition.st_value % symDef->section->sectionHdr.sh_entsize + outputShdrs[outSectPtr->outSectName].sh_addr;
             } else {
                 symDef->definition.st_value += symDef->section->inSectOffset + outputShdrs[outSectPtr->outSectName].sh_addr;
             }

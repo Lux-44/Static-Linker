@@ -62,7 +62,6 @@ bool OutputSection::mergeStringSections(size_t destIndex, size_t srcIndex)
         while (destIt < destSize) {
             size_t destStrLen{getStringLength(destMem, destIt, destSize)};
             if (destStrLen == 0) {
-                // TODO figure out what
                 break;
             }
             if (srcStrLen == destStrLen && std::memcmp(destMem + destIt, srcMem + srcIt, destStrLen) == 0) {
@@ -118,14 +117,18 @@ bool OutputSection::mergeSections(size_t destIndex, size_t srcIndex)
         for (size_t destIt{0}; destIt < destSize; destIt += entSize) {
             if (std::memcmp(destMem + destIt, srcMem + srcIt, entSize) == 0) {
                 // Record change to location in dest
-                inSects[srcIndex]->mergeRecords.emplace(srcIt, inSects[destIndex]->inSectOffset + destIt);
+                for (size_t i{0}; i < entSize; ++i) {
+                    inSects[srcIndex]->mergeRecords.emplace(srcIt + i, inSects[destIndex]->inSectOffset + destIt + i);
+                }
                 merged = true;
                 break;
             }
         }
         if (!merged) {
             // No merge of this src element possible, record change to new location in src
-            inSects[srcIndex]->mergeRecords.emplace(srcIt, inSects[srcIndex]->inSectOffset + inSects[srcIndex]->remainingElements.size());
+            for (size_t i{0}; i < entSize; ++i) {
+                inSects[srcIndex]->mergeRecords.emplace(srcIt + i, inSects[srcIndex]->inSectOffset + inSects[srcIndex]->remainingElements.size() + i);
+            }
             // Append element to the merged elements
             for (size_t elemIt{srcIt}; elemIt < srcIt + entSize; ++elemIt) {
                 inSects[srcIndex]->remainingElements.push_back(srcMem[elemIt]);

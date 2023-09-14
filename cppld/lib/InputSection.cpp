@@ -117,13 +117,16 @@ void InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64
 
         if (!mergeRecords.empty()) {
             // Get the next smaller offset that will be in merge record
-            auto recordKey{rOffset - rOffset % sectionHdr.sh_entsize};
+            //  auto recordKey{ - rOffset % sectionHdr.sh_entsize};
             // If the key is not in the merge records something went unexpectedly wrong during merging
-            assert(mergeRecords.contains(recordKey));
+            assert(mergeRecords.contains(rOffset));
+            // assert(mergeRecords.contains(recordKey));
             // Reference is either within this input section or before, never after
-            assert(mergeRecords[recordKey] < inSectOffset + remainingElements.size());
+            // assert(mergeRecords[recordKey] < inSectOffset + remainingElements.size());
+            assert(mergeRecords[rOffset] < inSectOffset + remainingElements.size());
             // Retrieve through the merge records
-            inSectLoc = mergeRecords[recordKey] + rOffset % sectionHdr.sh_entsize;
+            // inSectLoc = mergeRecords[recordKey] + rOffset % sectionHdr.sh_entsize;
+            inSectLoc = mergeRecords[rOffset];
         } else {
             inSectLoc = inSectOffset + relocations[i].r_offset;
         }

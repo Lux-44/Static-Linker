@@ -28,28 +28,58 @@ class SectionTable {
     void assignLoadSegment(Elf64_Addr& vaddr, OutputSegment& segment, Elf64_Addr& offset);
     //---------------------------------------------------------------------------
     /// Assigns offsets to a vector of sections
-    void assignSectionsNoLoad(const std::vector<std::string>& sections, Elf64_Addr& offset);
+    void assignSectionsNoLoad(size_t nameIndex, size_t nameCount, Elf64_Addr& offset);
+    //  void assignSectionsNoLoad(const std::vector<std::string>& sections, Elf64_Addr& offset);
     //---------------------------------------------------------------------------
     /// Assigns addresses and offsets to a vector of sections
-    void assignSectionsLoad(Elf64_Addr& vaddr, const std::vector<std::string>& sections, Elf64_Addr& offset);
+    void assignSectionsLoad(Elf64_Addr& vaddr, size_t nameIndex, size_t nameCount, Elf64_Addr& offset);
+    //void assignSectionsLoad(Elf64_Addr& vaddr, const std::vector<std::string>& sections, Elf64_Addr& offset);
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
-    /// The names of the section headers grouped by type in the order as they will appear in the output
-    /// R segment that will also include elf header
-    std::vector<std::string> rOnlySections;
+    /// A structure for identifying a contiguous sequence of names in the output section names
+    struct NameSegment {
+        //---------------------------------------------------------------------------
+        /// The starting index
+        size_t index;
+        //---------------------------------------------------------------------------
+        /// The number of names
+        size_t size;
+        //---------------------------------------------------------------------------
+        NameSegment() : index(0), size(0) {}
+        //---------------------------------------------------------------------------
+        NameSegment(size_t index, size_t size) : index(index), size(size) {}
+        //---------------------------------------------------------------------------
+        /// Copy and movable
+        NameSegment(NameSegment&&) noexcept = default;
+        NameSegment& operator=(NameSegment&& other) noexcept = default;
+        NameSegment(const NameSegment&) = default;
+        NameSegment& operator=(const NameSegment&) = default;
+        //---------------------------------------------------------------------------
+    };
+    //---------------------------------------------------------------------------
+    /// The names of the ouput sections in the order they will appear in the output
+    std::vector<std::string> outSectNames;
+    //---------------------------------------------------------------------------
+    /// R segment
+    NameSegment rOnlySegment;
     /// RE text segment
-    std::vector<std::string> textSections;
-    /// R segment of sections with SHF_TLS (.tdata belongs in data segment)
-    std::vector<std::string> tlsSections;
-    /// RW data segment (hypothetically RWX would also end up in here)
-    std::vector<std::string> dataSections;
-    /// sections without alloc flag, excluding symtab, strtab, shstrtab
-    std::vector<std::string> noAllocSections;
+    NameSegment textSegment;
+    /// RW tls segment
+    NameSegment tlsSegment;
+    /// RW global offset table segment
+    NameSegment gotSegment;
+    /// RW data segment (without tls and got)
+    NameSegment dataSegment;
+    /// no alloc segment
+    NameSegment noAllocSegment;
+    /// synthetic sections (symtab, strtab, shstrtab)
+    NameSegment synthSegment;
     //---------------------------------------------------------------------------
     /// The final output shdrs mapped by their names
     std::unordered_map<std::string, Elf64_Shdr> outputShdrs;
     //---------------------------------------------------------------------------
+    /// Names of synthetic sections and symbols
     /// The name of the symtab section
     std::string symtabName{".symtab"};
     /// The name of the strtab section

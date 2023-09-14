@@ -259,13 +259,13 @@ int Linker::link(int argc, char** argv)
             std::cerr << "ERROR: fatal error detected while searching archives" << std::endl;
             return 1;
         }
-        // Process sections based on their flags
-        outputManager.sectionTable.groupSections();
         // Scan relocations for illegal attributes or global undefined symbols
         if (!scanRelocations()) {
             std::cerr << "ERROR: fatal error detected while scanning relocations" << std::endl;
             return 1;
         }
+        // Process sections based on their flags
+        outputManager.sectionTable.groupSections();
         if (!outputManager.generateShdrs()) {
             return 1;
         }

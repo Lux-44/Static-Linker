@@ -1,7 +1,6 @@
 #include "lib/OutputManager.hpp"
 #include <cassert>
 #include <iostream>
-#include <thread>
 #include <fcntl.h>
 //---------------------------------------------------------------------------
 namespace cppld {
@@ -55,17 +54,17 @@ bool OutputManager::generateShdrs()
     shstrtab.push_back('\0');
     sectionTable.outputShdrs[""] = Elf64_Shdr{0, SHT_NULL, 0, 0, 0, 0, 0, 0, 0, 0};
 
-    for (auto& name : sectionTable.rOnlySections) {
-        sectionTable.addOutputShdr(name, shstrtab);
+    for (size_t i{sectionTable.rOnlySegment.index}; i < sectionTable.rOnlySegment.index + sectionTable.rOnlySegment.size; ++i) {
+        sectionTable.addOutputShdr(sectionTable.outSectNames[i], shstrtab);
     }
-    for (auto& name : sectionTable.textSections) {
-        sectionTable.addOutputShdr(name, shstrtab);
+    for (size_t i{sectionTable.textSegment.index}; i < sectionTable.textSegment.index + sectionTable.textSegment.size; ++i) {
+        sectionTable.addOutputShdr(sectionTable.outSectNames[i], shstrtab);
     }
-    for (auto& name : sectionTable.tlsSections) {
-        sectionTable.addOutputShdr(name, shstrtab);
+    for (size_t i{sectionTable.tlsSegment.index}; i < sectionTable.tlsSegment.index + sectionTable.tlsSegment.size; ++i) {
+        sectionTable.addOutputShdr(sectionTable.outSectNames[i], shstrtab);
     }
-    for (auto& name : sectionTable.dataSections) {
-        sectionTable.addOutputShdr(name, shstrtab);
+    for (size_t i{sectionTable.dataSegment.index}; i < sectionTable.dataSegment.index + sectionTable.dataSegment.size; ++i) {
+        sectionTable.addOutputShdr(sectionTable.outSectNames[i], shstrtab);
     }
 
     // Header for GOT only if at least one relocation requires it
@@ -84,8 +83,11 @@ bool OutputManager::generateShdrs()
         concatVectorString(shstrtab, sectionTable.gotSectName);
     }
 
-    for (auto& name : sectionTable.noAllocSections) {
+    /*for (auto& name : sectionTable.noAllocSections) {
         sectionTable.addOutputShdr(name, shstrtab);
+    }*/
+    for (size_t i{sectionTable.noAllocSegment.index}; i < sectionTable.noAllocSegment.index + sectionTable.noAllocSegment.size; ++i) {
+        sectionTable.addOutputShdr(sectionTable.outSectNames[i], shstrtab);
     }
     // Header for .symtab
     Elf64_Word strtabInd{static_cast<Elf64_Word>(sectionTable.outputShdrs.size() + 1)};
@@ -120,25 +122,26 @@ bool OutputManager::writeOutputFile(const std::string& fileName, std::string& en
             write(outFile.fd, &outSeg.phdr, sizeof(Elf64_Phdr));
         }
     }
-    // TODO start threads here
+
     std::vector<std::thread> threadPool;
     // Write sections
-    for (auto& name : sectionTable.rOnlySections) {
-        sectionTable.writeOutputSection(outFile, threadPool, name);
+    for (size_t i{sectionTable.rOnlySegment.index}; i < sectionTable.rOnlySegment.index + sectionTable.rOnlySegment.size; ++i) {
+        sectionTable.writeOutputSection(outFile, threadPool, sectionTable.outSectNames[i]);
     }
-    for (auto& name : sectionTable.textSections) {
-        sectionTable.writeOutputSection(outFile, threadPool, name);
+    for (size_t i{sectionTable.textSegment.index}; i < sectionTable.textSegment.index + sectionTable.textSegment.size; ++i) {
+        sectionTable.writeOutputSection(outFile, threadPool, sectionTable.outSectNames[i]);
     }
-    for (auto& name : sectionTable.tlsSections) {
-        sectionTable.writeOutputSection(outFile, threadPool, name);
+    for (size_t i{sectionTable.tlsSegment.index}; i < sectionTable.tlsSegment.index + sectionTable.tlsSegment.size; ++i) {
+        sectionTable.writeOutputSection(outFile, threadPool, sectionTable.outSectNames[i]);
     }
-    for (auto& name : sectionTable.dataSections) {
-        sectionTable.writeOutputSection(outFile, threadPool, name);
+    for (size_t i{sectionTable.dataSegment.index}; i < sectionTable.dataSegment.index + sectionTable.dataSegment.size; ++i) {
+        sectionTable.writeOutputSection(outFile, threadPool, sectionTable.outSectNames[i]);
     }
-    for (auto& name : sectionTable.noAllocSections) {
-        sectionTable.writeOutputSection(outFile, threadPool, name);
+    for (size_t i{sectionTable.noAllocSegment.index}; i < sectionTable.noAllocSegment.index + sectionTable.noAllocSegment.size; ++i) {
+        sectionTable.writeOutputSection(outFile, threadPool, sectionTable.outSectNames[i]);
     }
-    // TODO join threads here
+
+    // Join threads here
     for (auto& t : threadPool) {
         t.join();
     }
