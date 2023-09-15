@@ -7,9 +7,14 @@
 namespace cppld {
 //---------------------------------------------------------------------------
 /// RAII wrapper for file descriptor that opens the file in read only mode
-struct FDWrapper {
+class FDWrapper {
     //---------------------------------------------------------------------------
-    int fd = -1;
+    friend class FileMapping;
+    //---------------------------------------------------------------------------
+    // The managed file descriptor
+    int fd;
+    //---------------------------------------------------------------------------
+    public:
     //---------------------------------------------------------------------------
     /// Stores size of the file
     size_t size;
@@ -29,6 +34,9 @@ struct FDWrapper {
     FDWrapper(FDWrapper&&) noexcept;
     /// Move assignment
     FDWrapper& operator=(FDWrapper&&) noexcept;
+    //---------------------------------------------------------------------------
+    /// Wraps a call to lseek
+    off_t lseekInFile(off_t offset, int whence);
     //---------------------------------------------------------------------------
     /// Write from the provided buffer into the file at the provided offset
     void writeInto(const void* buf, off_t offset, size_t count);

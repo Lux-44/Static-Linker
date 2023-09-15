@@ -47,10 +47,20 @@ FDWrapper& FDWrapper::operator=(FDWrapper&& other) noexcept
     return *this;
 }
 //---------------------------------------------------------------------------
+off_t FDWrapper::lseekInFile(off_t offset, int whence)
+// Wraps a call to lseek
+{
+    off_t res{lseek(fd, offset, whence)};
+    if (-1 == res) {
+        throw std::runtime_error("ERROR: lseek returned an error value");
+    }
+    return res;
+}
+//---------------------------------------------------------------------------
 void FDWrapper::writeInto(const void* buf, off_t offset, size_t count)
 // Write from the provided buffer into the file at the provided offset
 {
-    lseek(fd, offset, SEEK_SET);
+    lseekInFile(offset, SEEK_SET);
     write(fd, buf, count);
 }
 //---------------------------------------------------------------------------
@@ -64,7 +74,9 @@ void FDWrapper::writeIntoThreadSafe(const void* buf, off_t offset, size_t count)
 // Write from the provided buffer into the file at the provided offset using a mutex
 {
     std::unique_lock lock(mutex);
-    lseek(fd, offset, SEEK_SET);
+    if (-1 == lseek(fd, offset, SEEK_SET)) {
+        throw std::runtime_error("ERROR: lseek returned an error value");
+    }
     write(fd, buf, count);
 }
 //---------------------------------------------------------------------------

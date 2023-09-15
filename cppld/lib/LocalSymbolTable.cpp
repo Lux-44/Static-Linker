@@ -74,7 +74,9 @@ void LocalSymbolTable::writeSymTab(FDWrapper& outFile, std::vector<unsigned char
 {
     strtab.push_back('\0');
     Elf64_Sym nullEntry{0, 0, 0, 0, 0, SHN_UNDEF};
-    write(outFile.fd, &nullEntry, sizeof(Elf64_Sym));
+
+    outFile.writeInto(&nullEntry, sizeof(Elf64_Sym));
+    // write(outFile.fd, &nullEntry, sizeof(Elf64_Sym));
 
     for (auto& it : symbolTable) {
         auto& symDef{it.symDef};
@@ -84,8 +86,9 @@ void LocalSymbolTable::writeSymTab(FDWrapper& outFile, std::vector<unsigned char
             strtab.push_back(ch);
         }
         strtab.push_back('\0');
+        outFile.writeInto(&symDef->definition, sizeof(Elf64_Sym));
 
-        write(outFile.fd, &symDef->definition, sizeof(Elf64_Sym));
+        //write(outFile.fd, &symDef->definition, sizeof(Elf64_Sym));
     }
 }
 //---------------------------------------------------------------------------

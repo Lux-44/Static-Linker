@@ -140,7 +140,7 @@ void GlobalSymbolTable::writeSymTab(FDWrapper& outFile, std::vector<unsigned cha
             strtab.push_back(ch);
         }
         strtab.push_back('\0');
-        write(outFile.fd, &symDef->definition, sizeof(Elf64_Sym));
+        outFile.writeInto(&symDef->definition, sizeof(Elf64_Sym));
     }
 }
 //---------------------------------------------------------------------------

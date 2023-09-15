@@ -105,7 +105,8 @@ void OutputManager::writeOutputFile(const std::string& fileName, std::string& en
 {
     FDWrapper outFile{fileName, O_CREAT | O_WRONLY, S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH};
     // ELF header is written last
-    lseek(outFile.fd, sizeof(Elf64_Ehdr), SEEK_SET);
+    //   lseek(outFile.fd, sizeof(Elf64_Ehdr), SEEK_SET);
+    outFile.lseekInFile(sizeof(Elf64_Ehdr), SEEK_SET);
 
     // Write phdrs
     for (auto& outSeg : sectionTable.pHdrs) {
@@ -143,7 +144,8 @@ void OutputManager::writeOutputFile(const std::string& fileName, std::string& en
     }
 
     // Write symtab
-    lseek(outFile.fd, static_cast<long>(sectionTable.outputShdrs[sectionTable.symtabName].sh_offset), SEEK_SET);
+    outFile.lseekInFile(static_cast<long>(sectionTable.outputShdrs[sectionTable.symtabName].sh_offset), SEEK_SET);
+    //lseek(outFile.fd, static_cast<long>(sectionTable.outputShdrs[sectionTable.symtabName].sh_offset), SEEK_SET);
     std::vector<unsigned char> strtab;
     locSymTable.writeSymTab(outFile, strtab);
     globSymTable.writeSymTab(outFile, strtab);
@@ -154,10 +156,12 @@ void OutputManager::writeOutputFile(const std::string& fileName, std::string& en
     // Write shstrtab
     outFile.writeInto(&shstrtab[0], static_cast<long>(sectionTable.outputShdrs[sectionTable.shstrtabName].sh_offset), shstrtab.size());
 
-    long shoff{lseek(outFile.fd, 0, SEEK_CUR)};
+    long shoff{outFile.lseekInFile(0, SEEK_CUR)};
+
     if (alignof(Elf64_Shdr) != 0 && shoff % alignof(Elf64_Shdr) != 0) {
         shoff += static_cast<long>(alignof(Elf64_Shdr) - shoff % alignof(Elf64_Shdr));
-        lseek(outFile.fd, shoff, SEEK_SET);
+        outFile.lseekInFile(shoff, SEEK_SET);
+        // lseek(outFile.fd, shoff, SEEK_SET);
     }
 
     // Write section headers
