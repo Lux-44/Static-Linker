@@ -41,8 +41,7 @@ void OutputManager::writeEhdr(FDWrapper& outFile, size_t shoff, std::string& ent
                                    static_cast<Elf64_Half>(sectionTable.outputShdrs.size()),
                                    static_cast<Elf64_Half>(sectionTable.outputShdrs.size() - 1)};
     // Write ehdr
-    lseek(outFile.fd, 0, SEEK_SET);
-    write(outFile.fd, &outHdr, sizeof(Elf64_Ehdr));
+    outFile.writeInto(&outHdr, 0, sizeof(Elf64_Ehdr));
 }
 //---------------------------------------------------------------------------
 bool OutputManager::generateShdrs()
@@ -111,7 +110,7 @@ void OutputManager::writeOutputFile(const std::string& fileName, std::string& en
     // Write phdrs
     for (auto& outSeg : sectionTable.pHdrs) {
         if (outSeg.phdr.p_type != PT_NULL) {
-            write(outFile.fd, &outSeg.phdr, sizeof(Elf64_Phdr));
+            outFile.writeInto(&outSeg.phdr, sizeof(Elf64_Phdr));
         }
     }
 
@@ -140,8 +139,7 @@ void OutputManager::writeOutputFile(const std::string& fileName, std::string& en
 
     // Write got
     if (sectionTable.outputShdrs.contains(sectionTable.gotSectName)) {
-        lseek(outFile.fd, static_cast<long>(sectionTable.outputShdrs[sectionTable.gotSectName].sh_offset), SEEK_SET);
-        write(outFile.fd, &sectionTable.globOffTable.got[0], sectionTable.globOffTable.got.size() * sizeof(Elf64_Addr));
+        outFile.writeInto(&sectionTable.globOffTable.got[0], static_cast<off_t>(sectionTable.outputShdrs[sectionTable.gotSectName].sh_offset), sectionTable.globOffTable.got.size() * sizeof(Elf64_Addr));
     }
 
     // Write symtab
@@ -151,12 +149,10 @@ void OutputManager::writeOutputFile(const std::string& fileName, std::string& en
     globSymTable.writeSymTab(outFile, strtab);
 
     // Write strtab
-    lseek(outFile.fd, static_cast<long>(sectionTable.outputShdrs[sectionTable.strtabName].sh_offset), SEEK_SET);
-    write(outFile.fd, &strtab[0], strtab.size());
+    outFile.writeInto(&strtab[0], static_cast<long>(sectionTable.outputShdrs[sectionTable.strtabName].sh_offset), strtab.size());
 
     // Write shstrtab
-    lseek(outFile.fd, static_cast<long>(sectionTable.outputShdrs[sectionTable.shstrtabName].sh_offset), SEEK_SET);
-    write(outFile.fd, &shstrtab[0], shstrtab.size());
+    outFile.writeInto(&shstrtab[0], static_cast<long>(sectionTable.outputShdrs[sectionTable.shstrtabName].sh_offset), shstrtab.size());
 
     long shoff{lseek(outFile.fd, 0, SEEK_CUR)};
     if (alignof(Elf64_Shdr) != 0 && shoff % alignof(Elf64_Shdr) != 0) {

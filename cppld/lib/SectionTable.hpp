@@ -99,6 +99,7 @@ class SectionTable {
     /// The number of actually generated program headers
     size_t phdrNum;
     //---------------------------------------------------------------------------
+    /// The global offset table
     GlobalOffsetTable globOffTable;
     //---------------------------------------------------------------------------
     /// Adds the section, returns false in case of incompatible or invalid flags

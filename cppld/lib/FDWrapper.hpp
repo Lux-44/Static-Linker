@@ -30,7 +30,14 @@ struct FDWrapper {
     /// Move assignment
     FDWrapper& operator=(FDWrapper&&) noexcept;
     //---------------------------------------------------------------------------
-    void writeThreadSafe(const void* buf, off_t offset, size_t count);
+    /// Write from the provided buffer into the file at the provided offset
+    void writeInto(const void* buf, off_t offset, size_t count);
+    //---------------------------------------------------------------------------
+    /// Write from the provided buffer into the file at its current offset
+    void writeInto(const void* buf, size_t count);
+    //---------------------------------------------------------------------------
+    /// Write from the provided buffer into the file at the provided offset using a mutex
+    void writeIntoThreadSafe(const void* buf, off_t offset, size_t count);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

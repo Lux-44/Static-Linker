@@ -44,7 +44,7 @@ void writeRelocation(FDWrapper& outFile, uint32_t type, Elf64_Addr addend, off_t
 // Truncate and reinterpret the value according to type of last relocation of the chain
 {
     if (type == R_X86_64_64) {
-        outFile.writeThreadSafe(&addend, offset, sizeof(Elf64_Addr));
+        outFile.writeIntoThreadSafe(&addend, offset, sizeof(Elf64_Addr));
         //     std::cout << "writing " << std::hex << addend << std::endl;
         return;
     }
@@ -52,7 +52,7 @@ void writeRelocation(FDWrapper& outFile, uint32_t type, Elf64_Addr addend, off_t
         uint32_t value{0};
         std::memcpy(&value, &addend, sizeof(uint32_t));
         //   std::cout << "writing " << std::hex << value << std::endl;
-        outFile.writeThreadSafe(&value, offset, sizeof(uint32_t));
+        outFile.writeIntoThreadSafe(&value, offset, sizeof(uint32_t));
 
         return;
     }
@@ -61,7 +61,7 @@ void writeRelocation(FDWrapper& outFile, uint32_t type, Elf64_Addr addend, off_t
         int32_t value{-1};
         std::memcpy(&value, &addend, sizeof(int32_t));
         // std::cout << "writing " << std::hex << value << std::endl;
-        outFile.writeThreadSafe(&value, offset, sizeof(int32_t));
+        outFile.writeIntoThreadSafe(&value, offset, sizeof(int32_t));
 
         return;
     }
@@ -77,18 +77,18 @@ void InputSection::writeSection(FDWrapper& outFile, Elf64_Off outSectOffset)
     // Write padding null bytes
     if (paddingOffset != 0) {
         std::vector<unsigned char> padding(inSectOffset - paddingOffset, 0);
-        outFile.writeThreadSafe(&padding[0], static_cast<long>(outSectOffset + paddingOffset), padding.size());
+        outFile.writeIntoThreadSafe(&padding[0], static_cast<long>(outSectOffset + paddingOffset), padding.size());
     }
     // Set the file offset according to the inout section's internal offset
     if (!remainingElements.empty()) {
         // Write the elements that have not been merged into another input section
-        outFile.writeThreadSafe(&remainingElements[0], static_cast<long>(outSectOffset + inSectOffset), remainingElements.size());
+        outFile.writeIntoThreadSafe(&remainingElements[0], static_cast<long>(outSectOffset + inSectOffset), remainingElements.size());
     } else {
         // Access and write the mapped memory through the module
         std::shared_ptr<Module> modPtr;
         // weak_ptr should never be expired since all modules are held onto until the end
         assert((modPtr = modulePtr.lock()) && "ERROR: unable to access memory when writing section");
-        outFile.writeThreadSafe(modPtr->getRawAccess() + sectionHdr.sh_offset, static_cast<long>(outSectOffset + inSectOffset), sectionHdr.sh_size);
+        outFile.writeIntoThreadSafe(modPtr->getRawAccess() + sectionHdr.sh_offset, static_cast<long>(outSectOffset + inSectOffset), sectionHdr.sh_size);
     }
 }
 //---------------------------------------------------------------------------

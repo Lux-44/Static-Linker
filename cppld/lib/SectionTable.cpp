@@ -416,7 +416,7 @@ void SectionTable::writeShdrs(FDWrapper& outFile)
 // Writes the shdrs to the file
 {
     for (auto& name : outSectNames) {
-        write(outFile.fd, &outputShdrs[name], sizeof(Elf64_Shdr));
+        outFile.writeInto(&outputShdrs[name], sizeof(Elf64_Shdr));
     }
 }
 //---------------------------------------------------------------------------

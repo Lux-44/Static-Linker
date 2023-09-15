@@ -47,7 +47,22 @@ FDWrapper& FDWrapper::operator=(FDWrapper&& other) noexcept
     return *this;
 }
 //---------------------------------------------------------------------------
-void FDWrapper::writeThreadSafe(const void* buf, off_t offset, size_t count) {
+void FDWrapper::writeInto(const void* buf, off_t offset, size_t count)
+// Write from the provided buffer into the file at the provided offset
+{
+    lseek(fd, offset, SEEK_SET);
+    write(fd, buf, count);
+}
+//---------------------------------------------------------------------------
+void FDWrapper::writeInto(const void* buf, size_t count)
+// Write from the provided buffer into the file at its current offset
+{
+    write(fd, buf, count);
+}
+//---------------------------------------------------------------------------
+void FDWrapper::writeIntoThreadSafe(const void* buf, off_t offset, size_t count)
+// Write from the provided buffer into the file at the provided offset using a mutex
+{
     std::unique_lock lock(mutex);
     lseek(fd, offset, SEEK_SET);
     write(fd, buf, count);
