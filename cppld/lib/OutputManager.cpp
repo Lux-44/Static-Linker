@@ -44,7 +44,7 @@ void OutputManager::writeEhdr(FDWrapper& outFile, size_t shoff, std::string& ent
     outFile.writeInto(&outHdr, 0, sizeof(Elf64_Ehdr));
 }
 //---------------------------------------------------------------------------
-bool OutputManager::generateShdrs()
+void OutputManager::generateShdrs()
 // Generates the output section headers, requires information from the symbol tables
 {
     // Generate shdrs in order
@@ -66,17 +66,13 @@ bool OutputManager::generateShdrs()
         Elf64_Sym gotSym{0, ELF64_ST_INFO(STB_LOCAL, STT_OBJECT), STV_DEFAULT, static_cast<Elf64_Half>(sectionTable.outputShdrs.size()), 0, sectionTable.globOffTable.got.size() * sizeof(Elf64_Addr)};
         std::shared_ptr<InputSection> sectPtr;
         locSymTable.addSymbol(sectionTable.gotSymName, gotSym, sectPtr);
-
         // Add a .got shdr
-        //TODO what if there is a got already
         sectionTable.outputShdrs[sectionTable.gotSectName] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_PROGBITS, SHF_ALLOC | SHF_WRITE, 0, 0, sectionTable.globOffTable.got.size() * sizeof(Elf64_Addr), 0, 0, alignof(Elf64_Addr), sizeof(Elf64_Addr)};
         concatVectorString(shstrtab, sectionTable.outSectNames[sectionTable.gotSegment.nameIndex]);
     }
-
     for (size_t i{sectionTable.dataSegment.nameIndex}; i < sectionTable.dataSegment.nameIndex + sectionTable.dataSegment.nameCount; ++i) {
         sectionTable.addOutputShdr(sectionTable.outSectNames[i], shstrtab);
     }
-
     for (size_t i{sectionTable.noAllocSegment.nameIndex}; i < sectionTable.noAllocSegment.nameIndex + sectionTable.noAllocSegment.nameCount; ++i) {
         sectionTable.addOutputShdr(sectionTable.outSectNames[i], shstrtab);
     }
@@ -90,7 +86,6 @@ bool OutputManager::generateShdrs()
     // Header for .shstrtab
     sectionTable.outputShdrs[sectionTable.shstrtabName] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_STRTAB, 0, 0, 0, shstrtab.size() + 10, 0, 0, 1, 0};
     concatVectorString(shstrtab, sectionTable.shstrtabName);
-    return true;
 }
 //---------------------------------------------------------------------------
 void OutputManager::adjustSymbols()

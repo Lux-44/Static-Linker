@@ -24,8 +24,6 @@ FileMapping::FileMapping(const FDWrapper& file) : mapSize(file.size)
 FileMapping::~FileMapping()
 // Unmaps the mapping
 {
-    std::cout << "haaaii from mapping" << std::endl;
-
     if (map != MAP_FAILED) {
         munmap(map, mapSize);
     }

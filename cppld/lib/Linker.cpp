@@ -94,6 +94,7 @@ bool Linker::processFile(CommandLineParser::FileSpecs& fileSpecs)
                 auto fileMap{std::make_shared<FileMapping>(file)};
                 fileTable.push_back(fileMap);
                 if (isArchive(fileTable.back()->getRawAccess(), fileTable.back()->mapSize)) {
+                    // std::cout << path << std::endl;
                     return processArchive(fileMap);
                 } else {
                     std::cerr << "ERROR: file " + path + " is not a valid archive file" << std::endl;
@@ -114,6 +115,8 @@ bool Linker::processFile(CommandLineParser::FileSpecs& fileSpecs)
         if (isValidELF(fileTable.back()->getRawAccess(), fileTable.back()->mapSize)) {
             return processObject(fileMap);
         } else if (isArchive(fileTable.back()->getRawAccess(), fileTable.back()->mapSize)) {
+            //          std::cout << fileSpecs.name << std::endl;
+
             return processArchive(fileMap);
         } else {
             std::cerr << "ERROR: file " + fileSpecs.name + " is not a valid ELF object or archive file" << std::endl;
@@ -172,6 +175,8 @@ bool Linker::processArchive(std::shared_ptr<FileMapping> fileMap)
             // Some archive modules may not have a symtab, ignore
             if (arMod->extractShdrTabSymTab()) {
                 if (arMod->scanArModule(outputManager)) {
+                    //std::cout << "linking ar " << std::string_view{arHdr->ar_name, 16} << std::endl;
+
                     // Treat as normal module to be linked
                     objModuleTable.push_back(arMod);
                     if (!arMod->processShdrTab(outputManager)) {
@@ -204,6 +209,7 @@ bool Linker::archiveSearch()
             if ((*it)->symTabHdr.sh_type != SHT_NULL && (*it)->scanArModule(outputManager)) {
                 // If it defines a global undef symbol, add to objects and remove from the search
                 objModuleTable.push_back(*it);
+
                 if (!(*it)->processShdrTab(outputManager)) {
                     return false;
                 }
@@ -266,9 +272,7 @@ int Linker::link(int argc, char** argv)
         }
         // Process sections based on their flags
         outputManager.sectionTable.groupSections();
-        if (!outputManager.generateShdrs()) {
-            return 1;
-        }
+        outputManager.generateShdrs();
         outputManager.sectionTable.generatePhdrs();
         outputManager.sectionTable.assignAddresses();
         // Adjust symbols with final addresses

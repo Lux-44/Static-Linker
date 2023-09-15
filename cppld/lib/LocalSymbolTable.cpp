@@ -46,9 +46,10 @@ void LocalSymbolTable::adjustSymbols(const std::string& gotSectName, std::unorde
             std::shared_ptr<OutputSection> outSectPtr;
             // The weak ptr should not be expired since all output sections are held onto until the end
             assert((outSectPtr = symDef->section->outSectPtr.lock()) && "ERROR: failed to access output section while adjusting symbols");
+            // Set shndx
             symDef->definition.st_shndx = outSectPtr->outSectIndex;
-
             assert((outputShdrs.contains(outSectPtr->outSectName)) && "ERROR: A section referenced by a symbol is missing in output");
+            // Adjust value depending on if merged or not
             if (!symDef->section->mergeRecords.empty()) {
                 assert(symDef->section->mergeRecords.contains(symDef->definition.st_value));
                 symDef->definition.st_value = symDef->section->mergeRecords[symDef->definition.st_value] + outputShdrs[outSectPtr->outSectName].sh_addr;
@@ -59,7 +60,6 @@ void LocalSymbolTable::adjustSymbols(const std::string& gotSectName, std::unorde
             if (it.name == gotSymName) {
                 // The symbol is supposed to be linked to the .got
                 assert((outputShdrs.contains(gotSectName)) && "ERROR: A symbol _GLOBAL_OFFSET_TABLE_ exists, but no .got section has been generated");
-                std::cout << "Adjusting got sym" << std::endl;
                 symDef->definition.st_value = outputShdrs[gotSectName].sh_addr;
             } else {
                 // Section the symbol used to refer to does not appear in output, becomes abs
@@ -74,21 +74,16 @@ void LocalSymbolTable::writeSymTab(FDWrapper& outFile, std::vector<unsigned char
 {
     strtab.push_back('\0');
     Elf64_Sym nullEntry{0, 0, 0, 0, 0, SHN_UNDEF};
-
     outFile.writeInto(&nullEntry, sizeof(Elf64_Sym));
-    // write(outFile.fd, &nullEntry, sizeof(Elf64_Sym));
 
     for (auto& it : symbolTable) {
         auto& symDef{it.symDef};
         symDef->definition.st_name = strtab.size();
-
         for (auto& ch : it.name) {
             strtab.push_back(ch);
         }
         strtab.push_back('\0');
         outFile.writeInto(&symDef->definition, sizeof(Elf64_Sym));
-
-        //write(outFile.fd, &symDef->definition, sizeof(Elf64_Sym));
     }
 }
 //---------------------------------------------------------------------------

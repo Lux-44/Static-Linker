@@ -21,7 +21,6 @@ std::shared_ptr<SymbolDef> GlobalSymbolTable::addGlobalSymbol(const std::string&
             auto type{ELF64_ST_TYPE(symbolDef->definition.st_info)};
             symbolDef->definition.st_info = ELF64_ST_INFO(STB_GLOBAL, type);
         }
-        // Else nothing happens
     } else {
         if (!symbolDef->weakDef && ELF64_ST_BIND(symbolDef->definition.st_info) == STB_GLOBAL && symbolDef->definition.st_shndx != SHN_UNDEF) {
             // If the symbol is already globally defined, error
@@ -30,7 +29,6 @@ std::shared_ptr<SymbolDef> GlobalSymbolTable::addGlobalSymbol(const std::string&
             // If the symbol is weakly defined, or globally undefined, overwrite definition
             symbolDef->definition = symbol;
             symbolDef->section = section;
-
             // The definition is not weak
             symbolDef->weakDef = false;
         }

@@ -32,6 +32,10 @@ void concatVectorString(std::vector<unsigned char>& vec, std::string& str)
 bool SectionTable::addInputSection(std::shared_ptr<InputSection>& section, std::string& sectionName)
 // Adds the section, returns false on incompatible flags
 {
+    if (sectionName == gotSectName || sectionName == symtabName || sectionName == strtabName || sectionName == shstrtabName) {
+        std::cerr << "WARNING: input section of name " << sectionName << " will not be included in the final output" << std::endl;
+    }
+
     // Group is ignored and thus stripped away
     section->sectionHdr.sh_flags &= ~SHF_GROUP;
     // Create new SectionInfo
@@ -143,12 +147,13 @@ void SectionTable::assignSectionsLoad(Elf64_Addr& vaddr, size_t nameIndex, size_
         if (sHdr.sh_addralign != 0 && vaddr % sHdr.sh_addralign != 0) {
             vaddr += sHdr.sh_addralign - (vaddr % sHdr.sh_addralign);
         }
-        //TODO do we need alignment between vaddr and offset?
         // Check if offset == 0 mod align
         if (sHdr.sh_addralign != 0 && offset % sHdr.sh_addralign != 0) {
             offset += sHdr.sh_addralign - (offset % sHdr.sh_addralign);
         }
 
+        // guarantee that the offset is aligned with the vaddr
+        //TODO check that mathematically addralign of offset
         auto vaddrMod{vaddr % pageSize};
         auto offMod{offset % pageSize};
         if (vaddrMod != offMod) {

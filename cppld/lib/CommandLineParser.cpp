@@ -78,21 +78,21 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
 
             case 'o':
                 settings.outputFile = optarg;
-                std::cout << "out file " << optarg << std::endl;
+                //std::cout << "out file " << optarg << std::endl;
                 break;
 
             case 'e':
                 settings.entrySymbol = optarg;
-                std::cout << "entry " << optarg << std::endl;
+                //std::cout << "entry " << optarg << std::endl;
                 break;
 
             case 'l':
-                std::cout << "lib " << optarg << std::endl;
+                //std::cout << "lib " << optarg << std::endl;
                 settings.inputFiles.emplace_back(optarg, dynEnabled, true);
                 break;
 
             case 'L':
-                std::cout << "libpath " << optarg << std::endl;
+                //  std::cout << "libpath " << optarg << std::endl;
                 settings.searchDirs.emplace_back(optarg);
                 break;
 
@@ -123,7 +123,7 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
             case 1:
                 // File or archive
                 settings.inputFiles.emplace_back(optarg, dynEnabled, false);
-                std::cout << "emplacing " << optarg << std::endl;
+                //  std::cout << "emplacing " << optarg << std::endl;
                 break;
 
             default:

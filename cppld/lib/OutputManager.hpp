@@ -29,7 +29,7 @@ class OutputManager {
     std::vector<unsigned char> shstrtab;
     //---------------------------------------------------------------------------
     /// Generates the output section headers, requires information from the symbol tables
-    bool generateShdrs();
+    void generateShdrs();
     //---------------------------------------------------------------------------
     /// Adjusts the symbols in the symbol tables after address assignment
     void adjustSymbols();
