@@ -168,8 +168,6 @@ bool OutputSection::processInSectBack()
 
     // Check if the input section may be merged into previous input sections
     if ((inSect.sectionHdr.sh_flags & SHF_MERGE) != 0) {
-        // std::cout << "have merge section " << std::endl;
-
         // Check if there has already been a merge input section with same flags and entsize
         if (mergeOptions.contains(inSect.sectionHdr.sh_flags)) {
             auto range{mergeOptions.equal_range(inSect.sectionHdr.sh_flags)};

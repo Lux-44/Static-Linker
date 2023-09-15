@@ -18,7 +18,7 @@ std::shared_ptr<SymbolDef> GlobalSymbolTable::addGlobalSymbol(const std::string&
     if (symbol.st_shndx == SHN_UNDEF) {
         if (ELF64_ST_BIND(symbolDef->definition.st_info) == STB_WEAK) {
             // If SymbolDef weak, update binding
-            auto type{ELF64_ST_TYPE(symbolDef->definition.st_info)};
+            int type{ELF64_ST_TYPE(symbolDef->definition.st_info)};
             symbolDef->definition.st_info = ELF64_ST_INFO(STB_GLOBAL, type);
         }
     } else {
@@ -49,7 +49,7 @@ std::shared_ptr<SymbolDef> GlobalSymbolTable::addWeakSymbol(const std::string& n
     if (symbol.st_shndx != SHN_UNDEF && symbolDef->definition.st_shndx == SHN_UNDEF) {
         // Do not overwrite the binding
 
-        auto temp = ELF64_ST_BIND(symbolDef->definition.st_info);
+        int temp = ELF64_ST_BIND(symbolDef->definition.st_info);
         symbolDef->definition = symbol;
         symbolDef->section = section;
         symbolDef->definition.st_info = ELF64_ST_INFO(temp, ELF64_ST_TYPE(symbolDef->definition.st_info));

@@ -25,6 +25,7 @@ struct GlobalOffsetTable {
     /// The global offset table, first 3 entries are reserved
     std::vector<Elf64_Addr> got{0, 0, 0};
     //---------------------------------------------------------------------------
+    /// Holds an entry for each entry in the table
     std::vector<RelaWrapper> gotRelIndex;
     //---------------------------------------------------------------------------
 };

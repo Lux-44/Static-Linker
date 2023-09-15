@@ -16,12 +16,21 @@ void concatVectorString(std::vector<unsigned char>& vec, const std::string& str)
     vec.push_back('\0');
 }
 //---------------------------------------------------------------------------
+uint64_t getAlignIncr(uint64_t addr, uint64_t align)
+// Returns the increase needed to align addr with align
+{
+    if (align != 0 && addr % align != 0) {
+        return align - (addr % align);
+    }
+    return 0;
+}
+//---------------------------------------------------------------------------
 } // namespace
 //---------------------------------------------------------------------------
 void OutputManager::writeEhdr(FDWrapper& outFile, size_t shoff, std::string& entry)
 // Generates and writes the ELF header of the file
 {
-    auto entryAddr{globSymTable.getEntryAddr(entry)};
+    Elf64_Addr entryAddr{globSymTable.getEntryAddr(entry)};
     if (entryAddr == 0) {
         std::cerr << "WARNING: could not find entry symbol " << entry << ", defaulting to 0" << std::endl;
     }
@@ -137,31 +146,24 @@ void OutputManager::writeOutputFile(const std::string& fileName, std::string& en
     if (sectionTable.outputShdrs.contains(sectionTable.gotSectName)) {
         outFile.writeInto(&sectionTable.globOffTable.got[0], static_cast<off_t>(sectionTable.outputShdrs[sectionTable.gotSectName].sh_offset), sectionTable.globOffTable.got.size() * sizeof(Elf64_Addr));
     }
-
     // Write symtab
-    outFile.lseekInFile(static_cast<long>(sectionTable.outputShdrs[sectionTable.symtabName].sh_offset), SEEK_SET);
-    //lseek(outFile.fd, static_cast<long>(sectionTable.outputShdrs[sectionTable.symtabName].sh_offset), SEEK_SET);
+    outFile.lseekInFile(static_cast<off_t>(sectionTable.outputShdrs[sectionTable.symtabName].sh_offset), SEEK_SET);
     std::vector<unsigned char> strtab;
     locSymTable.writeSymTab(outFile, strtab);
     globSymTable.writeSymTab(outFile, strtab);
-
     // Write strtab
-    outFile.writeInto(&strtab[0], static_cast<long>(sectionTable.outputShdrs[sectionTable.strtabName].sh_offset), strtab.size());
-
+    outFile.writeInto(&strtab[0], static_cast<off_t>(sectionTable.outputShdrs[sectionTable.strtabName].sh_offset), strtab.size());
     // Write shstrtab
-    outFile.writeInto(&shstrtab[0], static_cast<long>(sectionTable.outputShdrs[sectionTable.shstrtabName].sh_offset), shstrtab.size());
-
-    long shoff{outFile.lseekInFile(0, SEEK_CUR)};
-
-    if (alignof(Elf64_Shdr) != 0 && shoff % alignof(Elf64_Shdr) != 0) {
-        shoff += static_cast<long>(alignof(Elf64_Shdr) - shoff % alignof(Elf64_Shdr));
+    outFile.writeInto(&shstrtab[0], static_cast<off_t>(sectionTable.outputShdrs[sectionTable.shstrtabName].sh_offset), shstrtab.size());
+    // Obtain the shoff
+    off_t shoff{outFile.lseekInFile(0, SEEK_CUR)};
+    auto incr{getAlignIncr(shoff, alignof(Elf64_Shdr))};
+    if (incr != 0) {
+        shoff += static_cast<off_t>(incr);
         outFile.lseekInFile(shoff, SEEK_SET);
-        // lseek(outFile.fd, shoff, SEEK_SET);
     }
-
     // Write section headers
     sectionTable.writeShdrs(outFile);
-
     // Write ELF header
     writeEhdr(outFile, shoff, entry);
 }

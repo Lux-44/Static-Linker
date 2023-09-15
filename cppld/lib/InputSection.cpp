@@ -100,7 +100,7 @@ void InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64
 
     for (size_t i{0}; i < relocations.size(); ++i) {
         //std::cout << "reloc offs " << std::hex << relocations[i].r_offset << " info " << relocations[i].r_info << " add " << relocations[i].r_addend << std::endl;
-        // Addend initially is a 64 bit signed value but later in the chain is overwritten with a 64 bit unsigned value
+        // Necessary for composed sequence of relocations
         Elf64_Addr addend;
         // Sign is stored externally
         bool signedAdd{false};

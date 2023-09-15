@@ -14,7 +14,6 @@ namespace cppld {
 FileMapping::FileMapping(const FDWrapper& file) : mapSize(file.size)
 // Performs a mapping of the file content and verifies the validity of header attributes, throws an std::runtime_error if this fails
 {
-    // Map the whole file
     map = (mmap(nullptr, mapSize, PROT_READ, MAP_PRIVATE, file.fd, 0));
     if (map == MAP_FAILED) {
         throw std::runtime_error("ERROR: mapping of input file failed");
@@ -29,7 +28,9 @@ FileMapping::~FileMapping()
     }
 }
 //---------------------------------------------------------------------------
-const char* FileMapping::getRawAccess() {
+const char* FileMapping::getRawAccess()
+// Provides raw pointer access to the mapped memory
+{
     assert(map);
     return static_cast<const char*>(map);
 }

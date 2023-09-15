@@ -27,6 +27,15 @@ void concatVectorString(std::vector<unsigned char>& vec, std::string& str)
     vec.push_back('\0');
 }
 //---------------------------------------------------------------------------
+uint64_t getAlignIncr(uint64_t addr, uint64_t align)
+// Returns the increase needed to align addr with align
+{
+    if (align != 0 && addr % align != 0) {
+        return align - (addr % align);
+    }
+    return 0;
+}
+//---------------------------------------------------------------------------
 } // namespace
 //---------------------------------------------------------------------------
 bool SectionTable::addInputSection(std::shared_ptr<InputSection>& section, std::string& sectionName)
@@ -76,13 +85,9 @@ void SectionTable::assignLoadSegment(Elf64_Addr& vaddr, OutputSegment& segment, 
     Elf64_Addr tmpOffset{offset};
 
     // Increase vaddr to next page border
-    if (segment.phdr.p_align != 0 && vaddr % segment.phdr.p_align != 0) {
-        vaddr += segment.phdr.p_align - (vaddr % segment.phdr.p_align);
-    }
+    vaddr += getAlignIncr(vaddr, segment.phdr.p_align);
     // Increase offset so it is properly aligned with vaddr
-    if (segment.phdr.p_align != 0 && offset % segment.phdr.p_align != 0) {
-        offset += segment.phdr.p_align - offset % segment.phdr.p_align;
-    }
+    offset += getAlignIncr(offset, segment.phdr.p_align);
 
     segment.phdr.p_offset = offset;
     segment.phdr.p_vaddr = vaddr;
@@ -108,19 +113,13 @@ void SectionTable::assignSectionsNoLoad(size_t nameIndex, size_t nameCount, Elf6
 {
     for (size_t i{0}; i < nameCount; ++i) {
         auto& it{outSectNames[nameIndex + i]};
-        // for (auto& it : sections) {
         assert(outputShdrs.contains(it));
         Elf64_Shdr& sHdr{outputShdrs[it]};
         // Empty sections are ignored for adressing
         if (sHdr.sh_size == 0) {
             continue;
         }
-        // Check if offset aligned
-        if (sHdr.sh_addralign != 0 && offset % sHdr.sh_addralign != 0) {
-            // If not, increase both vaddr and offset
-            auto incr{sHdr.sh_addralign - (offset % sHdr.sh_addralign)};
-            offset += incr;
-        }
+        offset += getAlignIncr(offset, sHdr.sh_addralign);
 
         sHdr.sh_offset = offset;
         // NOBITS do not occupy space in file
@@ -135,7 +134,6 @@ void SectionTable::assignSectionsLoad(Elf64_Addr& vaddr, size_t nameIndex, size_
 {
     for (size_t i{0}; i < nameCount; ++i) {
         auto& it{outSectNames[nameIndex + i]};
-        // for (auto& it : sections) {
         assert(outputShdrs.contains(it));
         Elf64_Shdr& sHdr{outputShdrs[it]};
 
@@ -143,14 +141,9 @@ void SectionTable::assignSectionsLoad(Elf64_Addr& vaddr, size_t nameIndex, size_
         if (sHdr.sh_size == 0) {
             continue;
         }
-        // Check if vaddr == 0 mod align
-        if (sHdr.sh_addralign != 0 && vaddr % sHdr.sh_addralign != 0) {
-            vaddr += sHdr.sh_addralign - (vaddr % sHdr.sh_addralign);
-        }
-        // Check if offset == 0 mod align
-        if (sHdr.sh_addralign != 0 && offset % sHdr.sh_addralign != 0) {
-            offset += sHdr.sh_addralign - (offset % sHdr.sh_addralign);
-        }
+
+        vaddr += getAlignIncr(vaddr, sHdr.sh_addralign);
+        offset += getAlignIncr(offset, sHdr.sh_addralign);
 
         // guarantee that the offset is aligned with the vaddr
         //TODO check that mathematically addralign of offset

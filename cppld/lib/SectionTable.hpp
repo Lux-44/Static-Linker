@@ -25,14 +25,14 @@ class SectionTable {
     bool addInputSection(std::shared_ptr<InputSection>& section, std::string& sectionName);
     //---------------------------------------------------------------------------
     /// Assigns addresses, offsets, and sizes to a PT_LOAD segment
-    void assignLoadSegment(Elf64_Addr& vaddr, OutputSegment& segment, Elf64_Addr& offset);
+    void assignLoadSegment(Elf64_Addr& vaddr, OutputSegment& segment, Elf64_Off& offset);
     //---------------------------------------------------------------------------
     /// Assigns offsets to a vector of sections
-    void assignSectionsNoLoad(size_t nameIndex, size_t nameCount, Elf64_Addr& offset);
+    void assignSectionsNoLoad(size_t nameIndex, size_t nameCount, Elf64_Off& offset);
     //  void assignSectionsNoLoad(const std::vector<std::string>& sections, Elf64_Addr& offset);
     //---------------------------------------------------------------------------
     /// Assigns addresses and offsets to a vector of sections
-    void assignSectionsLoad(Elf64_Addr& vaddr, size_t nameIndex, size_t nameCount, Elf64_Addr& offset);
+    void assignSectionsLoad(Elf64_Addr& vaddr, size_t nameIndex, size_t nameCount, Elf64_Off& offset);
     //void assignSectionsLoad(Elf64_Addr& vaddr, const std::vector<std::string>& sections, Elf64_Addr& offset);
     //---------------------------------------------------------------------------
     public:

@@ -107,7 +107,6 @@ bool Linker::processFile(CommandLineParser::FileSpecs& fileSpecs)
         return false;
     } else {
         // May be an object or archive file
-        // Open file
         FDWrapper file{fileSpecs.name, O_RDONLY};
         // Create a file mapping and store it
         auto fileMap{std::make_shared<FileMapping>(file)};
@@ -115,8 +114,6 @@ bool Linker::processFile(CommandLineParser::FileSpecs& fileSpecs)
         if (isValidELF(fileTable.back()->getRawAccess(), fileTable.back()->mapSize)) {
             return processObject(fileMap);
         } else if (isArchive(fileTable.back()->getRawAccess(), fileTable.back()->mapSize)) {
-            //          std::cout << fileSpecs.name << std::endl;
-
             return processArchive(fileMap);
         } else {
             std::cerr << "ERROR: file " + fileSpecs.name + " is not a valid ELF object or archive file" << std::endl;
