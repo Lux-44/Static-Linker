@@ -41,14 +41,14 @@ class SectionTable {
     struct NameSegment {
         //---------------------------------------------------------------------------
         /// The starting index
-        size_t index;
+        size_t nameIndex;
         //---------------------------------------------------------------------------
         /// The number of names
-        size_t size;
+        size_t nameCount;
         //---------------------------------------------------------------------------
-        NameSegment() : index(0), size(0) {}
+        NameSegment() : nameIndex(0), nameCount(0) {}
         //---------------------------------------------------------------------------
-        NameSegment(size_t index, size_t size) : index(index), size(size) {}
+        NameSegment(size_t index, size_t size) : nameIndex(index), nameCount(size) {}
         //---------------------------------------------------------------------------
         /// Copy and movable
         NameSegment(NameSegment&&) noexcept = default;
@@ -58,14 +58,15 @@ class SectionTable {
         //---------------------------------------------------------------------------
     };
     //---------------------------------------------------------------------------
-    /// The names of the ouput sections in the order they will appear in the output
+    /// The names of all ouput sections in the order they will appear in the output
     std::vector<std::string> outSectNames;
     //---------------------------------------------------------------------------
+    /// Markers for segments within the vector of sections, not equivalent to output segments!
     /// R segment
     NameSegment rOnlySegment;
     /// RE text segment
     NameSegment textSegment;
-    /// RW tls segment
+    /// R tls segment
     NameSegment tlsSegment;
     /// RW global offset table segment
     NameSegment gotSegment;

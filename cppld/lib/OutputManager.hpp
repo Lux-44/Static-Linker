@@ -12,7 +12,7 @@ namespace cppld {
 class OutputManager {
     //---------------------------------------------------------------------------
     /// Generates and writes the ELF header of the file
-    bool writeEhdr(FDWrapper& outFile, size_t shoff, std::string& entry);
+    void writeEhdr(FDWrapper& outFile, size_t shoff, std::string& entry);
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
@@ -35,7 +35,7 @@ class OutputManager {
     void adjustSymbols();
     //---------------------------------------------------------------------------
     /// Open the output file and write individual components
-    bool writeOutputFile(const std::string& fileName, std::string& entry);
+    void writeOutputFile(const std::string& fileName, std::string& entry);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

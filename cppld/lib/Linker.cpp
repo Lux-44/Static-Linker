@@ -274,10 +274,7 @@ int Linker::link(int argc, char** argv)
         // Adjust symbols with final addresses
         outputManager.adjustSymbols();
         // Write the final output file
-        if (!outputManager.writeOutputFile(settings.outputFile, settings.entrySymbol)) {
-            std::cerr << "ERROR: unable to create output file" << std::endl;
-            return 1;
-        }
+        outputManager.writeOutputFile(settings.outputFile, settings.entrySymbol);
         return 0;
     } catch (std::runtime_error& e) {
         std::cerr << "ERROR: runtime error caught: " << e.what() << std::endl;

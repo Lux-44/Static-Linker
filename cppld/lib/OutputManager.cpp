@@ -18,13 +18,12 @@ void concatVectorString(std::vector<unsigned char>& vec, const std::string& str)
 //---------------------------------------------------------------------------
 } // namespace
 //---------------------------------------------------------------------------
-bool OutputManager::writeEhdr(FDWrapper& outFile, size_t shoff, std::string& entry)
+void OutputManager::writeEhdr(FDWrapper& outFile, size_t shoff, std::string& entry)
 // Generates and writes the ELF header of the file
 {
     auto entryAddr{globSymTable.getEntryAddr(entry)};
     if (entryAddr == 0) {
-        std::cerr << "ERROR: could not find entry symbol " << entry << std::endl;
-        return false;
+        std::cerr << "WARNING: could not find entry symbol " << entry << ", defaulting to 0" << std::endl;
     }
 
     Elf64_Ehdr outHdr = Elf64_Ehdr{{ELFMAG0, ELFMAG1, ELFMAG2, ELFMAG3, ELFCLASS64, ELFDATA2LSB, EV_CURRENT, ELFOSABI_NONE, 0, 0, 0, 0, 0, 0, 0, 0},
@@ -44,7 +43,6 @@ bool OutputManager::writeEhdr(FDWrapper& outFile, size_t shoff, std::string& ent
     // Write ehdr
     lseek(outFile.fd, 0, SEEK_SET);
     write(outFile.fd, &outHdr, sizeof(Elf64_Ehdr));
-    return true;
 }
 //---------------------------------------------------------------------------
 bool OutputManager::generateShdrs()
@@ -54,39 +52,33 @@ bool OutputManager::generateShdrs()
     shstrtab.push_back('\0');
     sectionTable.outputShdrs[""] = Elf64_Shdr{0, SHT_NULL, 0, 0, 0, 0, 0, 0, 0, 0};
 
-    for (size_t i{sectionTable.rOnlySegment.index}; i < sectionTable.rOnlySegment.index + sectionTable.rOnlySegment.size; ++i) {
+    for (size_t i{sectionTable.rOnlySegment.nameIndex}; i < sectionTable.rOnlySegment.nameIndex + sectionTable.rOnlySegment.nameCount; ++i) {
         sectionTable.addOutputShdr(sectionTable.outSectNames[i], shstrtab);
     }
-    for (size_t i{sectionTable.textSegment.index}; i < sectionTable.textSegment.index + sectionTable.textSegment.size; ++i) {
+    for (size_t i{sectionTable.textSegment.nameIndex}; i < sectionTable.textSegment.nameIndex + sectionTable.textSegment.nameCount; ++i) {
         sectionTable.addOutputShdr(sectionTable.outSectNames[i], shstrtab);
     }
-    for (size_t i{sectionTable.tlsSegment.index}; i < sectionTable.tlsSegment.index + sectionTable.tlsSegment.size; ++i) {
+    for (size_t i{sectionTable.tlsSegment.nameIndex}; i < sectionTable.tlsSegment.nameIndex + sectionTable.tlsSegment.nameCount; ++i) {
         sectionTable.addOutputShdr(sectionTable.outSectNames[i], shstrtab);
     }
-    for (size_t i{sectionTable.dataSegment.index}; i < sectionTable.dataSegment.index + sectionTable.dataSegment.size; ++i) {
-        sectionTable.addOutputShdr(sectionTable.outSectNames[i], shstrtab);
-    }
-
     // Header for GOT only if at least one relocation requires it
-    if (!sectionTable.globOffTable.gotRelIndex.empty()) {
-        //  std::cout << "haiii we need a got" << std::endl;
+    if (sectionTable.gotSegment.nameCount != 0) {
         // Add a symbol that points to the .got
-        //   std::string gotSymName{"_GLOBAL_OFFSET_TABLE_"};
-        std::cout << sectionTable.globOffTable.got.size() << std::endl;
         Elf64_Sym gotSym{0, ELF64_ST_INFO(STB_LOCAL, STT_OBJECT), STV_DEFAULT, static_cast<Elf64_Half>(sectionTable.outputShdrs.size()), 0, sectionTable.globOffTable.got.size() * sizeof(Elf64_Addr)};
         std::shared_ptr<InputSection> sectPtr;
         locSymTable.addSymbol(sectionTable.gotSymName, gotSym, sectPtr);
 
         // Add a .got shdr
-        //TODO what if there is a got alreadey
+        //TODO what if there is a got already
         sectionTable.outputShdrs[sectionTable.gotSectName] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_PROGBITS, SHF_ALLOC | SHF_WRITE, 0, 0, sectionTable.globOffTable.got.size() * sizeof(Elf64_Addr), 0, 0, alignof(Elf64_Addr), sizeof(Elf64_Addr)};
-        concatVectorString(shstrtab, sectionTable.gotSectName);
+        concatVectorString(shstrtab, sectionTable.outSectNames[sectionTable.gotSegment.nameIndex]);
     }
 
-    /*for (auto& name : sectionTable.noAllocSections) {
-        sectionTable.addOutputShdr(name, shstrtab);
-    }*/
-    for (size_t i{sectionTable.noAllocSegment.index}; i < sectionTable.noAllocSegment.index + sectionTable.noAllocSegment.size; ++i) {
+    for (size_t i{sectionTable.dataSegment.nameIndex}; i < sectionTable.dataSegment.nameIndex + sectionTable.dataSegment.nameCount; ++i) {
+        sectionTable.addOutputShdr(sectionTable.outSectNames[i], shstrtab);
+    }
+
+    for (size_t i{sectionTable.noAllocSegment.nameIndex}; i < sectionTable.noAllocSegment.nameIndex + sectionTable.noAllocSegment.nameCount; ++i) {
         sectionTable.addOutputShdr(sectionTable.outSectNames[i], shstrtab);
     }
     // Header for .symtab
@@ -109,7 +101,7 @@ void OutputManager::adjustSymbols()
     globSymTable.adjustSymbols(sectionTable.outputShdrs);
 }
 //---------------------------------------------------------------------------
-bool OutputManager::writeOutputFile(const std::string& fileName, std::string& entry)
+void OutputManager::writeOutputFile(const std::string& fileName, std::string& entry)
 // Open the output file and write individual components
 {
     FDWrapper outFile{fileName, O_CREAT | O_WRONLY, S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH};
@@ -124,20 +116,20 @@ bool OutputManager::writeOutputFile(const std::string& fileName, std::string& en
     }
 
     std::vector<std::thread> threadPool;
-    // Write sections
-    for (size_t i{sectionTable.rOnlySegment.index}; i < sectionTable.rOnlySegment.index + sectionTable.rOnlySegment.size; ++i) {
+    // Write sections parallelized
+    for (size_t i{sectionTable.rOnlySegment.nameIndex}; i < sectionTable.rOnlySegment.nameIndex + sectionTable.rOnlySegment.nameCount; ++i) {
         sectionTable.writeOutputSection(outFile, threadPool, sectionTable.outSectNames[i]);
     }
-    for (size_t i{sectionTable.textSegment.index}; i < sectionTable.textSegment.index + sectionTable.textSegment.size; ++i) {
+    for (size_t i{sectionTable.textSegment.nameIndex}; i < sectionTable.textSegment.nameIndex + sectionTable.textSegment.nameCount; ++i) {
         sectionTable.writeOutputSection(outFile, threadPool, sectionTable.outSectNames[i]);
     }
-    for (size_t i{sectionTable.tlsSegment.index}; i < sectionTable.tlsSegment.index + sectionTable.tlsSegment.size; ++i) {
+    for (size_t i{sectionTable.tlsSegment.nameIndex}; i < sectionTable.tlsSegment.nameIndex + sectionTable.tlsSegment.nameCount; ++i) {
         sectionTable.writeOutputSection(outFile, threadPool, sectionTable.outSectNames[i]);
     }
-    for (size_t i{sectionTable.dataSegment.index}; i < sectionTable.dataSegment.index + sectionTable.dataSegment.size; ++i) {
+    for (size_t i{sectionTable.dataSegment.nameIndex}; i < sectionTable.dataSegment.nameIndex + sectionTable.dataSegment.nameCount; ++i) {
         sectionTable.writeOutputSection(outFile, threadPool, sectionTable.outSectNames[i]);
     }
-    for (size_t i{sectionTable.noAllocSegment.index}; i < sectionTable.noAllocSegment.index + sectionTable.noAllocSegment.size; ++i) {
+    for (size_t i{sectionTable.noAllocSegment.nameIndex}; i < sectionTable.noAllocSegment.nameIndex + sectionTable.noAllocSegment.nameCount; ++i) {
         sectionTable.writeOutputSection(outFile, threadPool, sectionTable.outSectNames[i]);
     }
 
@@ -146,9 +138,8 @@ bool OutputManager::writeOutputFile(const std::string& fileName, std::string& en
         t.join();
     }
 
-    // Write got last
+    // Write got
     if (sectionTable.outputShdrs.contains(sectionTable.gotSectName)) {
-        // Write got
         lseek(outFile.fd, static_cast<long>(sectionTable.outputShdrs[sectionTable.gotSectName].sh_offset), SEEK_SET);
         write(outFile.fd, &sectionTable.globOffTable.got[0], sectionTable.globOffTable.got.size() * sizeof(Elf64_Addr));
     }
@@ -177,7 +168,7 @@ bool OutputManager::writeOutputFile(const std::string& fileName, std::string& en
     sectionTable.writeShdrs(outFile);
 
     // Write ELF header
-    return writeEhdr(outFile, shoff, entry);
+    writeEhdr(outFile, shoff, entry);
 }
 //---------------------------------------------------------------------------
 } // namespace cppld

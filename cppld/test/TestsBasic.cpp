@@ -100,11 +100,7 @@ TEST(Basic, Invalid_Arguments) {
 //---------------------------------------------------------------------------
 TEST(Basic, Entry_Symbol_Specified) {
     std::system("echo '.global meow; .section .text; meow: mov $60,%eax; syscall' | as -o a.o");
-    // Should link without error
     int ret{std::system("./ld a.o -e meow && ./a.out")};
-    EXPECT_EQ(WEXITSTATUS(ret), 0);
-    // Cannot find entry symbol
-    ret = std::system("! ./ld a.o");
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------
