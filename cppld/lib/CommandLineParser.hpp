@@ -42,19 +42,13 @@ class CommandLineParser {
         /// The entry symbol
         std::string entrySymbol;
         //---------------------------------------------------------------------------
-        /// 1 iff linking against shared libraries is enabled
-        int dynEnabled;
-        //---------------------------------------------------------------------------
-        /// Internal stack of states of the dynEnabled variable
-        std::stack<int> dynStack;
-        //---------------------------------------------------------------------------
         /// Stores  all passed files, both libraries and objects
         std::vector<FileSpecs> inputFiles;
         //---------------------------------------------------------------------------
         /// Stores the library search path
         std::vector<std::string> searchDirs;
         //---------------------------------------------------------------------------
-        Settings() : outputFile("a.out"), entrySymbol("_start"), dynEnabled(1) {}
+        Settings() : outputFile("a.out"), entrySymbol("_start") {}
         //---------------------------------------------------------------------------
     };
     //---------------------------------------------------------------------------

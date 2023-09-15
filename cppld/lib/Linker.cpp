@@ -66,7 +66,7 @@ bool Linker::processFile(CommandLineParser::FileSpecs& fileSpecs)
         for (auto& searchPath : settings.searchDirs) {
             // Try opening the file
             std::string path;
-            if (fileSpecs.dynEnabled) {
+            if (fileSpecs.dynEnabled == 1) {
                 // Test if there is a shared lib of the same name
                 if (searchPath.back() == '/') {
                     path = searchPath + "lib" + fileSpecs.name + ".so";

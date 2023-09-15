@@ -112,56 +112,59 @@ void InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64
         }
 
         Elf64_Addr rOffset{relocations[i].r_offset};
+        if (i != relocations.size() - 1 && relocations[i + 1].r_offset == rOffset) {
+            std::cout << "ALAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARM" << std::endl;
+        }
+
         // Obtain location within the section
         Elf64_Addr inSectLoc;
 
         if (!mergeRecords.empty()) {
-            // Get the next smaller offset that will be in merge record
-            //  auto recordKey{ - rOffset % sectionHdr.sh_entsize};
-            // If the key is not in the merge records something went unexpectedly wrong during merging
-            assert(mergeRecords.contains(rOffset));
-            // assert(mergeRecords.contains(recordKey));
+            assert(mergeRecords.contains(rOffset) && "ERROR: attempting to access an offset after merging that is not recorded");
             // Reference is either within this input section or before, never after
-            // assert(mergeRecords[recordKey] < inSectOffset + remainingElements.size());
-            assert(mergeRecords[rOffset] < inSectOffset + remainingElements.size());
+            assert(mergeRecords[rOffset] < inSectOffset + remainingElements.size() && "ERROR: location after merging is an illegal value");
             // Retrieve through the merge records
-            // inSectLoc = mergeRecords[recordKey] + rOffset % sectionHdr.sh_entsize;
             inSectLoc = mergeRecords[rOffset];
         } else {
-            inSectLoc = inSectOffset + relocations[i].r_offset;
+            inSectLoc = inSectOffset + rOffset;
         }
 
-        // Retrieve symbol value
-        Elf64_Addr symVal;
-        std::shared_ptr<Module> modPtr;
-        // weak_ptr should never be expired since all modules are held onto until the end
-        assert((modPtr = modulePtr.lock()) && "ERROR: unable to access symbols when writing section ");
+        // Consecutive relocations to the same offset form a composed sequence
+        for (size_t j{i}; j < relocations.size(); ++j) {
+            if (relocations[j].r_offset == rOffset) {
+                // Retrieve symbol value
+                Elf64_Addr symVal;
+                std::shared_ptr<Module> modPtr;
+                // weak_ptr should never be expired since all modules are held onto until the end
+                assert((modPtr = modulePtr.lock()) && "ERROR: unable to access symbols when writing section ");
+                symVal = modPtr->symbolRefs[ELF64_R_SYM(relocations[j].r_info)]->definition.st_value;
 
-        symVal = modPtr->symbolRefs[ELF64_R_SYM(relocations[i].r_info)]->definition.st_value;
-
-        // Check if GOT relocation
-        if (ELF64_R_TYPE(relocations[i].r_info) == R_X86_64_REX_GOTPCRELX || ELF64_R_TYPE(relocations[i].r_info) == R_X86_64_GOTPCREL || ELF64_R_TYPE(relocations[i].r_info) == R_X86_64_GOTPCRELX) {
-            size_t gotInd{0};
-            for (auto& it : globOffTable.gotRelIndex) {
-                if (it.compRela(relocations[i])) {
-                    gotInd = it.index;
+                // Check if GOT relocation
+                if (ELF64_R_TYPE(relocations[j].r_info) == R_X86_64_REX_GOTPCRELX || ELF64_R_TYPE(relocations[j].r_info) == R_X86_64_GOTPCREL || ELF64_R_TYPE(relocations[j].r_info) == R_X86_64_GOTPCRELX) {
+                    size_t gotInd{0};
+                    for (auto& it : globOffTable.gotRelIndex) {
+                        if (it.compRela(relocations[j])) {
+                            gotInd = it.index;
+                        }
+                    }
+                    assert(gotInd != 0);
+                    // Write adress of symbol into the global offset table
+                    globOffTable.got[gotInd] = symVal;
+                    // Perform computation for GOT relocations
+                    addend = performGotComputation(shAddr + inSectLoc, signedAdd, addend, gotInd, gotOffset);
+                } else {
+                    // Perform computation
+                    addend = performComputation(symVal, shAddr + inSectLoc, signedAdd, addend, ELF64_R_TYPE(relocations[j].r_info));
                 }
-            }
-            assert(gotInd != 0);
-            // Write adress of symbol into the global offset table
-            //    std::cout << "got " << std::hex << gotInd << "  " << symVal << std::endl;
-            globOffTable.got[gotInd] = symVal;
 
-            // Perform computation for GOT relocations
-            addend = performGotComputation(shAddr + inSectLoc, signedAdd, addend, gotInd, gotOffset);
-        } else {
-            // Perform computation
-            addend = performComputation(symVal, shAddr + inSectLoc, signedAdd, addend, ELF64_R_TYPE(relocations[i].r_info));
+            } else {
+                // set i to the last relocation that is part of the sequence and break for writing
+                i = j - 1;
+                break;
+            }
         }
 
         // Write relocation
-        //        std::cout << "setting lseek to " << std::hex << static_cast<long>(outSectOffset + inSectLoc) << std::endl;
-
         writeRelocation(outFile, ELF64_R_TYPE(relocations[i].r_info), addend, static_cast<long>(outSectOffset + inSectLoc));
     }
 }

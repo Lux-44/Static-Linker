@@ -44,7 +44,7 @@ class InputSection {
     size_t paddingOffset;
     //---------------------------------------------------------------------------
     /// Only filled if this input section is merged into another
-    /// Holds for each byte the mapping of its original offset (r_offset) to its new offset (new inSectOffset+new offset)
+    /// Holds for each byte the mapping of its original offset (r_offset) to its new position within the output section (inSectOffset+new offset)
     std::unordered_map<Elf64_Off, Elf64_Off> mergeRecords;
     //---------------------------------------------------------------------------
     /// If this section has been merged into another, all elements that remain in this section

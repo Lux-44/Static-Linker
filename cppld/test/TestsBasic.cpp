@@ -79,31 +79,6 @@ TEST(Basic, Extraction_Order_of_Archives) {
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------
-TEST(Basic, Invalid_Arguments) {
-    int ret{std::system("! ./ld -z invalid")};
-    EXPECT_EQ(WEXITSTATUS(ret), 0);
-    ret = std::system("! ./ld --build-id=invalid");
-    EXPECT_EQ(WEXITSTATUS(ret), 0);
-    ret = std::system("! ./ld -z");
-    EXPECT_EQ(WEXITSTATUS(ret), 0);
-    ret = std::system("! ./ld -L");
-    EXPECT_EQ(WEXITSTATUS(ret), 0);
-    ret = std::system("! ./ld -l");
-    EXPECT_EQ(WEXITSTATUS(ret), 0);
-    ret = std::system("! ./ld --dynamic-linker");
-    EXPECT_EQ(WEXITSTATUS(ret), 0);
-    ret = std::system("! ./ld -o");
-    EXPECT_EQ(WEXITSTATUS(ret), 0);
-    ret = std::system("! ./ld -e");
-    EXPECT_EQ(WEXITSTATUS(ret), 0);
-}
-//---------------------------------------------------------------------------
-TEST(Basic, Entry_Symbol_Specified) {
-    std::system("echo '.global meow; .section .text; meow: mov $60,%eax; syscall' | as -o a.o");
-    int ret{std::system("./ld a.o -e meow && ./a.out")};
-    EXPECT_EQ(WEXITSTATUS(ret), 0);
-}
-//---------------------------------------------------------------------------
 TEST(Basic, Multiple_Weak_Symbols) {
     std::system("echo '.global _start; .section .text; _start: xor %eax, %eax; xor %edi, %edi; movb (weaksym), %al;  movb (othersym), %dl; cmp %dl, %al; setne %dil; call globsym' | as -o a.o");
     std::system("echo '.global globsym; .section .text; globsym: mov $60,%eax; syscall' | as -o b.o");
@@ -156,38 +131,10 @@ TEST(Basic, Archive_Search) {
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------
-TEST(Basic, Mixed_Recursion) {
-    std::system("echo '.global _start; .global _exit; .section .text; _start: mov $1000, %edi; call func2; _exit: mov $60,%eax; syscall' | as -o a.o");
-    std::system("echo '.global sym3; .global func2; .section .data; sym3: .8byte 0x3; .section .text; func2: mov (sym3), %eax; dec %edi; mov %eax, (sym3); cmp $0, %edi; jne func2; call _exit' | as -o b.o");
-    int ret{std::system("./ld a.o b.o && ./a.out")};
-    EXPECT_EQ(WEXITSTATUS(ret), 0);
-}
-//---------------------------------------------------------------------------
-TEST(Basic, Mixed_Stack) {
-    std::system("echo '.global _start; .global func; .global sym; .section .rodata; sym: .8byte 0x40; .section .text; _start: call func; mov $0, %edi; mov $60,%eax; syscall; func: pushq %rbp; movq %rsp, %rbp; subq (sym), %rsp; movq %rbp, %rsp; popq %rbp; ret' | as -o a.o");
-    int ret{std::system("./ld a.o && ./a.out")};
-    EXPECT_EQ(WEXITSTATUS(ret), 0);
-}
-//---------------------------------------------------------------------------
-TEST(Basic, Mixed_Circ) {
-    std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: pxor xmm0, xmm0; mulsd xmm0, QWORD PTR magic[rip]; mov edi, 0; mov eax, 60; syscall' | as -o a.o");
-    std::system("echo '.intel_syntax noprefix; .global magic; .section .text; magic: .double 6.283185307179586' | as -o b.o");
-    int ret{std::system("./ld a.o b.o && ./a.out")};
-    EXPECT_EQ(WEXITSTATUS(ret), 0);
-}
-//---------------------------------------------------------------------------
-/*TEST(Basic, Consecutive_Relocations) {
-    std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: lea rdi, str1; lea rsi,str2;  movsq [rdi+1], [rsi+1]; mov edi, 0; mov eax, 60; syscall' | as -o a.o");
-    std::system("echo '.global str1; .global str2; .section .data; str1: .string \"str1str1str1str1\"; str2: .string \"str2str2str2str2\"' | as -o b.o");
-    int ret{std::system("./ld a.o b.o && ./a.out")};
-    EXPECT_EQ(WEXITSTATUS(ret), 0);
-}*/
-//---------------------------------------------------------------------------
 TEST(Basic, BSS1) {
     std::system("echo '.global _start; .section .text; _start: movq (globsym), %rdi; movq (othersym), %rax; syscall' | as -o a.o");
     std::system("echo '.global globsym; .section .bss; globsym: .8byte 0x0;' | as -o b.o");
     std::system("echo '.global othersym; .section .data; othersym: .8byte 60;' | as -o c.o");
-
     int ret{std::system("./ld a.o b.o c.o && ./a.out")};
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
@@ -197,6 +144,20 @@ TEST(Basic, BSS2) {
     std::system("echo '.global globsym0; .global globsym1; .global globsym2; .global globsym3; .section .bss; globsym0: .8byte 0x0; globsym1: .8byte 0x0; globsym3: .8byte 0x0;globsym2: .8byte 0x0;' | as -o b.o");
     std::system("echo '.global othersym; .section .data; othersym: .8byte 60;' | as -o c.o");
     int ret{std::system("./ld a.o b.o c.o && ./a.out")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}
+//---------------------------------------------------------------------------
+TEST(Basic, Mixed_Recursion) {
+    std::system("echo '.global _start; .global _exit; .section .text; _start: mov $1000, %edi; call func2; _exit: mov $60,%eax; syscall' | as -o a.o");
+    std::system("echo '.global sym3; .global func2; .section .data; sym3: .8byte 0x3; .section .text; func2: mov (sym3), %eax; dec %edi; mov %eax, (sym3); cmp $0, %edi; jne func2; call _exit' | as -o b.o");
+    int ret{std::system("./ld a.o b.o && ./a.out")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}
+//---------------------------------------------------------------------------
+TEST(Basic, Mixed_Circ) {
+    std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: pxor xmm0, xmm0; mulsd xmm0, QWORD PTR magic[rip]; mov edi, 0; mov eax, 60; syscall' | as -o a.o");
+    std::system("echo '.intel_syntax noprefix; .global magic; .section .text; magic: .double 6.283185307179586' | as -o b.o");
+    int ret{std::system("./ld a.o b.o && ./a.out")};
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------

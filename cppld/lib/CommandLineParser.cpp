@@ -9,6 +9,10 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
 // Parses the command line arguments
 {
     Settings settings;
+    /// 1 iff linking against shared libraries is enabled
+    int dynEnabled{1};
+    /// Internal stack of states of the dynEnabled variable
+    std::stack<int> dynStack;
     int c;
     while (true) {
         int option_index = 0;
@@ -18,13 +22,13 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
                 {"entry", required_argument, nullptr, 'e'},
                 {"library", required_argument, nullptr, 'l'},
                 {"library-path", required_argument, nullptr, 'L'},
-                {"Bstatic", no_argument, &settings.dynEnabled, 0},
-                {"dn", no_argument, &settings.dynEnabled, 0},
-                {"non_shared", no_argument, &settings.dynEnabled, 0},
-                {"static", no_argument, &settings.dynEnabled, 0},
-                {"Bdynamic", no_argument, &settings.dynEnabled, 1},
-                {"dy", no_argument, &settings.dynEnabled, 1},
-                {"call_shared", no_argument, &settings.dynEnabled, 1},
+                {"Bstatic", no_argument, &dynEnabled, 0},
+                {"dn", no_argument, &dynEnabled, 0},
+                {"non_shared", no_argument, &dynEnabled, 0},
+                {"static", no_argument, &dynEnabled, 0},
+                {"Bdynamic", no_argument, &dynEnabled, 1},
+                {"dy", no_argument, &dynEnabled, 1},
+                {"call_shared", no_argument, &dynEnabled, 1},
                 {"push-state", no_argument, nullptr, 0},
                 {"pop-state", no_argument, nullptr, 0},
                 {"eh-frame-hdr", no_argument, nullptr, 0},
@@ -53,11 +57,11 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
         switch (c) {
             case 0:
                 if (std::string_view(long_options[option_index].name) == "push-state") {
-                    settings.dynStack.push(settings.dynEnabled);
+                    dynStack.push(dynEnabled);
                 } else if (std::string_view(long_options[option_index].name) == "pop-state") {
-                    if (!settings.dynStack.empty()) {
-                        settings.dynEnabled = settings.dynStack.top();
-                        settings.dynStack.pop();
+                    if (!dynStack.empty()) {
+                        dynEnabled = dynStack.top();
+                        dynStack.pop();
                     }
                 } else if (std::string_view(long_options[option_index].name) == "eh-frame-hdr") {
                     std::cerr << "ERROR: --eh-frame-hdr is unsupported" << std::endl;
@@ -84,7 +88,7 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
 
             case 'l':
                 std::cout << "lib " << optarg << std::endl;
-                settings.inputFiles.emplace_back(optarg, settings.dynEnabled, true);
+                settings.inputFiles.emplace_back(optarg, dynEnabled, true);
                 break;
 
             case 'L':
@@ -118,7 +122,7 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
 
             case 1:
                 // File or archive
-                settings.inputFiles.emplace_back(optarg, settings.dynEnabled, false);
+                settings.inputFiles.emplace_back(optarg, dynEnabled, false);
                 std::cout << "emplacing " << optarg << std::endl;
                 break;
 
