@@ -25,7 +25,6 @@ std::shared_ptr<SymbolDef> GlobalSymbolTable::addGlobalSymbol(const std::string&
     } else {
         if (!symbolDef->weakDef && ELF64_ST_BIND(symbolDef->definition.st_info) == STB_GLOBAL && symbolDef->definition.st_shndx != SHN_UNDEF) {
             // If the symbol is already globally defined, error
-            //TODO no exceptions pls
             throw std::runtime_error("ERROR: multiple global definitions of symbol " + std::string{name});
         } else {
             // If the symbol is weakly defined, or globally undefined, overwrite definition
@@ -114,14 +113,10 @@ void GlobalSymbolTable::adjustSymbols(std::unordered_map<std::string, Elf64_Shdr
             symDef->definition.st_shndx = outSectPtr->outSectIndex;
 
             assert((outputShdrs.contains(outSectPtr->outSectName)) && "ERROR: A section referenced by a symbol is missing in output");
-            // TODO what if merged
             if (!symDef->section->mergeRecords.empty()) {
-                // Due to merging, symbol location may not be as expected
-                std::cout << "adjusting merged" << std::endl;
-                // auto recordKey{symDef->definition.st_value - symDef->definition.st_value % symDef->section->sectionHdr.sh_entsize};
+                // Due to merging, symbol location needs to be adjusted differently
                 assert(symDef->section->mergeRecords.contains(symDef->definition.st_value));
-                symDef->definition.st_value = symDef->section->mergeRecords[symDef->definition.st_value];
-                // symDef->definition.st_value = symDef->section->mergeRecords[recordKey] + symDef->definition.st_value % symDef->section->sectionHdr.sh_entsize + outputShdrs[outSectPtr->outSectName].sh_addr;
+                symDef->definition.st_value = symDef->section->mergeRecords[symDef->definition.st_value] + outputShdrs[outSectPtr->outSectName].sh_addr;
             } else {
                 symDef->definition.st_value += symDef->section->inSectOffset + outputShdrs[outSectPtr->outSectName].sh_addr;
             }

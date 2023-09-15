@@ -27,7 +27,7 @@ bool OutputSection::mergeStringSections(size_t destIndex, size_t srcIndex)
 // Merges input section at srcIndex into section at destIndex (SHF_STRINGS)
 {
     assert(destIndex != srcIndex);
-    std::cout << "would like to merge " << srcIndex << " into " << destIndex << std::endl;
+    //  std::cout << "would like to merge " << srcIndex << " into " << destIndex << std::endl;
     // Access memory of both
     const char* destMem;
     Elf64_Xword destSize;
@@ -53,7 +53,6 @@ bool OutputSection::mergeStringSections(size_t destIndex, size_t srcIndex)
     while (srcIt < srcSize) {
         size_t srcStrLen{getStringLength(srcMem, srcIt, srcSize)};
         if (srcStrLen == 0) {
-            // TODO figure out what
             break;
         }
         // Iterate over all strings in the dest
@@ -64,9 +63,15 @@ bool OutputSection::mergeStringSections(size_t destIndex, size_t srcIndex)
             if (destStrLen == 0) {
                 break;
             }
+            //   std::cout << "candidates " << std::string_view{srcMem + srcIt, srcStrLen} << " and " << std::string_view{destMem + destIt, destStrLen} << std::endl;
+
             if (srcStrLen == destStrLen && std::memcmp(destMem + destIt, srcMem + srcIt, destStrLen) == 0) {
                 // Record change to location in dest
-                inSects[srcIndex]->mergeRecords.emplace(srcIt, inSects[destIndex]->inSectOffset + destIt);
+                std::cout << "ACTUALLY MERGED STH " << srcStrLen << std::string_view{srcMem + srcIt, destStrLen} << std::endl;
+                for (size_t i{0}; i < srcStrLen; ++i) {
+                    inSects[srcIndex]->mergeRecords.emplace(srcIt + i, inSects[destIndex]->inSectOffset + destIt + i);
+                }
+
                 merged = true;
                 break;
             }
@@ -74,7 +79,9 @@ bool OutputSection::mergeStringSections(size_t destIndex, size_t srcIndex)
         }
         if (!merged) {
             // No merge of this src element possible, record change to new location in src
-            inSects[srcIndex]->mergeRecords.emplace(srcIt, inSects[srcIndex]->inSectOffset + inSects[srcIndex]->remainingElements.size());
+            for (size_t i{0}; i < srcStrLen; ++i) {
+                inSects[srcIndex]->mergeRecords.emplace(srcIt + i, inSects[srcIndex]->inSectOffset + inSects[srcIndex]->remainingElements.size() + i);
+            }
             // Append element to the merged elements
             for (size_t elemIt{srcIt}; elemIt < srcIt + srcStrLen; ++elemIt) {
                 inSects[srcIndex]->remainingElements.push_back(srcMem[elemIt]);
@@ -89,7 +96,7 @@ bool OutputSection::mergeSections(size_t destIndex, size_t srcIndex)
 // Merges input section at srcIndex into section at destIndex
 {
     assert(destIndex != srcIndex);
-    std::cout << "would like to merge " << srcIndex << " into " << destIndex << std::endl;
+    // std::cout << "would like to merge " << srcIndex << " into " << destIndex << std::endl;
     // Access memory of both
     const char* destMem;
     Elf64_Xword destSize;
@@ -161,7 +168,7 @@ bool OutputSection::processInSectBack()
 
     // Check if the input section may be merged into previous input sections
     if ((inSect.sectionHdr.sh_flags & SHF_MERGE) != 0) {
-        //  std::cout << "have merge section " << inSectInd << std::endl;
+        // std::cout << "have merge section " << std::endl;
 
         // Check if there has already been a merge input section with same flags and entsize
         if (mergeOptions.contains(inSect.sectionHdr.sh_flags)) {

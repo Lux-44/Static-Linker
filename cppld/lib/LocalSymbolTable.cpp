@@ -50,11 +50,8 @@ void LocalSymbolTable::adjustSymbols(const std::string& gotSectName, std::unorde
 
             assert((outputShdrs.contains(outSectPtr->outSectName)) && "ERROR: A section referenced by a symbol is missing in output");
             if (!symDef->section->mergeRecords.empty()) {
-                std::cout << "adjusting merged" << std::endl;
-                // auto recordKey{symDef->definition.st_value - symDef->definition.st_value % symDef->section->sectionHdr.sh_entsize};
                 assert(symDef->section->mergeRecords.contains(symDef->definition.st_value));
-                symDef->definition.st_value = symDef->section->mergeRecords[symDef->definition.st_value];
-                //symDef->definition.st_value = symDef->section->mergeRecords[recordKey] + symDef->definition.st_value % symDef->section->sectionHdr.sh_entsize + outputShdrs[outSectPtr->outSectName].sh_addr;
+                symDef->definition.st_value = symDef->section->mergeRecords[symDef->definition.st_value] + outputShdrs[outSectPtr->outSectName].sh_addr;
             } else {
                 symDef->definition.st_value += symDef->section->inSectOffset + outputShdrs[outSectPtr->outSectName].sh_addr;
             }
@@ -64,8 +61,6 @@ void LocalSymbolTable::adjustSymbols(const std::string& gotSectName, std::unorde
                 assert((outputShdrs.contains(gotSectName)) && "ERROR: A symbol _GLOBAL_OFFSET_TABLE_ exists, but no .got section has been generated");
                 std::cout << "Adjusting got sym" << std::endl;
                 symDef->definition.st_value = outputShdrs[gotSectName].sh_addr;
-                // std::cout << "gave got the addr " << std::hex << outputShdrs[".got"].sh_addr << std::endl;
-
             } else {
                 // Section the symbol used to refer to does not appear in output, becomes abs
                 symDef->definition.st_shndx = SHN_ABS;

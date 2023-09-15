@@ -311,13 +311,13 @@ void SectionTable::generatePhdrs()
         } else {
             index = dataSegment.nameIndex;
         }
-        std::cout << "tlsgotdata " << index << " " << tlsSegment.nameCount + gotSegment.nameCount + dataSegment.nameCount << std::endl;
+        //std::cout << "tlsgotdata " << index << " " << tlsSegment.nameCount + gotSegment.nameCount + dataSegment.nameCount << std::endl;
 
         pHdrs[4] = OutputSegment{Elf64_Phdr{PT_LOAD, PF_R | PF_W, 0, 0, 0, 0, 0, pageSize}, index, tlsSegment.nameCount + gotSegment.nameCount + dataSegment.nameCount};
         ++phdrNum;
     }
     if (tlsSegment.nameCount != 0) {
-        std::cout << "tls " << tlsSegment.nameIndex << " " << tlsSegment.nameCount << std::endl;
+        // std::cout << "tls " << tlsSegment.nameIndex << " " << tlsSegment.nameCount << std::endl;
         pHdrs[5] = OutputSegment{Elf64_Phdr{PT_TLS, PF_R, 0, 0, 0, 0, 0, 0}, tlsSegment.nameIndex, tlsSegment.nameCount};
         ++phdrNum;
     }
