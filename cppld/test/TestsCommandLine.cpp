@@ -1,6 +1,6 @@
 #include "gtest/gtest.h"
 //---------------------------------------------------------------------------
-TEST(CommandLine, Dynamic) {
+/*TEST(CommandLine, Dynamic) {
     std::system("echo '.global _start; .section .text; _start: xor %edi, %edi; mov $60, %eax; syscall' | as -o a.o");
     std::system("ar rc test-files/liba.a a.o");
     int ret{std::system("! ./ld a.o -l a -L test-files/")};
@@ -12,6 +12,20 @@ TEST(CommandLine, Dynamic) {
     ret = std::system("./ld a.o -dn -l a -dy -L test-files/ && ./a.out");
     EXPECT_EQ(WEXITSTATUS(ret), 0);
     ret = std::system("./ld a.o -dn --push-state -dy --pop-state -l a -L test-files/ && ./a.out");
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}*/
+TEST(CommandLine, Dynamic) {
+    std::system("echo '.global _start; .section .text; _start: xor %edi, %edi; mov $60, %eax; syscall' | as -o a.o");
+    std::system("ar rc ../cppld/test/test-files/liba.a a.o");
+    int ret{std::system("! ./ld a.o -l a -L ../cppld/test/test-files/")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+    ret = std::system("! ./ld  --push-state -dn --pop-state a.o -l a -L ../cppld/test/test-files/");
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+    ret = std::system("./ld a.o -dn -l a -L ../cppld/test/test-files/ && ./a.out");
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+    ret = std::system("./ld a.o -dn -l a -dy -L ../cppld/test/test-files/ && ./a.out");
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+    ret = std::system("./ld a.o -dn --push-state -dy --pop-state -l a -L ../cppld/test/test-files/ && ./a.out");
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------
