@@ -40,9 +40,6 @@ class GlobalSymbolTable {
     /// Writes the symbol table to the file, constructs the strtab along with it
     void writeSymTab(FDWrapper& outFile, std::vector<unsigned char>& strtab);
     //---------------------------------------------------------------------------
-    /// Wraps a contains() call into the symbol table
-    bool contains(std::string& name);
-    //---------------------------------------------------------------------------
     /// Wraps a [] access into the symbol table
     std::shared_ptr<SymbolDef>& operator[](std::string& name);
     //---------------------------------------------------------------------------

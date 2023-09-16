@@ -65,7 +65,9 @@ TempMemory<T>::~TempMemory()
 }
 //---------------------------------------------------------------------------
 template <typename T>
-TempMemory<T>::TempMemory(TempMemory<T>&& other) noexcept {
+TempMemory<T>::TempMemory(TempMemory<T>&& other) noexcept
+// Move constructor
+{
     this->memory = other.memory;
     this->size = other.size;
     other.memory = nullptr;
@@ -73,7 +75,9 @@ TempMemory<T>::TempMemory(TempMemory<T>&& other) noexcept {
 }
 //---------------------------------------------------------------------------
 template <typename T>
-TempMemory<T>& TempMemory<T>::operator=(TempMemory<T>&& other) noexcept {
+TempMemory<T>& TempMemory<T>::operator=(TempMemory<T>&& other) noexcept
+// Move assignment
+{
     if (this != &other) {
         free(memory);
         this->memory = other.memory;

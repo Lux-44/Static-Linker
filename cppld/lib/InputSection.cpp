@@ -12,18 +12,14 @@ Elf64_Addr performComputation(Elf64_Addr symVal, Elf64_Addr location, bool signe
     // Truncation according to type happens later
     if (type == R_X86_64_64 || type == R_X86_64_32 || type == R_X86_64_32S) {
         if (signedAdd) {
-            //     std::cout << "comping " << std::hex << symVal - addend << std::endl;
             return symVal - addend;
         }
-        //   std::cout << "comping " << std::hex << symVal + addend << std::endl;
         return symVal + addend;
     }
     if (type == R_X86_64_PC32 || type == R_X86_64_PLT32) {
         if (signedAdd) {
-            //     std::cout << "comping " << std::hex << symVal << " " << addend << " " << location << std::endl;
             return symVal - addend - location;
         }
-        //   std::cout << "comping " << std::hex << symVal + addend - location << std::endl;
         return symVal + addend - location;
     }
     // Shouldn't be reachable, relocation types are filtered earlier
@@ -45,24 +41,18 @@ void writeRelocation(FDWrapper& outFile, uint32_t type, Elf64_Addr addend, off_t
 {
     if (type == R_X86_64_64) {
         outFile.writeIntoThreadSafe(&addend, offset, sizeof(Elf64_Addr));
-        //     std::cout << "writing " << std::hex << addend << std::endl;
         return;
     }
     if (type == R_X86_64_32 || type == R_X86_64_PC32 || type == R_X86_64_PLT32 || type == R_X86_64_REX_GOTPCRELX || type == R_X86_64_GOTPCRELX || type == R_X86_64_GOTPCREL) {
         uint32_t value{0};
         std::memcpy(&value, &addend, sizeof(uint32_t));
-        //   std::cout << "writing " << std::hex << value << std::endl;
         outFile.writeIntoThreadSafe(&value, offset, sizeof(uint32_t));
-
         return;
     }
     if (type == R_X86_64_32S) {
-        /// Initialize with all 1s for sign-extension
         int32_t value{-1};
         std::memcpy(&value, &addend, sizeof(int32_t));
-        // std::cout << "writing " << std::hex << value << std::endl;
         outFile.writeIntoThreadSafe(&value, offset, sizeof(int32_t));
-
         return;
     }
     // Shouldn't be reachable, relocation types are filtered earlier
@@ -99,10 +89,8 @@ void InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64
     writeSection(outFile, outSectOffset);
 
     for (size_t i{0}; i < relocations.size(); ++i) {
-        //std::cout << "reloc offs " << std::hex << relocations[i].r_offset << " info " << relocations[i].r_info << " add " << relocations[i].r_addend << std::endl;
-        // Necessary for composed sequence of relocations
         Elf64_Addr addend;
-        // Sign is stored externally
+        // Sign is stored externally, necessary for composed sequence of relocations
         bool signedAdd{false};
         if (relocations[i].r_addend < 0) {
             addend = static_cast<Elf64_Addr>(relocations[i].r_addend * -1);

@@ -48,7 +48,6 @@ std::shared_ptr<SymbolDef> GlobalSymbolTable::addWeakSymbol(const std::string& n
     // If weak symbol provides definition, but symbol table holds none, add definition
     if (symbol.st_shndx != SHN_UNDEF && symbolDef->definition.st_shndx == SHN_UNDEF) {
         // Do not overwrite the binding
-
         int temp = ELF64_ST_BIND(symbolDef->definition.st_info);
         symbolDef->definition = symbol;
         symbolDef->section = section;
@@ -73,7 +72,9 @@ std::shared_ptr<SymbolDef> GlobalSymbolTable::addSymbol(const std::string& name,
     }
 }
 //---------------------------------------------------------------------------
-bool GlobalSymbolTable::isGlobalUndef(const std::string& name) {
+bool GlobalSymbolTable::isGlobalUndef(const std::string& name)
+// Returns true iff there is a symbol of the provided name which is globally undefined
+{
     return (symbolTable.contains(name) && ELF64_ST_BIND(symbolTable[name]->definition.st_info) == STB_GLOBAL && symbolTable[name]->definition.st_shndx == SHN_UNDEF);
 }
 //---------------------------------------------------------------------------
@@ -140,12 +141,6 @@ void GlobalSymbolTable::writeSymTab(FDWrapper& outFile, std::vector<unsigned cha
         strtab.push_back('\0');
         outFile.writeInto(&symDef->definition, sizeof(Elf64_Sym));
     }
-}
-//---------------------------------------------------------------------------
-bool GlobalSymbolTable::contains(std::string& name)
-// Wraps a contains() call into the symbol table
-{
-    return symbolTable.contains(name);
 }
 //---------------------------------------------------------------------------
 std::shared_ptr<SymbolDef>& GlobalSymbolTable::operator[](std::string& name)

@@ -94,7 +94,6 @@ bool Linker::processFile(CommandLineParser::FileSpecs& fileSpecs)
                 auto fileMap{std::make_shared<FileMapping>(file)};
                 fileTable.push_back(fileMap);
                 if (isArchive(fileTable.back()->getRawAccess(), fileTable.back()->mapSize)) {
-                    // std::cout << path << std::endl;
                     return processArchive(fileMap);
                 } else {
                     std::cerr << "ERROR: file " + path + " is not a valid archive file" << std::endl;
@@ -158,7 +157,7 @@ bool Linker::processArchive(std::shared_ptr<FileMapping> fileMap)
         try {
             objMemSize = std::stoul(arHdr->ar_size);
         } catch (std::logic_error& e) {
-            std::cout << "ERROR: archive could not be processed: " << e.what() << std::endl;
+            std::cerr << "ERROR: archive could not be processed: " << e.what() << std::endl;
             return false;
         }
         archOffset += sizeof(ar_hdr);
@@ -172,8 +171,6 @@ bool Linker::processArchive(std::shared_ptr<FileMapping> fileMap)
             // Some archive modules may not have a symtab, ignore
             if (arMod->extractShdrTabSymTab()) {
                 if (arMod->scanArModule(outputManager)) {
-                    //std::cout << "linking ar " << std::string_view{arHdr->ar_name, 16} << std::endl;
-
                     // Treat as normal module to be linked
                     objModuleTable.push_back(arMod);
                     if (!arMod->processShdrTab(outputManager)) {

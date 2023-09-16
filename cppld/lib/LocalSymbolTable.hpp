@@ -11,7 +11,7 @@ namespace cppld {
 /// A collection of local symbols, where names can occur more than once
 class LocalSymbolTable {
     //---------------------------------------------------------------------------
-    /// Stores a symbol name and its definition
+    /// Stores a symbol's name and definition
     struct LocalSymEntry {
         //---------------------------------------------------------------------------
         const std::string name;

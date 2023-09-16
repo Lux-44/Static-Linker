@@ -89,7 +89,6 @@ bool Module::processLocalSyms(OutputManager& outputManager)
                 // If the symbol is referring to a section and has no name, get name from input section
                 if (auto length{getStringLength(shStrTab, shdrTab[symTab[i].st_shndx].sh_name, shStrTabLen)}; length != 0) {
                     symName = std::string{shStrTab + shdrTab[symTab[i].st_shndx].sh_name, length};
-                    // std::cout << symName << std::endl;
                 }
             }
             // Insertion should always take place and a nullptr should not be returned
@@ -282,7 +281,6 @@ bool ArchiveModule::scanArModule(OutputManager& outputManager)
         // ignore symbols without name
         if (auto length{getStringLength(strTab, symTab[i].st_name, strTabLen)}; length != 0) {
             if (symTab[i].st_shndx != SHN_UNDEF && outputManager.globSymTable.isGlobalUndef(std::string{strTab + symTab[i].st_name, length})) {
-                //std::cout << "sym " << std::string{strTab + symTab[i].st_name, length} << std::endl;
                 return true;
             }
         }
