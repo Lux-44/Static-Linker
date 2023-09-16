@@ -78,26 +78,21 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
 
             case 'o':
                 settings.outputFile = optarg;
-                //std::cout << "out file " << optarg << std::endl;
                 break;
 
             case 'e':
                 settings.entrySymbol = optarg;
-                //std::cout << "entry " << optarg << std::endl;
                 break;
 
             case 'l':
-                //std::cout << "lib " << optarg << std::endl;
                 settings.inputFiles.emplace_back(optarg, dynEnabled, true);
                 break;
 
             case 'L':
-                //  std::cout << "libpath " << optarg << std::endl;
                 settings.searchDirs.emplace_back(optarg);
                 break;
 
             case 'z':
-                std::cout << "z " << optarg << std::endl;
                 // relro is added as an ignored argument to enable testing with musl
                 if (std::string_view{optarg} == "relro") {
                     std::cerr << "WARNING: relro is and unsupported argument for -z that is ignored for testing purposes" << std::endl;
@@ -115,7 +110,7 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
                 break;
 
             case ':':
-                std::cerr << "ERROR: missing option for " << optopt << std::endl;
+                std::cerr << "ERROR: missing option for option " << optopt << std::endl;
                 errno = EINVAL;
                 return settings;
                 break;
@@ -123,7 +118,6 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
             case 1:
                 // File or archive
                 settings.inputFiles.emplace_back(optarg, dynEnabled, false);
-                //  std::cout << "emplacing " << optarg << std::endl;
                 break;
 
             default:
