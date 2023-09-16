@@ -36,14 +36,27 @@ uint64_t getAlignIncr(uint64_t addr, uint64_t align)
     return 0;
 }
 //---------------------------------------------------------------------------
+bool isValidAllocAlign(size_t align)
+// Returns true iff the align is a power of two or 0
+{
+    return (align & (align - 1)) == 0;
+}
+//---------------------------------------------------------------------------
 } // namespace
 //---------------------------------------------------------------------------
 bool SectionTable::addInputSection(std::shared_ptr<InputSection>& section, std::string& sectionName)
 // Adds the section, returns false on incompatible flags
 {
     if (sectionName == gotSectName || sectionName == symtabName || sectionName == strtabName || sectionName == shstrtabName) {
-        std::cerr << "WARNING: input section of reserved name " << sectionName << " is ignored and will not be included in the final output" << std::endl;
-        return true;
+        std::cerr << "ERROR: input section of reserved name " << sectionName << " is not permitted" << std::endl;
+        return false;
+    }
+
+    // Enforce that a section that will end up in a PT_LOAD segment has a sh_addralign that is a power of two or else alignment constraints cannot be guaranteed
+    // This check should never fail with sensical input files
+    if (((section->sectionHdr.sh_flags & SHF_ALLOC) != 0) && !isValidAllocAlign(section->sectionHdr.sh_addralign)) {
+        std::cerr << "ERROR: input section " << sectionName << " has sh_addralign " << section->sectionHdr.sh_addralign << ", which is not a valid alignment" << std::endl;
+        return false;
     }
 
     // Group is ignored and thus stripped away
@@ -147,7 +160,6 @@ void SectionTable::assignSectionsLoad(Elf64_Addr& vaddr, size_t nameIndex, size_
         offset += getAlignIncr(offset, sHdr.sh_addralign);
 
         // guarantee that the offset is aligned with the vaddr
-        //TODO check that mathematically addralign of offset
         auto vaddrMod{vaddr % pageSize};
         auto offMod{offset % pageSize};
         if (vaddrMod != offMod) {
@@ -161,6 +173,9 @@ void SectionTable::assignSectionsLoad(Elf64_Addr& vaddr, size_t nameIndex, size_
         // Assign vaddr and offset
         sHdr.sh_addr = vaddr;
         sHdr.sh_offset = offset;
+
+        // This should never be possible as long as the sh_addralign is sensical
+        assert(offset % sHdr.sh_addralign == 0 && "ERROR: ");
 
         // TLS & NOBITS does not occupy virtual memory
         if (!(sHdr.sh_type == SHT_NOBITS && (sHdr.sh_flags & SHF_TLS) != 0)) {
