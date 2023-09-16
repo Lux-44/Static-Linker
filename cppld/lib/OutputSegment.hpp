@@ -27,7 +27,6 @@ struct OutputSegment {
     //---------------------------------------------------------------------------
     /// Construction with existing sections
     OutputSegment(Elf64_Phdr phdr, size_t nameIndex, size_t nameCount) : phdr(phdr), sectionNameIndex(nameIndex), sectionCount(nameCount) {}
-    //OutputSegment(Elf64_Phdr phdr, std::vector<std::string>& sections) : phdr(phdr), sections(sections) {}
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

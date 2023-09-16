@@ -11,6 +11,7 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
+/// Represents a module in the linking process (ELF file)
 class Module : public std::enable_shared_from_this<Module> {
     //---------------------------------------------------------------------------
     protected:
@@ -74,6 +75,7 @@ class Module : public std::enable_shared_from_this<Module> {
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
+/// Represents a module obtained from an object file
 class ObjectModule : public Module {
     //---------------------------------------------------------------------------
     /// The mapping of the file
@@ -88,9 +90,10 @@ class ObjectModule : public Module {
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
+/// Represents a module extracted from an archive file
 class ArchiveModule : public Module {
     //---------------------------------------------------------------------------
-    /// The mapping of the file
+    /// The memory of the file
     TempMemory<char> memory;
     //---------------------------------------------------------------------------
     public:

@@ -10,11 +10,9 @@ namespace { // Helper functions
 size_t getStringLength(const char* section, size_t index, size_t sectionLen)
 /// Returns the length of a null-terminated string (including null terminal) within a SHF_STRINGS section
 {
-    size_t length{0};
-    while ((index + length) < sectionLen) {
-        ++length;
+    for (size_t length{0}; (index + length) < sectionLen; ++length) {
         if (section[index + length] == 0) {
-            return length;
+            return length + 1;
         }
     }
     // Return 0 if there is no properly terminated string at the index
@@ -27,7 +25,6 @@ bool OutputSection::mergeStringSections(size_t destIndex, size_t srcIndex)
 // Merges input section at srcIndex into section at destIndex (SHF_STRINGS)
 {
     assert(destIndex != srcIndex);
-    //  std::cout << "would like to merge " << srcIndex << " into " << destIndex << std::endl;
     // Access memory of both
     const char* destMem;
     Elf64_Xword destSize;
@@ -67,7 +64,7 @@ bool OutputSection::mergeStringSections(size_t destIndex, size_t srcIndex)
 
             if (srcStrLen == destStrLen && std::memcmp(destMem + destIt, srcMem + srcIt, destStrLen) == 0) {
                 // Record change to location in dest
-                std::cout << "ACTUALLY MERGED STH " << srcStrLen << std::string_view{srcMem + srcIt, destStrLen} << std::endl;
+                std::cout << "ACTUALLY MERGED STH " << srcStrLen << " " << std::string_view{srcMem + srcIt, destStrLen} << std::endl;
                 for (size_t i{0}; i < srcStrLen; ++i) {
                     inSects[srcIndex]->mergeRecords.emplace(srcIt + i, inSects[destIndex]->inSectOffset + destIt + i);
                 }

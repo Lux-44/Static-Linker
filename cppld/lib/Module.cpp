@@ -1,9 +1,7 @@
 #include "lib/Module.hpp"
 #include <cassert>
-#include <cstring>
 #include <iostream>
-#include <stdexcept>
-#include <sys/mman.h>
+#include <unordered_set>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
@@ -210,7 +208,7 @@ bool Module::processShdrTab(OutputManager& outputManager)
             std::cerr << "ERROR: section name could not be retrieved, its index is out of bounds of the string table" << std::endl;
             return false;
         }
-        // ignore sections without a name or with certain types
+        // Ignore sections without a name or with certain types
         if (auto length{getStringLength(shStrTab, shdrTab[i].sh_name, shStrTabLen)}; length != 0 && !ignoredTypes.contains(shdrTab[i].sh_type)) {
             if (supportedTypes.contains(shdrTab[i].sh_type)) {
                 // Give the section a pointer to its module
@@ -254,7 +252,10 @@ bool Module::scanRelocations(OutputManager& outputManager)
 //---------------------------------------------------------------------------
 /// Implementation of ObjectModule
 //---------------------------------------------------------------------------
-const char* ObjectModule::getRawAccess() {
+const char* ObjectModule::getRawAccess()
+// Provides raw pointer access to the memory of this file
+{
+    assert(mapping);
     return mapping->getRawAccess();
 }
 //---------------------------------------------------------------------------
@@ -289,7 +290,9 @@ bool ArchiveModule::scanArModule(OutputManager& outputManager)
     return false;
 }
 //---------------------------------------------------------------------------
-const char* ArchiveModule::getRawAccess() {
+const char* ArchiveModule::getRawAccess()
+// Provides raw pointer access to the memory of this file
+{
     return memory.getRawAccess();
 }
 //---------------------------------------------------------------------------

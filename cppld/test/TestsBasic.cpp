@@ -131,7 +131,7 @@ TEST(Basic, Archive_Search) {
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------
-TEST(Basic, BSS1) {
+TEST(Basic, Nobits1) {
     std::system("echo '.global _start; .section .text; _start: movq (globsym), %rdi; movq (othersym), %rax; syscall' | as -o a.o");
     std::system("echo '.global globsym; .section .bss; globsym: .8byte 0x0;' | as -o b.o");
     std::system("echo '.global othersym; .section .data; othersym: .8byte 60;' | as -o c.o");
@@ -139,7 +139,7 @@ TEST(Basic, BSS1) {
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------
-TEST(Basic, BSS2) {
+TEST(Basic, Nobits2) {
     std::system("echo '.global _start; .section .text; _start: movq (globsym0), %rdi; movq (othersym), %rax; movq (globsym1), %rsi; movq (globsym2), %r12; movq (globsym3), %r13; syscall' | as -o a.o");
     std::system("echo '.global globsym0; .global globsym1; .global globsym2; .global globsym3; .section .bss; globsym0: .8byte 0x0; globsym1: .8byte 0x0; globsym3: .8byte 0x0;globsym2: .8byte 0x0;' | as -o b.o");
     std::system("echo '.global othersym; .section .data; othersym: .8byte 60;' | as -o c.o");
@@ -147,17 +147,33 @@ TEST(Basic, BSS2) {
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------
-TEST(Basic, Mixed_Recursion) {
-    std::system("echo '.global _start; .global _exit; .section .text; _start: mov $1000, %edi; call func2; _exit: mov $60,%eax; syscall' | as -o a.o");
-    std::system("echo '.global sym3; .global func2; .section .data; sym3: .8byte 0x3; .section .text; func2: mov (sym3), %eax; dec %edi; mov %eax, (sym3); cmp $0, %edi; jne func2; call _exit' | as -o b.o");
-    int ret{std::system("./ld a.o b.o && ./a.out")};
+TEST(Basic, Rodata_Merge1) {
+    std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: lea rsi, [sym0]; lea rax, [sym1]; cmp rax, rsi; setne dil; mov eax, 60; syscall' | as -o a.o");
+    std::system("echo '.global sym0; .section .dummyrodata,\"aM\",@progbits,8; sym0: .8byte 0x1' | as -o b.o");
+    std::system("echo '.weak sym1; .section .dummyrodata,\"aM\",@progbits,8; sym1: .8byte 0x1' | as -o c.o");
+    int ret{std::system("./ld a.o b.o c.o && ./a.out")};
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------
-TEST(Basic, Mixed_Circ) {
-    std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: pxor xmm0, xmm0; mulsd xmm0, QWORD PTR magic[rip]; mov edi, 0; mov eax, 60; syscall' | as -o a.o");
-    std::system("echo '.intel_syntax noprefix; .global magic; .section .text; magic: .double 6.283185307179586' | as -o b.o");
-    int ret{std::system("./ld a.o b.o && ./a.out")};
+TEST(Basic, Rodata_Merge2) {
+    std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: lea rsi, [sym0]; lea rax, [sym3]; cmp rax, rsi; jnz fls;lea rsi, [sym0]; lea rax, [sym5]; cmp rax, rsi; jnz fls; lea rsi, [sym1]; lea rax, [sym4]; cmp rax, rsi; jnz fls; lea rsi, [sym2]; lea rax, [sym6]; cmp rax, rsi; jnz fls; mov edi,0; mov eax, 60; syscall; fls: mov edi,1; mov eax, 60; syscall' | as -o a.o");
+    std::system("echo '.global sym0; .section .dummyrodata,\"aM\",@progbits,8; sym0: .8byte 0x1' | as -o b.o");
+    std::system("echo '.global sym1; .section .dummyrodata,\"aM\",@progbits,4; sym1: .4byte 0x1' | as -o c.o");
+    std::system("echo '.global sym2; .section .dummyrodata,\"aM\",@progbits,2; sym2: .2byte 0x2' | as -o d.o");
+    std::system("echo '.global sym3; .section .dummyrodata,\"aM\",@progbits,8; sym3: .8byte 0x1' | as -o e.o");
+    std::system("echo '.global sym4; .section .dummyrodata,\"aM\",@progbits,4; sym4: .4byte 0x1' | as -o f.o");
+    std::system("echo '.global sym5; .section .dummyrodata,\"aM\",@progbits,8; sym5: .8byte 0x1' | as -o g.o");
+    std::system("echo '.weak sym6; .section .dummyrodata,\"aM\",@progbits,2; sym6: .2byte 0x1' | as -o i.o");
+    std::system("echo '.global sym6; .section .dummyrodata,\"aM\",@progbits,2; sym6: .2byte 0x2' | as -o h.o");
+    int ret{std::system("./ld a.o b.o c.o d.o e.o f.o g.o h.o i.o && ./a.out")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}
+//---------------------------------------------------------------------------
+TEST(Basic, Strings_Merge) {
+    std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: lea rsi, [sym0]; lea rax, [sym1]; cmp rax, rsi; setne dil; mov eax, 60; syscall' | as -o a.o");
+    std::system("echo '.global sym0; .section .dummyrodata,\"aMS\",@progbits,1; sym0: .string \"meow\"' | as -o b.o");
+    std::system("echo '.weak sym1; .section .dummyrodata,\"aMS\",@progbits,1; sym1: .string \"meow\"' | as -o c.o");
+    int ret{std::system("./ld a.o b.o c.o && ./a.out")};
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------

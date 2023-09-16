@@ -42,7 +42,8 @@ bool SectionTable::addInputSection(std::shared_ptr<InputSection>& section, std::
 // Adds the section, returns false on incompatible flags
 {
     if (sectionName == gotSectName || sectionName == symtabName || sectionName == strtabName || sectionName == shstrtabName) {
-        std::cerr << "WARNING: input section of name " << sectionName << " will not be included in the final output" << std::endl;
+        std::cerr << "WARNING: input section of reserved name " << sectionName << " is ignored and will not be included in the final output" << std::endl;
+        return true;
     }
 
     // Group is ignored and thus stripped away

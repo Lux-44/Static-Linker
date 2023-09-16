@@ -8,7 +8,9 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-FDWrapper::FDWrapper(const std::string& fileName, int flags, int mode) : fd(open(fileName.c_str(), flags, mode)), size(0) {
+FDWrapper::FDWrapper(const std::string& fileName, int flags, int mode) : fd(open(fileName.c_str(), flags, mode)), size(0)
+// Opens the file
+{
     // If the file could not be opened
     if (fd < 0) {
         throw std::runtime_error("ERROR: file " + fileName + " could not be oppened");
@@ -22,7 +24,9 @@ FDWrapper::FDWrapper(const std::string& fileName, int flags, int mode) : fd(open
     size = sb.st_size;
 }
 //---------------------------------------------------------------------------
-FDWrapper::~FDWrapper() {
+FDWrapper::~FDWrapper()
+// Closes the file
+{
     if (fd >= 0) {
         close(fd);
     }

@@ -7,6 +7,7 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
+/// Manages a global offset table
 struct GlobalOffsetTable {
     //---------------------------------------------------------------------------
     /// Pairs of a relocation and its index in the got
@@ -16,7 +17,9 @@ struct GlobalOffsetTable {
         //---------------------------------------------------------------------------
         size_t index;
         //---------------------------------------------------------------------------
-        bool compRela(const Elf64_Rela& other) const {
+        bool compRela(const Elf64_Rela& other) const
+        // Returns true iff the relas are equal
+        {
             return rela.r_offset == other.r_offset && rela.r_info == other.r_info && rela.r_addend == other.r_addend;
         }
         //---------------------------------------------------------------------------

@@ -1,12 +1,6 @@
 #include "lib/FileMapping.hpp"
-#include <array>
 #include <cassert>
-#include <cstring>
-#include <iostream>
 #include <stdexcept>
-#include <string_view>
-#include <ar.h>
-#include <elf.h>
 #include <sys/mman.h>
 //---------------------------------------------------------------------------
 namespace cppld {

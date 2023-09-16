@@ -8,7 +8,7 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-/// Handles the information associated with a section
+/// Handles the information associated with an output section
 class OutputSection : public std::enable_shared_from_this<OutputSection> {
     //---------------------------------------------------------------------------
     /// Merges input section at srcIndex into section at destIndex
@@ -40,8 +40,10 @@ class OutputSection : public std::enable_shared_from_this<OutputSection> {
     /// If all input sections have the same entsize, it is used in the output
     Elf64_Xword entsize;
     //---------------------------------------------------------------------------
+    /// The name of the section
     std::string outSectName;
     //---------------------------------------------------------------------------
+    /// The final index of the section
     size_t outSectIndex;
     //---------------------------------------------------------------------------
     OutputSection() = default;

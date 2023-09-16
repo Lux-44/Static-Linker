@@ -6,9 +6,10 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-/// RAII wrapper for file descriptor that opens the file in read only mode
+/// Wrapper for file descriptor and operations on it
 class FDWrapper {
     //---------------------------------------------------------------------------
+    /// Needs access to the fd for mmap
     friend class FileMapping;
     //---------------------------------------------------------------------------
     // The managed file descriptor
@@ -19,20 +20,21 @@ class FDWrapper {
     /// Stores size of the file
     size_t size;
     //---------------------------------------------------------------------------
+    /// Mutex for threadsafe file access
     std::mutex mutex;
     //---------------------------------------------------------------------------
+    /// Opens the file
     FDWrapper(const std::string& fileName, int flags, int mode = 0);
     //---------------------------------------------------------------------------
+    /// Closes the file
     ~FDWrapper();
     //---------------------------------------------------------------------------
-    /// File cannot be copied
+    /// FDWrapper cannot be copied
     FDWrapper(const FDWrapper&) = delete;
-    /// File cannot be copied
     FDWrapper& operator=(const FDWrapper&) = delete;
     //---------------------------------------------------------------------------
-    /// Move constructor
+    /// FDWrapper can be moved
     FDWrapper(FDWrapper&&) noexcept;
-    /// Move assignment
     FDWrapper& operator=(FDWrapper&&) noexcept;
     //---------------------------------------------------------------------------
     /// Wraps a call to lseek
