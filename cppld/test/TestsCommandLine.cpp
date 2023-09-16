@@ -7,7 +7,7 @@ TEST(CommandLine, Dynamic) {
     std::system("echo '.global _start; .section .text; _start: xor %edi, %edi; mov $60, %eax; syscall' | as -o a.o");
     std::system("ar rc test-files/liba.a a.o");
     std::system("cd test-files");
-    std::system("echo 'shared' | as -o liba.s");
+    std::system("echo '' | as -o liba.s");
     std::system("ls");
     std::system("cd ..");
     std::system("ls");
