@@ -3,6 +3,8 @@
 /// Tests that target specific behaviors of the linker
 //---------------------------------------------------------------------------
 TEST(Basic, Simple) {
+    std::system("pwd");
+
     std::system("echo '.global _start; .section .text; _start: call exit' | as -o a.o");
     std::system("echo '.global exit; .section .text; exit: mov $60,%eax; syscall' | as -o b.o");
     int ret{std::system("./ld a.o b.o && ./a.out")};
