@@ -1,6 +1,6 @@
 #include "gtest/gtest.h"
 //---------------------------------------------------------------------------
-/// Tests that test the general functionality of the linker with simple input programs
+/// Tests that test the general functionality of the linker with different simple input programs
 //---------------------------------------------------------------------------
 TEST(Mixed, Symobls_Sections_Relocations1) {
     std::system("echo '.global _start; .section .text; _start: mov (sym0), %eax; mov (sym0), %edi; add (sym1), %edi; add (sym2), %edi; add (sym3), %edi; add (sym1), %edi; cmp $7, %edi; je func' | as -o a.o");

@@ -1,2 +1,2 @@
-There are files with test cases, some of which rely on existing test files. The paths included in these test cases are geared towards the gitlab ci pipeline.
+There are three files with test cases, some of which rely on existing test files. The paths included in these test cases are geared towards the gitlab ci pipeline.
 In case you wish to execute the tests locally, the files also include commented out versions for local execution (paths relative to /cpplab/final/cppld/test).
