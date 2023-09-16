@@ -2,11 +2,15 @@
 //---------------------------------------------------------------------------
 /// Tests that target specific behaviors of the command line parser
 //---------------------------------------------------------------------------
-/*TEST(CommandLine, Dynamic) {
+TEST(CommandLine, Dynamic) {
     std::system("mkdir test-files");
     std::system("echo '.global _start; .section .text; _start: xor %edi, %edi; mov $60, %eax; syscall' | as -o a.o");
     std::system("ar rc test-files/liba.a a.o");
-    std::system("echo ' ' | as -o test-files/liba.s");
+    std::system("cd test-files");
+    std::system("echo 'shared' | as -o liba.s");
+    std::system("ls");
+    std::system("cd ..");
+    std::system("ls");
     int ret{std::system("! ./ld a.o -l a -L test-files/")};
     EXPECT_EQ(WEXITSTATUS(ret), 0);
     ret = std::system("! ./ld  --push-state -dn --pop-state a.o -l a -L test-files/");
@@ -17,9 +21,9 @@
     EXPECT_EQ(WEXITSTATUS(ret), 0);
     ret = std::system("./ld a.o -dn --push-state -dy --pop-state -l a -L test-files/ && ./a.out");
     EXPECT_EQ(WEXITSTATUS(ret), 0);
-}*/
+}
 //---------------------------------------------------------------------------
-TEST(CommandLine, Dynamic) {
+/*TEST(CommandLine, Dynamic) {
     std::system("echo '.global _start; .section .text; _start: xor %edi, %edi; mov $60, %eax; syscall' | as -o a.o");
     std::system("ar rc ../cppld/test/test-files/liba.a a.o");
     int ret{std::system("! ./ld a.o -l a -L ../cppld/test/test-files/")};
@@ -32,7 +36,7 @@ TEST(CommandLine, Dynamic) {
     EXPECT_EQ(WEXITSTATUS(ret), 0);
     ret = std::system("./ld a.o -dn --push-state -dy --pop-state -l a -L ../cppld/test/test-files/ && ./a.out");
     EXPECT_EQ(WEXITSTATUS(ret), 0);
-}
+}*/
 //---------------------------------------------------------------------------
 TEST(CommandLine, Invalid) {
     int ret{std::system("! ./ld -z invalid")};
