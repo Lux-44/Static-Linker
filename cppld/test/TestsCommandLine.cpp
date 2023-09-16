@@ -6,7 +6,7 @@ TEST(CommandLine, Dynamic) {
     std::system("echo '.global _start; .section .text; _start: xor %edi, %edi; mov $60, %eax; syscall' | as -o a.o");
     std::system("mkdir test-files");
     std::system("ar rc test-files/liba.a a.o");
-    std::system("echo ' ' | as -o liba.s");
+    std::system("echo ' ' | as -o test-files/liba.s");
     int ret{std::system("! ./ld a.o -l a -L test-files/")};
     EXPECT_EQ(WEXITSTATUS(ret), 0);
     ret = std::system("! ./ld  --push-state -dn --pop-state a.o -l a -L test-files/");
