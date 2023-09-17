@@ -393,10 +393,8 @@ void SectionTable::assignAddresses()
     }
     // Process the sections not covered by any segment
     assignSectionsNoLoad(noAllocSegment.index, noAllocSegment.count, offset);
-    //assignSectionsNoLoad(noAllocSections, offset);
     // Process symtab and strtabs
     assignSectionsNoLoad(synthSegment.index, synthSegment.count, offset);
-    // assignSectionsNoLoad(std::vector<std::string>{symtabName, strtabName, shstrtabName}, offset);
 }
 //---------------------------------------------------------------------------
 void SectionTable::writeOutputSection(FDWrapper& outFile, std::vector<std::thread>& threadPool, std::string& name)
@@ -416,7 +414,6 @@ void SectionTable::writeOutputSection(FDWrapper& outFile, std::vector<std::threa
             threadPool.emplace_back([&inSect, &outFile, &shdr, &got, gotAddr] {
                 inSect->writeAndRelocate(shdr.sh_addr, outFile, shdr.sh_offset, got, gotAddr);
             });
-            // inSect->writeAndRelocate(shdr.sh_addr, outFile, shdr.sh_offset, globOffTable, gotAddr);
         }
     }
 }

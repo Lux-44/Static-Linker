@@ -108,7 +108,6 @@ void OutputManager::writeOutputFile(const std::string& fileName, std::string& en
 {
     FDWrapper outFile{fileName, O_CREAT | O_WRONLY, S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH};
     // ELF header is written last
-    //   lseek(outFile.fd, sizeof(Elf64_Ehdr), SEEK_SET);
     outFile.lseekInFile(sizeof(Elf64_Ehdr), SEEK_SET);
 
     // Write phdrs
