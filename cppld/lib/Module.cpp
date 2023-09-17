@@ -27,6 +27,10 @@ bool Module::extractShdrTabSymTab()
     const Elf64_Ehdr* header{reinterpret_cast<const Elf64_Ehdr*>(getRawAccess())};
     // Allocate memory for the section header table since it may not be aligned correctly
     size_t shdrTabSize{static_cast<size_t>(header->e_shentsize * header->e_shnum)};
+    if (header->e_shoff + shdrTabSize > getSize()) {
+        std::cerr << "ERROR: unable to extract a section header table of size " << shdrTabSize << " at offset " << header->e_shoff << " from file with size " << getSize() << std::endl;
+        return false;
+    }
     shdrTab = TempMemory<Elf64_Shdr>{shdrTabSize};
     shdrTab.copyInto(getRawAccess() + header->e_shoff, shdrTabSize);
 
@@ -34,11 +38,18 @@ bool Module::extractShdrTabSymTab()
     for (size_t i{0}; i < header->e_shnum; ++i) {
         if (shdrTab[i].sh_type == SHT_SYMTAB) {
             symTabHdr = shdrTab[i];
+            if (shdrTab[i].sh_link >= header->e_shnum) {
+                std::cerr << "ERROR: unable to extract a sring table with index " << shdrTab[i].sh_link << " from file with " << header->e_shnum << " section headers" << std::endl;
+                return false;
+            }
             strTabHdr = shdrTab[shdrTab[i].sh_link];
+            if (symTabHdr.sh_offset + symTabHdr.sh_size > getSize()) {
+                std::cerr << "ERROR: unable to extract a symbol table of size " << symTabHdr.sh_size << " at offset " << symTabHdr.sh_offset << " from file with size " << getSize() << std::endl;
+                return false;
+            }
             // Allocate properly aligned memory for the symbol table
             symTab = TempMemory<Elf64_Sym>{symTabHdr.sh_size};
             symTab.copyInto(getRawAccess() + symTabHdr.sh_offset, symTabHdr.sh_size);
-
             return true;
         }
     }
@@ -50,12 +61,24 @@ bool Module::processLocalSyms(OutputManager& outputManager)
 {
     // May need access to the sections header table in case of a section symbol
     const Elf64_Ehdr* header{reinterpret_cast<const Elf64_Ehdr*>(getRawAccess())};
+    if (header->e_shstrndx >= header->e_shnum) {
+        std::cerr << "ERROR: could not obtain section header string table, its index " << header->e_shstrndx << " is invalid in file with " << header->e_shnum << " section headers" << std::endl;
+        return false;
+    }
     const char* shStrTab = getRawAccess() + shdrTab[header->e_shstrndx].sh_offset;
     Elf64_Xword shStrTabLen{shdrTab[header->e_shstrndx].sh_size};
+    if (shdrTab[header->e_shstrndx].sh_offset + shdrTab[header->e_shstrndx].sh_size > getSize()) {
+        std::cerr << "ERROR: unable to extract a section header string table of size " << shdrTab[header->e_shstrndx].sh_size << " at offset " << shdrTab[header->e_shstrndx].sh_offset << " from file with size " << getSize() << std::endl;
+        return false;
+    }
 
     // Get the string table, no extra memory allocation neededs
     const char* strTab{getRawAccess() + strTabHdr.sh_offset};
     Elf64_Xword strTabLen{strTabHdr.sh_size};
+    if (symTabHdr.sh_entsize != sizeof(Elf64_Sym)) {
+        std::cerr << "ERROR: symbol tables with an entry size of " << symTabHdr.sh_entsize << " are not supported" << std::endl;
+        return false;
+    }
 
     for (size_t i{0}; i < symTabHdr.sh_info; ++i) {
         if (ELF64_ST_BIND(symTab[i].st_info) != STB_LOCAL) {
@@ -106,10 +129,6 @@ bool Module::processGlobalSyms(OutputManager& outputManager)
     const char* strTab{getRawAccess() + strTabHdr.sh_offset};
     Elf64_Xword strTabLen{strTabHdr.sh_size};
 
-    if (symTabHdr.sh_entsize == 0) {
-        std::cerr << "ERROR: symbol tables with an entry size of 0 are not supported" << std::endl;
-        return false;
-    }
     for (size_t i{symTabHdr.sh_info}; i < (symTabHdr.sh_size / symTabHdr.sh_entsize); ++i) {
         if ((ELF64_ST_BIND(symTab[i].st_info) != STB_GLOBAL) && (ELF64_ST_BIND(symTab[i].st_info) != STB_WEAK)) {
             std::cerr << "ERROR: non-global/weak symbol in global/weak section of symbol table found" << std::endl;
@@ -149,11 +168,15 @@ bool Module::processRelocationSection(OutputManager& outputManager, Elf64_Shdr& 
     std::unordered_set<size_t> supportedRelocs{R_X86_64_64, R_X86_64_PC32, R_X86_64_PLT32, R_X86_64_32, R_X86_64_32S};
     /// Supported GOT relocation types
     std::unordered_set<size_t> supportedGOTRelocs{R_X86_64_REX_GOTPCRELX, R_X86_64_GOTPCRELX, R_X86_64_GOTPCREL};
+    if (relocHdr.sh_offset + relocHdr.sh_size > getSize()) {
+        std::cerr << "ERROR: unable to extract a relocation section of size " << relocHdr.sh_size << " at offset " << relocHdr.sh_offset << " from file with size " << getSize() << std::endl;
+        return false;
+    }
     // Allocate memory
     TempMemory<Elf64_Rela> relocMemory{relocHdr.sh_size};
     relocMemory.copyInto(getRawAccess() + relocHdr.sh_offset, relocHdr.sh_size);
-    if (relocHdr.sh_entsize == 0) {
-        std::cerr << "ERROR: relocation sections with an entry size of 0 are not supported" << std::endl;
+    if (relocHdr.sh_entsize != sizeof(Elf64_Rela)) {
+        std::cerr << "ERROR: relocation sections with an entry size of " << relocHdr.sh_entsize << " are not supported" << std::endl;
         return false;
     }
     if (!sections.contains(relocHdr.sh_info)) {
@@ -258,6 +281,13 @@ const char* ObjectModule::getRawAccess()
     return mapping->getRawAccess();
 }
 //---------------------------------------------------------------------------
+size_t ObjectModule::getSize()
+// Returns the size of this file
+{
+    assert(mapping);
+    return mapping->mapSize;
+}
+//---------------------------------------------------------------------------
 /// Implementation of ArchiveModule
 //---------------------------------------------------------------------------
 bool ArchiveModule::scanArModule(OutputManager& outputManager)
@@ -269,8 +299,8 @@ bool ArchiveModule::scanArModule(OutputManager& outputManager)
     const char* strTab{getRawAccess() + strTabHdr.sh_offset};
     Elf64_Xword strTabLen{strTabHdr.sh_size};
 
-    if (symTabHdr.sh_entsize == 0) {
-        std::cerr << "ERROR: symbol tables with an entry size of 0 are not supported" << std::endl;
+    if (symTabHdr.sh_entsize != sizeof(Elf64_Sym)) {
+        std::cerr << "ERROR: symbol tables with an entry size of " << symTabHdr.sh_entsize << " are not supported" << std::endl;
         return false;
     }
     for (size_t i{symTabHdr.sh_info}; i < (symTabHdr.sh_size / symTabHdr.sh_entsize); ++i) {
@@ -292,6 +322,12 @@ const char* ArchiveModule::getRawAccess()
 // Provides raw pointer access to the memory of this file
 {
     return memory.getRawAccess();
+}
+//---------------------------------------------------------------------------
+size_t ArchiveModule::getSize()
+// Returns the size of this file
+{
+    return memory.size;
 }
 //---------------------------------------------------------------------------
 } // namespace cppld

@@ -42,6 +42,12 @@ class Module : public std::enable_shared_from_this<Module> {
     //---------------------------------------------------------------------------
     public:
     //---------------------------------------------------------------------------
+    /// The file's symbol table header
+    Elf64_Shdr symTabHdr;
+    //---------------------------------------------------------------------------
+    /// All symbols the module's symbol table references
+    std::unordered_map<Elf64_Xword, std::shared_ptr<SymbolDef>> symbolRefs;
+    //---------------------------------------------------------------------------
     Module() : symTabHdr(Elf64_Shdr{0, SHT_NULL, 0, 0, 0, 0, 0, 0, 0, 0}) {}
     //---------------------------------------------------------------------------
     virtual ~Module() = default;
@@ -52,14 +58,11 @@ class Module : public std::enable_shared_from_this<Module> {
     Module(const Module&) = delete;
     Module& operator=(const Module&) = delete;
     //---------------------------------------------------------------------------
-    /// The file's symbol table header
-    Elf64_Shdr symTabHdr;
-    //---------------------------------------------------------------------------
-    /// All symbols the module's symbol table references
-    std::unordered_map<Elf64_Xword, std::shared_ptr<SymbolDef>> symbolRefs;
-    //---------------------------------------------------------------------------
     /// Provides raw pointer access to the mapped memory of this file
     virtual const char* getRawAccess() = 0;
+    //---------------------------------------------------------------------------
+    /// Returns the size of this file
+    virtual size_t getSize() = 0;
     //---------------------------------------------------------------------------
     /// Copy section header table and symbol table for later use
     bool extractShdrTabSymTab();
@@ -88,6 +91,9 @@ class ObjectModule : public Module {
     /// Provides raw pointer access to the memory of this file
     const char* getRawAccess() override;
     //---------------------------------------------------------------------------
+    /// Returns the size of this file
+    size_t getSize() override;
+    //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------
 /// Represents a module extracted from an archive file
@@ -105,6 +111,9 @@ class ArchiveModule : public Module {
     //---------------------------------------------------------------------------
     /// Provides raw pointer access to the memory of this file
     const char* getRawAccess() override;
+    //---------------------------------------------------------------------------
+    /// Returns the size of this file
+    size_t getSize() override;
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

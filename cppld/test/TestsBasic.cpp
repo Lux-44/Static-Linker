@@ -177,10 +177,31 @@ TEST(Basic, No_Syms_ArObj) {
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------
-TEST(Basic, Invalid_Ar) {
+TEST(Basic, Invalid_Ar1) {
     std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: xor edi,edi; mov eax, 60; syscall' | as -o a.o");
     std::system("echo \"invalid archive\" > nonlib.a");
     int ret{std::system("! ./ld a.o nonlib.a")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}
+//---------------------------------------------------------------------------
+TEST(Basic, Invalid_Ar3) {
+    std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: xor edi,edi; mov eax, 60; syscall' | as -o a.o");
+    std::system("echo \"!<arch>\n I'mnotaheader\\`\n elvesdon'texist\" > nonlib.a");
+    int ret{std::system("! ./ld a.o nonlib.a")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}
+//---------------------------------------------------------------------------
+TEST(Basic, Invalid_Ar_Ignored) {
+    std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: xor edi,edi; mov eax, 60; syscall' | as -o a.o");
+    std::system("echo \"!<arch>\n I'mnotanelf\" > nonlib.a");
+    int ret{std::system("./ld a.o nonlib.a && ./a.out")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}
+//---------------------------------------------------------------------------
+TEST(Basic, Invalid_Object) {
+    std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: xor edi,edi; mov eax, 60; syscall' | as -o a.o");
+    std::system("echo \"!<arch>\n I'mnotanelf\" > nonlib.a");
+    int ret{std::system("./ld a.o nonlib.a && ./a.out")};
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------

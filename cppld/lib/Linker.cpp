@@ -22,7 +22,7 @@ bool isValidELF(const char* objMemory, size_t objSize)
         return false;
     }
     const Elf64_Ehdr* header = reinterpret_cast<const Elf64_Ehdr*>(objMemory);
-    if (header->e_type != ET_REL || header->e_machine != EM_X86_64 || header->e_version != EV_CURRENT || header->e_shoff == 0 || header->e_shnum == 0 || header->e_shstrndx == SHN_UNDEF) {
+    if (header->e_type != ET_REL || header->e_machine != EM_X86_64 || header->e_version != EV_CURRENT || header->e_shoff == 0 || header->e_shoff >= objSize || header->e_shnum == 0 || header->e_shstrndx == SHN_UNDEF) {
         return false;
     }
     return true;
@@ -159,10 +159,15 @@ bool Linker::processArchive(std::shared_ptr<FileMapping> fileMap, std::string& n
         try {
             objMemSize = std::stoul(arHdr->ar_size);
         } catch (std::logic_error& e) {
-            std::cerr << "ERROR: archive  " << name << " could not be processed: " << e.what() << std::endl;
+            std::cerr << "ERROR: archive " << name << " could not be processed: " << e.what() << std::endl;
             return false;
         }
         archOffset += sizeof(ar_hdr);
+
+        if (archOffset + objMemSize > fileMap->mapSize) {
+            std::cerr << "ERROR: object in archive " << name << " has size " << objMemSize << ", which is cannot fit in the file of size " << fileMap->mapSize << " at offset " << archOffset << std::endl;
+            return false;
+        }
 
         // Now at the beginning of object
         TempMemory<char> objMem{objMemSize};
