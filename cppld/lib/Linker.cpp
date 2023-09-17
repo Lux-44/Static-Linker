@@ -94,7 +94,7 @@ bool Linker::processFile(CommandLineParser::FileSpecs& fileSpecs)
                 auto fileMap{std::make_shared<FileMapping>(file)};
                 fileTable.push_back(fileMap);
                 if (isArchive(fileTable.back()->getRawAccess(), fileTable.back()->mapSize)) {
-                    return processArchive(fileMap);
+                    return processArchive(fileMap, path);
                 } else {
                     std::cerr << "ERROR: file " + path + " is not a valid archive file" << std::endl;
                     return false;
@@ -111,9 +111,9 @@ bool Linker::processFile(CommandLineParser::FileSpecs& fileSpecs)
         auto fileMap{std::make_shared<FileMapping>(file)};
         fileTable.push_back(fileMap);
         if (isValidELF(fileTable.back()->getRawAccess(), fileTable.back()->mapSize)) {
-            return processObject(fileMap);
+            return processObject(fileMap, fileSpecs.name);
         } else if (isArchive(fileTable.back()->getRawAccess(), fileTable.back()->mapSize)) {
-            return processArchive(fileMap);
+            return processArchive(fileMap, fileSpecs.name);
         } else {
             std::cerr << "ERROR: file " + fileSpecs.name + " is not a valid ELF object or archive file" << std::endl;
             return false;
@@ -121,28 +121,30 @@ bool Linker::processFile(CommandLineParser::FileSpecs& fileSpecs)
     }
 }
 //---------------------------------------------------------------------------
-bool Linker::processObject(std::shared_ptr<FileMapping> fileMap)
+bool Linker::processObject(std::shared_ptr<FileMapping> fileMap, std::string& name)
 // Attempts to process the file as an ELF object file, returns true iff successful
 {
     std::shared_ptr<ObjectModule> objMod{std::make_shared<ObjectModule>(fileMap)};
 
     if (objMod->extractShdrTabSymTab()) {
         if (!objMod->processShdrTab(outputManager)) {
+            std::cerr << "ERROR: sections of file " << name << " could not be processed" << std::endl;
             return false;
         }
         if (!objMod->processSymTab(outputManager)) {
+            std::cerr << "ERROR: symbols of file " << name << " could not be processed" << std::endl;
             return false;
         }
         objModuleTable.push_back(objMod);
     } else {
         // If it has no symbol table, ignore the file
-        std::cerr << "WARNING: object file without symbol table detected, file is ignored" << std::endl;
+        std::cerr << "WARNING: object file " << name << " does not include a symbol table, file is ignored" << std::endl;
     }
 
     return true;
 }
 //---------------------------------------------------------------------------
-bool Linker::processArchive(std::shared_ptr<FileMapping> fileMap)
+bool Linker::processArchive(std::shared_ptr<FileMapping> fileMap, std::string& name)
 // Attempts to process the file as an archive file, returns true iff successful
 {
     size_t archOffset{SARMAG};
@@ -157,7 +159,7 @@ bool Linker::processArchive(std::shared_ptr<FileMapping> fileMap)
         try {
             objMemSize = std::stoul(arHdr->ar_size);
         } catch (std::logic_error& e) {
-            std::cerr << "ERROR: archive could not be processed: " << e.what() << std::endl;
+            std::cerr << "ERROR: archive  " << name << " could not be processed: " << e.what() << std::endl;
             return false;
         }
         archOffset += sizeof(ar_hdr);
@@ -168,15 +170,17 @@ bool Linker::processArchive(std::shared_ptr<FileMapping> fileMap)
         if (isValidELF(objMem.getRawAccess(), objMemSize)) {
             // Make it a Module
             std::shared_ptr<ArchiveModule> arMod{std::make_shared<ArchiveModule>(std::move(objMem))};
-            // Some archive modules may not have a symtab, ignore
+            // Some archive modules may not have a symtab, quietly ignore
             if (arMod->extractShdrTabSymTab()) {
                 if (arMod->scanArModule(outputManager)) {
                     // Treat as normal module to be linked
                     objModuleTable.push_back(arMod);
                     if (!arMod->processShdrTab(outputManager)) {
+                        std::cerr << "ERROR: sections of a file in archive " << name << " could not be processed" << std::endl;
                         return false;
                     }
                     if (!arMod->processSymTab(outputManager)) {
+                        std::cerr << "ERROR: symbols of a file in archive " << name << " could not be processed" << std::endl;
                         return false;
                     }
                 } else {
@@ -205,9 +209,11 @@ bool Linker::archiveSearch()
                 objModuleTable.push_back(*it);
 
                 if (!(*it)->processShdrTab(outputManager)) {
+                    std::cerr << "ERROR: sections of a file in archive could not be processed" << std::endl;
                     return false;
                 }
                 if (!(*it)->processSymTab(outputManager)) {
+                    std::cerr << "ERROR: symbols of a file in archive could not be processed" << std::endl;
                     return false;
                 }
                 it = arModuleTable.erase(it);
@@ -256,12 +262,12 @@ int Linker::link(int argc, char** argv)
         }
         // Search not yet linked archives
         if (!archiveSearch()) {
-            std::cerr << "ERROR: fatal error detected while searching archives" << std::endl;
+            std::cerr << "ERROR: archive search failed" << std::endl;
             return 1;
         }
         // Scan relocations for illegal attributes or global undefined symbols
         if (!scanRelocations()) {
-            std::cerr << "ERROR: fatal error detected while scanning relocations" << std::endl;
+            std::cerr << "ERROR: scanning of relocations failed" << std::endl;
             return 1;
         }
         // Process sections based on their flags

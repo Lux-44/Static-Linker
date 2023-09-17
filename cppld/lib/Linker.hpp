@@ -28,10 +28,10 @@ class Linker {
     bool processFile(CommandLineParser::FileSpecs& fileSpecs);
     //---------------------------------------------------------------------------
     /// Attempts to process the file as an ELF object file, returns true iff successful
-    bool processObject(std::shared_ptr<FileMapping> fileMap);
+    bool processObject(std::shared_ptr<FileMapping> fileMap, std::string& name);
     //---------------------------------------------------------------------------
     /// Attempts to process the file as an archive file, returns true iff successful
-    bool processArchive(std::shared_ptr<FileMapping> fileMap);
+    bool processArchive(std::shared_ptr<FileMapping> fileMap, std::string& name);
     //---------------------------------------------------------------------------
     /// Search all unlinked archive modules
     bool archiveSearch();

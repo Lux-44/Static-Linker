@@ -162,3 +162,25 @@ TEST(Basic, Strings_Merge) {
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------
+TEST(Basic, No_Syms_Obj) {
+    std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: xor edi,edi; mov eax, 60; syscall' | as -o a.o");
+    std::system("echo '.section .text' | as -o b.o");
+    int ret{std::system("./ld a.o b.o && ./a.out")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}
+//---------------------------------------------------------------------------
+TEST(Basic, No_Syms_ArObj) {
+    std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: xor edi,edi; mov eax, 60; syscall' | as -o a.o");
+    std::system("echo '.section .text' | as -o b.o");
+    std::system("ar rc lib.a b.o");
+    int ret{std::system("./ld a.o lib.a && ./a.out")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}
+//---------------------------------------------------------------------------
+TEST(Basic, Invalid_Ar) {
+    std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: xor edi,edi; mov eax, 60; syscall' | as -o a.o");
+    std::system("echo \"invalid archive\" > nonlib.a");
+    int ret{std::system("! ./ld a.o nonlib.a")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}
+//---------------------------------------------------------------------------

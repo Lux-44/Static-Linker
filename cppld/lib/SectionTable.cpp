@@ -52,7 +52,7 @@ bool SectionTable::addInputSection(std::shared_ptr<InputSection>& section, std::
         return false;
     }
 
-    // Enforce that a section that will end up in a PT_LOAD segment has a sh_addralign that is a power of two or else alignment constraints cannot be guaranteed
+    // Enforce that a section that will end up in a PT_LOAD segment has a sh_addralign that is a power of two, or else alignment constraints cannot be guaranteed
     // This check should never fail with sensical input files
     if (((section->sectionHdr.sh_flags & SHF_ALLOC) != 0) && !isValidAllocAlign(section->sectionHdr.sh_addralign)) {
         std::cerr << "ERROR: input section " << sectionName << " has sh_addralign " << section->sectionHdr.sh_addralign << ", which is not a valid alignment" << std::endl;
@@ -174,8 +174,8 @@ void SectionTable::assignSectionsLoad(Elf64_Addr& vaddr, size_t nameIndex, size_
         sHdr.sh_addr = vaddr;
         sHdr.sh_offset = offset;
 
-        // This should never be possible as long as the sh_addralign is sensical
-        assert(offset % sHdr.sh_addralign == 0 && "ERROR: ");
+        // This should never fail
+        assert(offset % sHdr.sh_addralign == 0 && "ERROR: unable to adhere to alignment constraints");
 
         // TLS & NOBITS does not occupy virtual memory
         if (!(sHdr.sh_type == SHT_NOBITS && (sHdr.sh_flags & SHF_TLS) != 0)) {

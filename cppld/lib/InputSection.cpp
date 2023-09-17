@@ -27,13 +27,13 @@ Elf64_Addr performComputation(Elf64_Addr symVal, Elf64_Addr location, bool signe
     return 0;
 }
 //---------------------------------------------------------------------------
-Elf64_Addr performGotComputation(Elf64_Addr location, bool signedAdd, Elf64_Addr addend, size_t gotInd, Elf64_Addr gotOffset)
+Elf64_Addr performGotComputation(Elf64_Addr location, bool signedAdd, Elf64_Addr addend, size_t gotInd, Elf64_Addr gotAddr)
 // Apply the computation for a GOT relocation
 {
     if (signedAdd) {
-        return gotInd * sizeof(Elf64_Addr) + gotOffset - addend - location;
+        return gotInd * sizeof(Elf64_Addr) + gotAddr - addend - location;
     }
-    return gotInd * sizeof(Elf64_Addr) + gotOffset + addend - location;
+    return gotInd * sizeof(Elf64_Addr) + gotAddr + addend - location;
 }
 //---------------------------------------------------------------------------
 void writeRelocation(FDWrapper& outFile, uint32_t type, Elf64_Addr addend, off_t offset)
@@ -82,15 +82,14 @@ void InputSection::writeSection(FDWrapper& outFile, Elf64_Off outSectOffset)
     }
 }
 //---------------------------------------------------------------------------
-void InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64_Off outSectOffset, GlobalOffsetTable& globOffTable, Elf64_Addr gotOffset)
+void InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64_Off outSectOffset, GlobalOffsetTable& globOffTable, Elf64_Addr gotAddr)
 // Writea this input section into the output and perform its relocations
 {
-    //std::cout << "new insect-----------------------------------------------------" << std::endl;
     writeSection(outFile, outSectOffset);
 
     for (size_t i{0}; i < relocations.size(); ++i) {
         Elf64_Addr addend;
-        // Sign is stored externally, necessary for composed sequence of relocations
+        // Sign is stored externally and addend cast to an address, necessary for composed sequence of relocations (as described in the gabi)
         bool signedAdd{false};
         if (relocations[i].r_addend < 0) {
             addend = static_cast<Elf64_Addr>(relocations[i].r_addend * -1);
@@ -100,13 +99,8 @@ void InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64
         }
 
         Elf64_Addr rOffset{relocations[i].r_offset};
-        if (i != relocations.size() - 1 && relocations[i + 1].r_offset == rOffset) {
-            std::cout << "ALAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARM" << std::endl;
-        }
-
         // Obtain location within the section
         Elf64_Addr inSectLoc;
-
         if (!mergeRecords.empty()) {
             assert(mergeRecords.contains(rOffset) && "ERROR: attempting to access an offset after merging that is not recorded");
             // Reference is either within this input section or before, never after
@@ -135,16 +129,18 @@ void InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64
                             gotInd = it.index;
                         }
                     }
-                    assert(gotInd != 0);
+                    // First used entry index is 3
+                    assert(gotInd > 2);
                     // Write adress of symbol into the global offset table
                     globOffTable.got[gotInd] = symVal;
                     // Perform computation for GOT relocations
-                    addend = performGotComputation(shAddr + inSectLoc, signedAdd, addend, gotInd, gotOffset);
+                    addend = performGotComputation(shAddr + inSectLoc, signedAdd, addend, gotInd, gotAddr);
+                    signedAdd = false;
                 } else {
                     // Perform computation
                     addend = performComputation(symVal, shAddr + inSectLoc, signedAdd, addend, ELF64_R_TYPE(relocations[j].r_info));
+                    signedAdd = false;
                 }
-
             } else {
                 // set i to the last relocation that is part of the sequence and break for writing
                 i = j - 1;

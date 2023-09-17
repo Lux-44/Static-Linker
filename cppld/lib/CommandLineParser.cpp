@@ -110,7 +110,7 @@ CommandLineParser::Settings CommandLineParser::parseArguments(int argc, char** a
                 break;
 
             case ':':
-                std::cerr << "ERROR: missing option for option " << optopt << std::endl;
+                std::cerr << "ERROR: missing argument for option " << optopt << std::endl;
                 errno = EINVAL;
                 return settings;
                 break;

@@ -2,6 +2,7 @@
 #include "lib/Module.hpp"
 #include "lib/TempMemory.hpp"
 #include <cassert>
+#include <iostream>
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
@@ -60,10 +61,8 @@ bool OutputSection::mergeStringSections(size_t destIndex, size_t srcIndex)
             if (destStrLen == 0) {
                 break;
             }
-            //   std::cout << "candidates " << std::string_view{srcMem + srcIt, srcStrLen} << " and " << std::string_view{destMem + destIt, destStrLen} << std::endl;
             if (srcStrLen == destStrLen && std::memcmp(destMem + destIt, srcMem + srcIt, destStrLen) == 0) {
                 // Record change to location in dest
-                // std::cout << "ACTUALLY MERGED STH " << srcStrLen << " " << std::string_view{srcMem + srcIt, destStrLen} << std::endl;
                 for (size_t i{0}; i < srcStrLen; ++i) {
                     inSects[srcIndex]->mergeRecords.emplace(srcIt + i, inSects[destIndex]->inSectOffset + destIt + i);
                 }

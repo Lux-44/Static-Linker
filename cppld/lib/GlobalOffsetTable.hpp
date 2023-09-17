@@ -25,7 +25,7 @@ struct GlobalOffsetTable {
         //---------------------------------------------------------------------------
     };
     //---------------------------------------------------------------------------
-    /// The global offset table, first 3 entries are reserved
+    /// The global offset table, first 3 entries are reserved as specified by the psABI
     std::vector<Elf64_Addr> got{0, 0, 0};
     //---------------------------------------------------------------------------
     /// Holds an entry for each entry in the table

@@ -58,7 +58,7 @@ class InputSection {
     InputSection& operator=(const InputSection&) = delete;
     //---------------------------------------------------------------------------
     /// Writea this input section into the output and perform its relocations
-    void writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64_Off shOffset, GlobalOffsetTable& globOffTable, Elf64_Addr gotOffset);
+    void writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64_Off shOffset, GlobalOffsetTable& globOffTable, Elf64_Addr gotAddr);
     //---------------------------------------------------------------------------
 };
 //---------------------------------------------------------------------------

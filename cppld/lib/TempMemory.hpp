@@ -2,10 +2,8 @@
 #define H_lib_TempMemory
 //---------------------------------------------------------------------------
 #include <cassert>
-#include <cerrno>
 #include <cstdlib>
 #include <cstring>
-#include <iostream>
 #include <stdexcept>
 //---------------------------------------------------------------------------
 namespace cppld {
