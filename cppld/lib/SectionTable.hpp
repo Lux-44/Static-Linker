@@ -40,15 +40,15 @@ class SectionTable {
     /// A structure for identifying a contiguous sequence of names in the output section names
     struct NameSegment {
         //---------------------------------------------------------------------------
-        /// The starting index
-        size_t nameIndex;
+        /// The index of the first name covered
+        size_t index;
         //---------------------------------------------------------------------------
-        /// The number of names
-        size_t nameCount;
+        /// The number of names covered
+        size_t count;
         //---------------------------------------------------------------------------
-        NameSegment() : nameIndex(0), nameCount(0) {}
+        NameSegment() : index(0), count(0) {}
         //---------------------------------------------------------------------------
-        NameSegment(size_t index, size_t size) : nameIndex(index), nameCount(size) {}
+        NameSegment(size_t index, size_t size) : index(index), count(size) {}
         //---------------------------------------------------------------------------
         /// Copy and movable
         NameSegment(NameSegment&&) noexcept = default;

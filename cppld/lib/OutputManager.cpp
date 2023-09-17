@@ -59,29 +59,29 @@ void OutputManager::generateShdrs()
     shstrtab.push_back('\0');
     sectionTable.outputShdrs[""] = Elf64_Shdr{0, SHT_NULL, 0, 0, 0, 0, 0, 0, 0, 0};
 
-    for (size_t i{sectionTable.rOnlySegment.nameIndex}; i < sectionTable.rOnlySegment.nameIndex + sectionTable.rOnlySegment.nameCount; ++i) {
+    for (size_t i{sectionTable.rOnlySegment.index}; i < sectionTable.rOnlySegment.index + sectionTable.rOnlySegment.count; ++i) {
         sectionTable.addOutputShdr(sectionTable.outSectNames[i], shstrtab);
     }
-    for (size_t i{sectionTable.textSegment.nameIndex}; i < sectionTable.textSegment.nameIndex + sectionTable.textSegment.nameCount; ++i) {
+    for (size_t i{sectionTable.textSegment.index}; i < sectionTable.textSegment.index + sectionTable.textSegment.count; ++i) {
         sectionTable.addOutputShdr(sectionTable.outSectNames[i], shstrtab);
     }
-    for (size_t i{sectionTable.tlsSegment.nameIndex}; i < sectionTable.tlsSegment.nameIndex + sectionTable.tlsSegment.nameCount; ++i) {
+    for (size_t i{sectionTable.tlsSegment.index}; i < sectionTable.tlsSegment.index + sectionTable.tlsSegment.count; ++i) {
         sectionTable.addOutputShdr(sectionTable.outSectNames[i], shstrtab);
     }
     // Header for GOT only if at least one relocation requires it
-    if (sectionTable.gotSegment.nameCount != 0) {
+    if (sectionTable.gotSegment.count != 0) {
         // Add a symbol that points to the .got
         Elf64_Sym gotSym{0, ELF64_ST_INFO(STB_LOCAL, STT_OBJECT), STV_DEFAULT, static_cast<Elf64_Half>(sectionTable.outputShdrs.size()), 0, sectionTable.globOffTable.got.size() * sizeof(Elf64_Addr)};
         std::shared_ptr<InputSection> sectPtr;
         locSymTable.addSymbol(sectionTable.gotSymName, gotSym, sectPtr);
         // Add a .got shdr
         sectionTable.outputShdrs[sectionTable.gotSectName] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_PROGBITS, SHF_ALLOC | SHF_WRITE, 0, 0, sectionTable.globOffTable.got.size() * sizeof(Elf64_Addr), 0, 0, alignof(Elf64_Addr), sizeof(Elf64_Addr)};
-        concatVectorString(shstrtab, sectionTable.outSectNames[sectionTable.gotSegment.nameIndex]);
+        concatVectorString(shstrtab, sectionTable.outSectNames[sectionTable.gotSegment.index]);
     }
-    for (size_t i{sectionTable.dataSegment.nameIndex}; i < sectionTable.dataSegment.nameIndex + sectionTable.dataSegment.nameCount; ++i) {
+    for (size_t i{sectionTable.dataSegment.index}; i < sectionTable.dataSegment.index + sectionTable.dataSegment.count; ++i) {
         sectionTable.addOutputShdr(sectionTable.outSectNames[i], shstrtab);
     }
-    for (size_t i{sectionTable.noAllocSegment.nameIndex}; i < sectionTable.noAllocSegment.nameIndex + sectionTable.noAllocSegment.nameCount; ++i) {
+    for (size_t i{sectionTable.noAllocSegment.index}; i < sectionTable.noAllocSegment.index + sectionTable.noAllocSegment.count; ++i) {
         sectionTable.addOutputShdr(sectionTable.outSectNames[i], shstrtab);
     }
     // Header for .symtab
@@ -120,19 +120,19 @@ void OutputManager::writeOutputFile(const std::string& fileName, std::string& en
 
     std::vector<std::thread> threadPool;
     // Write sections parallelized
-    for (size_t i{sectionTable.rOnlySegment.nameIndex}; i < sectionTable.rOnlySegment.nameIndex + sectionTable.rOnlySegment.nameCount; ++i) {
+    for (size_t i{sectionTable.rOnlySegment.index}; i < sectionTable.rOnlySegment.index + sectionTable.rOnlySegment.count; ++i) {
         sectionTable.writeOutputSection(outFile, threadPool, sectionTable.outSectNames[i]);
     }
-    for (size_t i{sectionTable.textSegment.nameIndex}; i < sectionTable.textSegment.nameIndex + sectionTable.textSegment.nameCount; ++i) {
+    for (size_t i{sectionTable.textSegment.index}; i < sectionTable.textSegment.index + sectionTable.textSegment.count; ++i) {
         sectionTable.writeOutputSection(outFile, threadPool, sectionTable.outSectNames[i]);
     }
-    for (size_t i{sectionTable.tlsSegment.nameIndex}; i < sectionTable.tlsSegment.nameIndex + sectionTable.tlsSegment.nameCount; ++i) {
+    for (size_t i{sectionTable.tlsSegment.index}; i < sectionTable.tlsSegment.index + sectionTable.tlsSegment.count; ++i) {
         sectionTable.writeOutputSection(outFile, threadPool, sectionTable.outSectNames[i]);
     }
-    for (size_t i{sectionTable.dataSegment.nameIndex}; i < sectionTable.dataSegment.nameIndex + sectionTable.dataSegment.nameCount; ++i) {
+    for (size_t i{sectionTable.dataSegment.index}; i < sectionTable.dataSegment.index + sectionTable.dataSegment.count; ++i) {
         sectionTable.writeOutputSection(outFile, threadPool, sectionTable.outSectNames[i]);
     }
-    for (size_t i{sectionTable.noAllocSegment.nameIndex}; i < sectionTable.noAllocSegment.nameIndex + sectionTable.noAllocSegment.nameCount; ++i) {
+    for (size_t i{sectionTable.noAllocSegment.index}; i < sectionTable.noAllocSegment.index + sectionTable.noAllocSegment.count; ++i) {
         sectionTable.writeOutputSection(outFile, threadPool, sectionTable.outSectNames[i]);
     }
 
