@@ -62,8 +62,44 @@ TEST(Basic, Section_Renaming_Merging) {
     std::system("echo '.global _start; .section .text.xxx; _start: mov $60,%eax; syscall' | as -o a.o");
     int ret{std::system("./ld a.o")};
     EXPECT_EQ(WEXITSTATUS(ret), 0);
-    ret = std::system("readelf -SW a.out | grep -E ' \\.text[^ ]'");
-    EXPECT_EQ(WEXITSTATUS(ret), 1);
+    ret = std::system("! readelf -SW a.out | grep -E ' \\.text[^ ]'");
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+    ret = std::system("[ $(readelf -SW a.out | grep ' \\.text' | wc -l) = 1 ]");
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}
+//---------------------------------------------------------------------------
+TEST(Basic, Section_Renamig_Merging2) {
+    std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: mov rsi, sym0; mov rax, sym1; cmp rax, rsi; setne dil; mov eax, 60; syscall' | as -o a.o");
+    std::system("echo '.global sym0; .section .dummyrodata,\"aG\",@progbits,\"name\"; sym0: .8byte 0x1' | as -o b.o");
+    std::system("echo '.weak sym1; .section .dummyrodata,\"a\",@progbits; sym1: .8byte 0x1' | as -o c.o");
+    int ret{std::system("./ld a.o b.o c.o && ./a.out")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+    ret = std::system("[ $(readelf -SW a.out | grep ' \\.dummyrodata' | wc -l) = 1 ]");
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}
+//---------------------------------------------------------------------------
+TEST(Basic, Section_Renamig_Merging3) {
+    std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: mov rsi, sym0; mov rax, sym1; cmp rax, rsi; setne dil; mov eax, 60; syscall' | as -o a.o");
+    std::system("echo '.global sym0; .section .dummyrodata,\"aw\",@progbits; sym0: .8byte 0x1' | as -o b.o");
+    std::system("echo '.weak sym1; .section .dummyrodata,\"ax\",@progbits; sym1: .8byte 0x1' | as -o c.o");
+    int ret{std::system("! ./ld a.o b.o c.o")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}
+//---------------------------------------------------------------------------
+TEST(Basic, Section_Renamig_Merging4) {
+    std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: mov rsi, sym0; mov rax, sym1; cmp rax, rsi; setne dil; mov eax, 60; syscall' | as -o a.o");
+    std::system("echo '.global sym0; .section .dummyrodata,\"a\",@progbits; sym0: .8byte 0x1' | as -o b.o");
+    std::system("echo '.weak sym1; .section .dummyrodata,\"aM\",@progbits,8; sym1: .8byte 0x1' | as -o c.o");
+    int ret{std::system("./ld a.o b.o c.o && ./a.out")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}
+//---------------------------------------------------------------------------
+TEST(Basic, Section_Renaming_Merging5) {
+    std::system("echo '.global _start; .global func0;.global func1; .section .text.xxx,\"ax\",@progbits; _start: mov $60,%eax; syscall; .section .textlol,\"ax\",@progbits; func0: mov $60,%eax; syscall; .section .textadvendture,\"ax\",@progbits; func1: mov $60,%eax; syscall' | as -o a.o");
+    int ret{std::system("./ld a.o")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+    ret = std::system("! readelf -SW a.out | grep -E ' \\.text[^ ]'");
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
     ret = std::system("[ $(readelf -SW a.out | grep ' \\.text' | wc -l) = 1 ]");
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }

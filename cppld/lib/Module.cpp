@@ -244,7 +244,6 @@ bool Module::processShdrTab(OutputManager& outputManager)
                 auto section{std::make_shared<InputSection>(shdrTab[i], shared_from_this())};
                 sections.emplace(i, section);
                 if (!outputManager.sectionTable.sortInputSection(section, std::string_view{shStrTab + shdrTab[i].sh_name, length})) {
-                    std::cerr << "ERROR: input section could not be sorted" << std::endl;
                     return false;
                 }
                 // SHT_REL should not be included

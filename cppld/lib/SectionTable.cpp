@@ -303,13 +303,11 @@ void SectionTable::generatePhdrs()
 
     // R LOAD segment, includes elf header and program headers (always needed)
     if (rOnlySegment.count != 0) {
-        //       std::cout << "ronly " << rndex << " " << ronlySize << std::endl;
         pHdrs[2] = OutputSegment{Elf64_Phdr{PT_LOAD, PF_R, 0, 0, 0, 0, 0, pageSize}, rOnlySegment.index, rOnlySegment.count};
         ++phdrNum;
     }
     // RE LOAD segment, text
     if (textSegment.count != 0) {
-        //   std::cout << "text " << textIndex << " " << textSize << std::endl;
         pHdrs[3] = OutputSegment{Elf64_Phdr{PT_LOAD, PF_R | PF_X, 0, 0, 0, 0, 0, pageSize}, textSegment.index, textSegment.count};
         ++phdrNum;
     }
@@ -325,13 +323,11 @@ void SectionTable::generatePhdrs()
         } else {
             index = dataSegment.index;
         }
-        //std::cout << "tlsgotdata " << index << " " << tlsSegment.nameCount + gotSegment.nameCount + dataSegment.nameCount << std::endl;
 
         pHdrs[4] = OutputSegment{Elf64_Phdr{PT_LOAD, PF_R | PF_W, 0, 0, 0, 0, 0, pageSize}, index, tlsSegment.count + gotSegment.count + dataSegment.count};
         ++phdrNum;
     }
     if (tlsSegment.count != 0) {
-        // std::cout << "tls " << tlsSegment.nameIndex << " " << tlsSegment.nameCount << std::endl;
         pHdrs[5] = OutputSegment{Elf64_Phdr{PT_TLS, PF_R, 0, 0, 0, 0, 0, 0}, tlsSegment.index, tlsSegment.count};
         ++phdrNum;
     }
@@ -374,7 +370,6 @@ void SectionTable::assignAddresses()
 
     // If a TLS segment exists, it receives the same vaddr and offset as the RW segment where the TLS sections are placed
     if (pHdrs[5].phdr.p_type == PT_TLS) {
-        std::cout << "generating TLS" << std::endl;
         pHdrs[5].phdr.p_offset = pHdrs[4].phdr.p_offset;
         pHdrs[5].phdr.p_vaddr = pHdrs[4].phdr.p_vaddr;
         pHdrs[5].phdr.p_paddr = pHdrs[4].phdr.p_paddr;
