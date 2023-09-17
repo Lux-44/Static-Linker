@@ -30,20 +30,22 @@ bool OutputSection::mergeStringSections(size_t destIndex, size_t srcIndex)
     const char* destMem;
     Elf64_Xword destSize;
     if (auto destPtr = inSects[destIndex]->modulePtr.lock()) {
+        assert(inSects[destIndex]->sectionHdr.sh_offset + inSects[destIndex]->sectionHdr.sh_size <= destPtr->getSize() && "ERROR: attempting to access mapped memory with invalid file size and offset");
         destMem = destPtr->getRawAccess() + inSects[destIndex]->sectionHdr.sh_offset;
         destSize = inSects[destIndex]->sectionHdr.sh_size;
     } else {
-        std::cerr << "ERROR: unable to access memory when merging sections" << std::endl;
+        std::cerr << "ERROR: unable to access memory when merging " << outSectName << std::endl;
         return false;
     }
 
     const char* srcMem;
     Elf64_Xword srcSize;
     if (auto srcPtr = inSects[srcIndex]->modulePtr.lock()) {
+        assert(inSects[srcIndex]->sectionHdr.sh_offset + inSects[srcIndex]->sectionHdr.sh_size <= srcPtr->getSize() && "ERROR: attempting to access mapped memory with invalid file size and offset");
         srcMem = srcPtr->getRawAccess() + inSects[srcIndex]->sectionHdr.sh_offset;
         srcSize = inSects[srcIndex]->sectionHdr.sh_size;
     } else {
-        std::cerr << "ERROR: unable to access memory when merging sections" << std::endl;
+        std::cerr << "ERROR: unable to access memory when merging " << outSectName << std::endl;
         return false;
     }
     // Iterate over all strings in the src
@@ -95,20 +97,22 @@ bool OutputSection::mergeSections(size_t destIndex, size_t srcIndex)
     const char* destMem;
     Elf64_Xword destSize;
     if (auto destPtr = inSects[destIndex]->modulePtr.lock()) {
+        assert(inSects[destIndex]->sectionHdr.sh_offset + inSects[destIndex]->sectionHdr.sh_size <= destPtr->getSize() && "ERROR: attempting to access mapped memory with invalid file size and offset");
         destMem = destPtr->getRawAccess() + inSects[destIndex]->sectionHdr.sh_offset;
         destSize = inSects[destIndex]->sectionHdr.sh_size;
     } else {
-        std::cerr << "ERROR: unable to access memory when merging sections" << std::endl;
+        std::cerr << "ERROR: unable to access memory when merging " << outSectName << std::endl;
         return false;
     }
 
     const char* srcMem;
     Elf64_Xword srcSize;
     if (auto srcPtr = inSects[srcIndex]->modulePtr.lock()) {
+        assert(inSects[srcIndex]->sectionHdr.sh_offset + inSects[srcIndex]->sectionHdr.sh_size <= srcPtr->getSize() && "ERROR: attempting to access mapped memory with invalid file size and offset");
         srcMem = srcPtr->getRawAccess() + inSects[srcIndex]->sectionHdr.sh_offset;
         srcSize = inSects[srcIndex]->sectionHdr.sh_size;
     } else {
-        std::cerr << "ERROR: unable to access memory when merging sections" << std::endl;
+        std::cerr << "ERROR: unable to access memory when merging " << outSectName << std::endl;
         return false;
     }
     // Extract all elements from src memory, compare each against all from dest memory

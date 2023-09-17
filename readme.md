@@ -1,2 +1,2 @@
-The tests from TestsMusl.cpp rely on existing test files. The paths included in those tests are geared towards the gitlab ci pipeline.
+The tests from TestsMusl.cpp rely on existing test files. The paths included in those tests are geared towards execution on the gitlab ci pipeline.
 In case you wish to execute the tests locally, the file also includes commented out versions for local execution (paths relative to /cpplab/final/cppld/test).

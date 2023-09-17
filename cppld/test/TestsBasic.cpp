@@ -3,8 +3,6 @@
 /// Tests that target specific behaviors of the linker
 //---------------------------------------------------------------------------
 TEST(Basic, Simple) {
-    std::system("pwd");
-
     std::system("echo '.global _start; .section .text; _start: call exit' | as -o a.o");
     std::system("echo '.global exit; .section .text; exit: mov $60,%eax; syscall' | as -o b.o");
     int ret{std::system("./ld a.o b.o && ./a.out")};
@@ -172,8 +170,8 @@ TEST(Basic, No_Syms_Obj) {
 TEST(Basic, No_Syms_ArObj) {
     std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: xor edi,edi; mov eax, 60; syscall' | as -o a.o");
     std::system("echo '.section .text' | as -o b.o");
-    std::system("ar rc lib.a b.o");
-    int ret{std::system("./ld a.o lib.a && ./a.out")};
+    std::system("ar rc nosymlib.a b.o");
+    int ret{std::system("./ld a.o nosymlib.a && ./a.out")};
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------
@@ -184,24 +182,50 @@ TEST(Basic, Invalid_Ar1) {
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------
-TEST(Basic, Invalid_Ar3) {
+TEST(Basic, Invalid_Ar2) {
     std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: xor edi,edi; mov eax, 60; syscall' | as -o a.o");
     std::system("echo \"!<arch>\n I'mnotaheader\\`\n elvesdon'texist\" > nonlib.a");
     int ret{std::system("! ./ld a.o nonlib.a")};
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------
-TEST(Basic, Invalid_Ar_Ignored) {
-    std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: xor edi,edi; mov eax, 60; syscall' | as -o a.o");
-    std::system("echo \"!<arch>\n I'mnotanelf\" > nonlib.a");
-    int ret{std::system("./ld a.o nonlib.a && ./a.out")};
+TEST(Basic, Invalid_Ar3) {
+    std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: lea rsi, [sym0]; xor edi,edi; mov eax, 60; syscall' | as -o a.o");
+    std::system("echo \"elf\" > b.o");
+    std::system("echo '.global sym0; .section .text; sym0: .8byte 0x40' | as -o c.o");
+    std::system("ar rc inv3lib.a c.o b.o");
+    int ret{std::system("./ld a.o inv3lib.a && ./a.out")};
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------
-TEST(Basic, Invalid_Object) {
+TEST(Basic, Invalid_Ar4) {
+    std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: lea rsi, [sym0]; xor edi,edi; mov eax, 60; syscall' | as -o a.o");
+    std::system("echo '.global sym0; .section .text; sym0: .8byte 0x40' | as -o b.o");
+    std::system("echo '.global sym0; .section .text; sym0: .8byte 0x40' | as -o c.o");
+    std::system("ar rc libin.a c.o");
+    std::system("ar rc libout.a b.o");
+    int ret{std::system("./ld a.o libout.a && ./a.out")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}
+//---------------------------------------------------------------------------
+TEST(Basic, Invalid_Ar5) {
     std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: xor edi,edi; mov eax, 60; syscall' | as -o a.o");
-    std::system("echo \"!<arch>\n I'mnotanelf\" > nonlib.a");
-    int ret{std::system("./ld a.o nonlib.a && ./a.out")};
+    std::system("echo \"!<arch>\n I'mnotanelf\" > inv5lib.a");
+    int ret{std::system("./ld a.o inv5lib.a && ./a.out")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}
+//---------------------------------------------------------------------------
+TEST(Basic, Invalid_Object1) {
+    std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: xor edi,edi; mov eax, 60; syscall' | as -o a.o");
+    std::system("echo \"\" > b.o");
+    int ret{std::system("! ./ld a.o b.o && ./a.out")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}
+//---------------------------------------------------------------------------
+TEST(Basic, Invalid_Object2) {
+    std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: xor edi,edi; mov eax, 60; syscall' | as -o a.o");
+    std::system("echo \"notaheadernotaheadernotaheadernotaheadernotaheadernotaheadernotaheadernotaheadernotaheadernotaheadernotaheadernotaheadernotaheadernotaheadernotaheadernotaheadernotaheader\" > b.o");
+    int ret{std::system("! ./ld a.o b.o && ./a.out")};
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------

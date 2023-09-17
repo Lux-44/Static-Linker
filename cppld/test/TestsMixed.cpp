@@ -1,6 +1,6 @@
 #include "gtest/gtest.h"
 //---------------------------------------------------------------------------
-/// Tests that test the general functionality of the linker with different simple input programs
+/// Tests that verify the general functionality of the linker with different simple input programs
 //---------------------------------------------------------------------------
 TEST(Mixed, Symobls_Sections_Relocations1) {
     std::system("echo '.global _start; .section .text; _start: mov (sym0), %eax; mov (sym0), %edi; add (sym1), %edi; add (sym2), %edi; add (sym3), %edi; add (sym1), %edi; cmp $7, %edi; je func' | as -o a.o");
@@ -21,10 +21,19 @@ TEST(Mixed, Symobls_Sections_Relocations2) {
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------
-TEST(Mixed, Mixed_Recursion) {
+TEST(Mixed, Recursion) {
     std::system("echo '.global _start; .global _exit; .section .text; _start: mov $1000, %edi; call func2; _exit: mov $60,%eax; syscall' | as -o a.o");
     std::system("echo '.global sym3; .global func2; .section .data; sym3: .8byte 0x3; .section .text; func2: mov (sym3), %eax; dec %edi; mov %eax, (sym3); cmp $0, %edi; jne func2; call _exit' | as -o b.o");
     int ret{std::system("./ld a.o b.o && ./a.out")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}
+//---------------------------------------------------------------------------
+TEST(Mixed, Strlen) {
+    std::system("echo '.intel_syntax noprefix; .global _start; .section .text; _start: lea rdi,[sym0]; call strlen; cmp rax,4; jnz exit; lea rdi,[sym1]; call strlen; cmp rax,3; jnz exit; lea rdi,[sym2]; call strlen; cmp rax,7; jnz exit; mov rdi,0; exit: mov eax, 60; syscall' | as -o a.o");
+    std::system("echo '.intel_syntax noprefix; .global strlen; .section .text; strlen: mov rax, rdi; cmp byte ptr [rdi], 0; je .Lend; .Loop: inc rax; cmp byte ptr [rax], 0; jne .Loop; .Lend: sub rax, rdi; ret' | as -o b.o");
+    std::system("echo '.global sym0; .global sym1; .section .data; sym0: .string \"meow\"; sym1: .string \"elf\";'| as -o c.o");
+    std::system("echo '.global sym2; .section .data; sym2: .string \"archive\"'| as -o d.o");
+    int ret{std::system("./ld a.o b.o c.o d.o && ./a.out")};
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------

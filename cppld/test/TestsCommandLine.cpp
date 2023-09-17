@@ -44,3 +44,9 @@ TEST(CommandLine, Entry_Symbol_Specified) {
     EXPECT_EQ(WEXITSTATUS(ret), 0);
 }
 //---------------------------------------------------------------------------
+TEST(CommandLine, Entry_Symbol_Not_Specified) {
+    std::system("echo '.global meow; .section .text; meow: mov $60,%eax; syscall' | as -o a.o");
+    int ret{std::system("./ld a.o && ! ./a.out")};
+    EXPECT_EQ(WEXITSTATUS(ret), 0);
+}
+//---------------------------------------------------------------------------

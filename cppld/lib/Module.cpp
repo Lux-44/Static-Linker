@@ -232,12 +232,16 @@ bool Module::processShdrTab(OutputManager& outputManager)
         }
         // Ignore sections without a name or with certain types
         if (auto length{getStringLength(shStrTab, shdrTab[i].sh_name, shStrTabLen)}; length != 0 && !ignoredTypes.contains(shdrTab[i].sh_type)) {
+            if (shdrTab[i].sh_offset + shdrTab[i].sh_size > getSize()) {
+                std::cerr << "ERROR: input section has invalid offset " << shdrTab[i].sh_offset << " and size " << shdrTab[i].sh_size << " for a file of size " << getSize() << std::endl;
+                return false;
+            }
             if (supportedTypes.contains(shdrTab[i].sh_type)) {
                 // Give the section a pointer to its module
                 auto section{std::make_shared<InputSection>(shdrTab[i], shared_from_this())};
                 sections.emplace(i, section);
                 if (!outputManager.sectionTable.sortInputSection(section, std::string_view{shStrTab + shdrTab[i].sh_name, length})) {
-                    std::cerr << "ERROR: section could not be processed" << std::endl;
+                    std::cerr << "ERROR: input section could not be sorted" << std::endl;
                     return false;
                 }
                 // SHT_REL should not be included

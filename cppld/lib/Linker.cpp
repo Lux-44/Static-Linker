@@ -1,6 +1,5 @@
 #include "lib/Linker.hpp"
 #include "ar.h"
-#include <array>
 #include <cerrno>
 #include <iostream>
 #include <stdexcept>
@@ -172,6 +171,7 @@ bool Linker::processArchive(std::shared_ptr<FileMapping> fileMap, std::string& n
         // Now at the beginning of object
         TempMemory<char> objMem{objMemSize};
         objMem.copyInto(fileMap->getRawAccess() + archOffset, objMemSize);
+        // Ignore if a file in an archive is not a valid ELF file
         if (isValidELF(objMem.getRawAccess(), objMemSize)) {
             // Make it a Module
             std::shared_ptr<ArchiveModule> arMod{std::make_shared<ArchiveModule>(std::move(objMem))};

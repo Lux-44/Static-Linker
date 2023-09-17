@@ -1,13 +1,8 @@
 #ifndef H_lib_CommandLine
 #define H_lib_CommandLine
 //---------------------------------------------------------------------------
-#include <array>
-#include <functional>
 #include <stack>
 #include <string>
-#include <string_view>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
 //---------------------------------------------------------------------------
 namespace cppld {

@@ -78,6 +78,7 @@ void InputSection::writeSection(FDWrapper& outFile, Elf64_Off outSectOffset)
         std::shared_ptr<Module> modPtr;
         // weak_ptr should never be expired since all modules are held onto until the end
         assert((modPtr = modulePtr.lock()) && "ERROR: unable to access memory when writing section");
+        assert(sectionHdr.sh_offset + sectionHdr.sh_size <= modPtr->getSize() && "ERROR: attempting to access mapped memory with invalid file size and offset");
         outFile.writeIntoThreadSafe(modPtr->getRawAccess() + sectionHdr.sh_offset, static_cast<long>(outSectOffset + inSectOffset), sectionHdr.sh_size);
     }
 }

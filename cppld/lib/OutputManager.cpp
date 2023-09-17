@@ -31,7 +31,7 @@ void OutputManager::writeEhdr(FDWrapper& outFile, size_t shoff, std::string& ent
 {
     Elf64_Addr entryAddr{globSymTable.getEntryAddr(entry)};
     if (entryAddr == 0) {
-        std::cerr << "WARNING: could not find entry symbol " << entry << ", defaulting to 0" << std::endl;
+        std::cerr << "WARNING: could not find entry symbol " << entry << ", default value is used and executable will likely not be functional" << std::endl;
     }
 
     Elf64_Ehdr outHdr = Elf64_Ehdr{{ELFMAG0, ELFMAG1, ELFMAG2, ELFMAG3, ELFCLASS64, ELFDATA2LSB, EV_CURRENT, ELFOSABI_NONE, 0, 0, 0, 0, 0, 0, 0, 0},

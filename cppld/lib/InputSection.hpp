@@ -4,7 +4,6 @@
 #include "lib/FDWrapper.hpp"
 #include "lib/GlobalOffsetTable.hpp"
 #include "lib/TempMemory.hpp"
-#include <cstdlib>
 #include <memory>
 #include <unordered_map>
 #include <vector>
