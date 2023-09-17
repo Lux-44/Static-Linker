@@ -256,7 +256,7 @@ int Linker::link(int argc, char** argv)
         // Process input files
         for (auto& fileSpecs : settings.inputFiles) {
             if (!processFile(fileSpecs)) {
-                std::cerr << "ERROR: unable to link the file " << fileSpecs.name << std::endl;
+                std::cerr << "ERROR: unable to link the input file " << fileSpecs.name << std::endl;
                 return 1;
             }
         }
