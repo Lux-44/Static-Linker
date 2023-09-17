@@ -8,7 +8,7 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-/// Handles the information needed to construct the output file
+/// Handles all components needed to construct the output file
 class OutputManager {
     //---------------------------------------------------------------------------
     /// Generates and writes the ELF header of the file

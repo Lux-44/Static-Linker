@@ -19,7 +19,7 @@ size_t LocalSymbolTable::getSymTabSize()
     return symbolTable.size() * sizeof(Elf64_Sym);
 }
 //---------------------------------------------------------------------------
-size_t LocalSymbolTable::getNumber()
+size_t LocalSymbolTable::getSymTabCount()
 // Returns the number of symbols
 {
     return symbolTable.size();

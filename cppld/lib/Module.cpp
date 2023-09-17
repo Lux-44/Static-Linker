@@ -82,7 +82,7 @@ bool Module::processLocalSyms(OutputManager& outputManager)
 
     for (size_t i{0}; i < symTabHdr.sh_info; ++i) {
         if (ELF64_ST_BIND(symTab[i].st_info) != STB_LOCAL) {
-            std::cerr << "ERROR: non-local symbol in local section of symbol table found" << std::endl;
+            std::cerr << "ERROR: non-local symbol in local portion of symbol table found" << std::endl;
             return false;
         }
         if (symTab[i].st_name >= strTabLen) {
@@ -131,7 +131,7 @@ bool Module::processGlobalSyms(OutputManager& outputManager)
 
     for (size_t i{symTabHdr.sh_info}; i < (symTabHdr.sh_size / symTabHdr.sh_entsize); ++i) {
         if ((ELF64_ST_BIND(symTab[i].st_info) != STB_GLOBAL) && (ELF64_ST_BIND(symTab[i].st_info) != STB_WEAK)) {
-            std::cerr << "ERROR: non-global/weak symbol in global/weak section of symbol table found" << std::endl;
+            std::cerr << "ERROR: non-global/weak symbol in global/weak portion of symbol table found" << std::endl;
             return false;
         }
         if (symTab[i].st_name >= strTabLen) {
@@ -188,13 +188,16 @@ bool Module::processRelocationSection(OutputManager& outputManager, Elf64_Shdr& 
             std::cerr << "ERROR: relocation offset is outside the referenced section" << std::endl;
             return false;
         }
-
         if (!symbolRefs.contains(ELF64_R_SYM(relocMemory[i].r_info))) {
             std::cerr << "ERROR: relocation references symbol that is missing" << std::endl;
             return false;
         }
         if (ELF64_ST_BIND(symbolRefs[ELF64_R_SYM(relocMemory[i].r_info)]->definition.st_info) == STB_GLOBAL && symbolRefs[ELF64_R_SYM(relocMemory[i].r_info)]->definition.st_shndx == SHN_UNDEF) {
-            std::cerr << "ERROR: undefined but referenced global symbol " << std::endl;
+            std::cerr << "ERROR: undefined but referenced global symbol" << std::endl;
+            return false;
+        }
+        if (symbolRefs[ELF64_R_SYM(relocMemory[i].r_info)]->definition.st_shndx == SHN_ABS) {
+            std::cerr << "ERROR: extracted relocation that references symbol with st_shndx " << SHN_ABS << std::endl;
             return false;
         }
         if (supportedGOTRelocs.contains(ELF64_R_TYPE(relocMemory[i].r_info))) {

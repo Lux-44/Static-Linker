@@ -134,7 +134,6 @@ void InputSection::writeAndRelocate(Elf64_Addr shAddr, FDWrapper& outFile, Elf64
                     assert(gotInd > 2);
                     // Write adress of symbol into the global offset table
                     globOffTable.got[gotInd] = symVal;
-                    // Perform computation for GOT relocations
                     addend = performGotComputation(shAddr + inSectLoc, signedAdd, addend, gotInd, gotAddr);
                     signedAdd = false;
                 } else {

@@ -32,7 +32,7 @@ class LocalSymbolTable {
     size_t getSymTabSize();
     //---------------------------------------------------------------------------
     /// Returns the number of symbols
-    size_t getNumber();
+    size_t getSymTabCount();
     //---------------------------------------------------------------------------
     /// Returns the size of the string table needed for this symbol table in byte (missing first null byte)
     size_t getStrTabSize();

@@ -8,7 +8,7 @@
 //---------------------------------------------------------------------------
 namespace cppld {
 //---------------------------------------------------------------------------
-namespace {
+namespace { // Helper functions
 //---------------------------------------------------------------------------
 bool isValidELF(const char* objMemory, size_t objSize)
 // Checks if the elf header for validity

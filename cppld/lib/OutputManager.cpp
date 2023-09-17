@@ -86,7 +86,7 @@ void OutputManager::generateShdrs()
     }
     // Header for .symtab
     Elf64_Word strtabInd{static_cast<Elf64_Word>(sectionTable.outputShdrs.size() + 1)};
-    sectionTable.outputShdrs[sectionTable.symtabName] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_SYMTAB, 0, 0, 0, sizeof(Elf64_Sym) + locSymTable.getSymTabSize() + globSymTable.getSymTabSize(), strtabInd, static_cast<Elf64_Word>(locSymTable.getNumber() + 1), alignof(Elf64_Sym), sizeof(Elf64_Sym)};
+    sectionTable.outputShdrs[sectionTable.symtabName] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_SYMTAB, 0, 0, 0, sizeof(Elf64_Sym) + locSymTable.getSymTabSize() + globSymTable.getSymTabSize(), strtabInd, static_cast<Elf64_Word>(locSymTable.getSymTabCount() + 1), alignof(Elf64_Sym), sizeof(Elf64_Sym)};
     concatVectorString(shstrtab, sectionTable.symtabName);
     // Header for .strtab
     sectionTable.outputShdrs[sectionTable.strtabName] = Elf64_Shdr{static_cast<Elf64_Word>(shstrtab.size()), SHT_STRTAB, 0, 0, 0, locSymTable.getStrTabSize() + globSymTable.getStrTabSize(), 0, 0, 1, 0};
