@@ -1,5 +1,5 @@
 # Overview
-This project is a simple static linker for x86‑64 Linux. The source code can be found in cppld/lib. Tests are located in cppld/test.
+This project is a simple static linker for x86‑64 Linux, it takes object files and archive to generate executables. The source code can be found in cppld/lib. Tests are located in cppld/test.
 
 # Build
 The linker is built with CMake.
